@@ -17,7 +17,8 @@ const argv = process.argv.slice(2);
 let API = argv.includes('--api') ? argv[argv.indexOf('--api') + 1] : '';
 if (!API) { const m = /API_URL:\s*"([^"]+)"/.exec(fs.readFileSync(path.join(ROOT, 'config.js'), 'utf8')); API = m && m[1]; }
 if (!API || /GANTI|XXXX/i.test(API)) { console.error('API_URL belum diisi (config.js atau --api).'); process.exit(2); }
-const sha = s => crypto.createHash('sha1').update(s).digest('hex').slice(0, 12);
+// Akhir baris disamakan (CRLF Windows → LF) agar hash sama di komputer mana pun.
+const sha = s => crypto.createHash('sha1').update(s.replace(/\r\n/g, '\n')).digest('hex').slice(0, 12);
 
 async function get(params) {
   const u = API + (API.includes('?') ? '&' : '?') + new URLSearchParams(params);
