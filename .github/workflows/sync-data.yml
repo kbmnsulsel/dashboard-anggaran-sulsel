@@ -1,0 +1,48 @@
+# Sinkron otomatis data publik dari Apps Script → folder data/ → GitHub Pages.
+# Tidak memakai token/rahasia buatan sendiri: hanya GITHUB_TOKEN bawaan GitHub.
+name: Sinkron data dashboard
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"   # tiap ±20 menit (GitHub dapat menunda beberapa menit)
+  workflow_dispatch: {}        # tombol "Run workflow" manual di tab Actions
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: sinkron-data
+  cancel-in-progress: false
+
+jobs:
+  sinkron:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Tarik data publik dari API
+        run: node tools/pull-data.js
+      - name: Commit bila ada perubahan
+        id: commit
+        run: |
+          git config user.name "sinkron-data"
+          git config user.email "sinkron-data@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Tidak ada data baru."
+          else
+            git commit -m "data: sinkron otomatis $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Minta GitHub Pages membangun ulang
+        if: steps.commit.outputs.changed == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
