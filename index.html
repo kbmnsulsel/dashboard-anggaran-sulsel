@@ -5320,11 +5320,13 @@ window.buatMonev=function(S,n,j,bs,fmt){return fmt==="pptx"?buatPptx(S,n,j,bs):b
 /* ===== Paparan V2: dashboard "Kinerja Anggaran" (tema merah, font Roboto) ===== */
 #v2{position:fixed;inset:0;z-index:130;background:#fff;overflow:auto;display:none;font-family:V2Roboto,Roboto,"Helvetica Neue",Arial,sans-serif;color:#212121;-webkit-text-size-adjust:100%}
 #v2.on{display:block}
+#v2{color-scheme:light}
 #v2 *{box-sizing:border-box}
 #v2 .v2bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:8px 16px;background:#fafafa;border-bottom:1px solid #e0e0e0;font-size:13px}
 #v2 .v2bar b{font-weight:700;font-size:14px;color:#B71C1C}
 #v2 .v2bar label{display:flex;align-items:center;gap:6px;color:#434343}
-#v2 .v2bar select{font:inherit;padding:6px 8px;border:1px solid #ccc;border-radius:8px;background:#fff;max-width:260px}
+#v2 .v2bar select{font:inherit;padding:6px 8px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#212121;max-width:260px;font-weight:500}
+#v2 .v2bar select option{background:#fff;color:#212121}
 #v2 .v2bar .v2st{color:#757575;font-size:12px;flex:1 1 200px}
 #v2 .v2bar button{font:inherit;font-weight:500;padding:7px 14px;border-radius:999px;border:1px solid #B71C1C;background:#fff;color:#B71C1C;cursor:pointer}
 #v2 .v2bar button.pri{background:#B71C1C;color:#fff}
@@ -5393,20 +5395,27 @@ window.buatMonev=function(S,n,j,bs,fmt){return fmt==="pptx"?buatPptx(S,n,j,bs):b
 #v2 .tbs{display:flex;gap:52px;align-items:baseline;padding:2px 6px 10px 6px;flex-wrap:wrap}
 #v2 .tbs button{font-size:20px;font-weight:700;line-height:1.2;font-family:inherit;background:none;border:0;padding:0;cursor:pointer;color:#B7B7B7}
 #v2 .tbs button.on{color:#434343}
-#v2 .tw{border:1px solid #DADADA;overflow-x:auto}
+#v2 .tw{overflow-x:auto;overflow-y:hidden;max-height:none;height:auto;background:transparent;border:0;border-radius:0;box-shadow:none;padding-bottom:2px}
 #v2 .tg{min-width:920px}
-#v2 .tr{display:grid;grid-template-columns:125fr 632fr 207fr 207fr 207fr 207fr 207fr;min-height:31px;align-items:stretch}
-#v2 .tr>div{padding:7px 8px;border-bottom:1px solid #E3E3E3;display:flex;align-items:center;min-height:31px}
-#v2 .tr>div.u{padding-left:8px;border-bottom-color:transparent}
-#v2 .tr.f>div.u{border-top:0}
-#v2 .tr.e>div.u{border-bottom-color:#E3E3E3}
-#v2 .tr>div.k{border-right:1px solid #E0E0E0}
-#v2 .tr>div.n{justify-content:flex-end;padding-right:17px;font-variant-numeric:tabular-nums}
-#v2 .tr>div.n:not(.h){border-bottom:0;box-shadow:inset 4px 0 0 #F3F3F3,inset -4px 0 0 #F3F3F3,inset 0 -1px 0 #E3E3E3;background:#F3F3F3}
-#v2 .tr>div.n.h{padding-right:17px}
-#v2 .tr.th>div{border-bottom:1px solid #E3E3E3;font-weight:400;color:#212121}
-#v2 .tr>div.z{color:#F44336}
-#v2 .tr>div.n.h{box-shadow:none;border-bottom:1px solid #E3E3E3}
+#v2 .tr{display:grid;grid-template-columns:minmax(260px,1fr) repeat(4,150px) 132px;align-items:stretch}
+#v2 .tr>div{padding:8px 12px;display:flex;align-items:center;min-width:0}
+#v2 .tr>div.n{justify-content:flex-end;font-variant-numeric:tabular-nums;white-space:nowrap}
+#v2 .tr>div.z{color:#D32F2F}
+#v2 .tr.th{background:#B71C1C;color:#fff;border-radius:12px;font-size:12px;font-weight:700;letter-spacing:.06em;padding-left:6px}
+#v2 .tr.th>div{padding-top:11px;padding-bottom:11px}
+#v2 .t-gp{margin-top:10px;background:#fff;border:1px solid #E4E4E4;border-left:6px solid var(--c);border-radius:12px;overflow:hidden}
+#v2 .t-gh{background:var(--t);font-weight:700;border-bottom:2px solid var(--c)}
+#v2 .t-gh .k{gap:10px}
+#v2 .t-gh .bdg{background:var(--c);color:#fff;border-radius:999px;padding:5px 14px;font-size:12.5px;letter-spacing:.05em;white-space:nowrap}
+#v2 .t-gh .jml{font-weight:500;font-size:12px;color:#616161;white-space:nowrap}
+#v2 .t-rw{border-bottom:1px solid #EEEEEE}
+#v2 .t-rw:last-child{border-bottom:0}
+#v2 .t-rw .k{padding-left:20px}
+#v2 .t-rw:hover{background:var(--t)}
+#v2 .pc{display:block;min-width:84px;text-align:right;border-radius:8px;padding:3px 10px;font-weight:700;color:#1B1B1B}
+#v2 .tr.t-tot{margin-top:12px;background:#212121;color:#fff;border-radius:12px;font-weight:700;padding-left:6px}
+#v2 .tr.t-tot>div{padding-top:12px;padding-bottom:12px}
+#v2 .tr.t-tot>div.z{color:#FF8A80}
 #v2 .nt{padding:36px 20px;text-align:center;color:#646464;font-size:15px}
 #v2 .kosong{padding:60px 20px;text-align:center;color:#646464}
 @media (max-width:1100px){
@@ -5415,6 +5424,11 @@ window.buatMonev=function(S,n,j,bs,fmt){return fmt==="pptx"?buatPptx(S,n,j,bs):b
  #v2 .v2kp .cd.r{grid-column:1/-1}
  #v2 .v2pn{grid-template-columns:1fr 1fr}
  #v2 .v2pn .pn:nth-child(3),#v2 .v2pn .pn:nth-child(4){grid-column:1/-1}
+ #v2 .v2tb{padding-left:12px;padding-right:12px}
+ #v2 .tg{min-width:690px;font-size:12.5px}
+ #v2 .tr{grid-template-columns:minmax(150px,1fr) repeat(4,114px) 82px}
+ #v2 .tr>div{padding-left:7px;padding-right:7px}
+ #v2 .pc{min-width:0;padding:3px 6px}
 }
 @media (max-width:700px){
  #v2 .v2pg{padding:0 8px 18px}
@@ -5436,6 +5450,18 @@ window.buatMonev=function(S,n,j,bs,fmt){return fmt==="pptx"?buatPptx(S,n,j,bs):b
  #v2 .tbs{gap:20px}
  #v2 .tbs button{font-size:15px}
  #v2 .v2bar select{max-width:170px}
+ /* tabel: kolom nama menempel di kiri saat digeser */
+ #v2 .tg{min-width:706px;font-size:12.5px}
+ #v2 .tr{grid-template-columns:150px repeat(4,118px) 84px}
+ #v2 .tr>div{padding-left:8px;padding-right:8px}
+ #v2 .t-gp{overflow:clip}
+ #v2 .tr>div.k{position:sticky;left:0;z-index:1;box-shadow:2px 0 4px rgba(0,0,0,.08)}
+ #v2 .tr.th>div.k{background:#B71C1C}
+ #v2 .tr.t-tot>div.k{background:#212121}
+ #v2 .t-gh>div.k{background:var(--t);flex-direction:column;align-items:flex-start;justify-content:center;gap:3px}
+ #v2 .t-rw>div.k{background:#fff;padding-left:10px}
+ #v2 .t-gh .bdg{padding:4px 9px;font-size:11.5px}
+ #v2 .pc{min-width:0;padding:3px 6px}
 }
 </style>
 <div id="v2" role="dialog" aria-label="Paparan V2" aria-modal="true"></div>
@@ -5486,6 +5512,18 @@ function kind(units){
  if(a.length&&a.every(u=>/^Seksi/.test(u)))return"Seksi";
  return"Unit Kerja";
 }
+/* warna tetap per nomor seksi/bidang: [warna utama, latar tipis] */
+const WARNA={1:["#1565C0","#EAF2FC"],2:["#00796B","#E6F4F2"],3:["#9A5B00","#FBF2E2"],4:["#6A1B9A","#F4EBF9"],5:["#AD1457","#FBEAF1"]};
+function warna(u){const n=ord(u);if(n===500)return["#455A64","#EDF1F3"];return WARNA[n]||["#5D4037","#F3EEEC"]}
+function grupUnit(rows){
+ const g=[];let c=null;
+ for(const o of rows){
+  if(!c||c.u!==o.u){c={u:o.u,rows:[],pt:0,bl:0,p:0,r:0,v:0};g.push(c)}
+  c.rows.push(o);c.pt+=o.pt;c.bl+=o.bl;c.p+=o.p;c.r+=o.r;c.v=c.p>0?c.r/c.p*100:0;
+ }
+ return g;
+}
+const pctTeks=o=>o.p===0&&o.r===0?"–":(o.v===0?"0%":trim2(o.v));
 function satNama(code){const s=(typeof SAT!=="undefined"?SAT:[]).find(x=>String(x[0])===String(code));return s?String(s[1]):String(code)}
 function judulSatker(code){
  const n=satNama(code);
@@ -5580,16 +5618,17 @@ function tableHtml(D){
  const K=D.kind.toUpperCase();
  if(S.tab===1)return'<div class="nt">Isi tab “HKM Kegiatan Per '+esc(D.kind)+'” belum disiapkan. Kirim tangkapan layar tab ini agar bisa disamakan.</div>';
  if(!D.rows.length)return'<div class="nt">Belum ada data kegiatan untuk satker ini.</div>';
- const num=(v,cls)=>'<div class="n'+(v===0?" z":"")+(cls||"")+'">'+n0(v)+'</div>';
- let h='<div class="tw"><div class="tg"><div class="tr th"><div class="u">'+esc(K)+'</div><div class="k">KEGIATAN</div><div class="n h">TARGET</div><div class="n h">BLOKIR</div><div class="n h">SETELAH BLOKIR</div><div class="n h">REALISASI</div><div class="n h">%</div></div>';
- let prev=null;
- D.rows.forEach((o,i)=>{
-  const first=o.u!==prev,last=!D.rows[i+1]||D.rows[i+1].u!==o.u;prev=o.u;
-  let pc,pcs="";
-  if(o.p===0&&o.r===0)pc='<div class="n h">0</div>';
-  else{const hc=heat(o.v);pc='<div class="n h'+(o.v===0?" z":"")+'" style="background:'+rgbCss(hc)+';border-bottom-color:'+rgbCss(hc)+'">'+(o.v===0?"0%":trim2(o.v))+'</div>'}
-  h+='<div class="tr'+(first?" f":"")+(last?" e":"")+'"><div class="u">'+(first?esc(o.u.toUpperCase()):"")+'</div><div class="k">'+esc(o.nm)+'</div>'+num(o.pt)+num(o.bl)+num(o.p)+num(o.r)+pc+'</div>';
- });
+ const num=v=>'<div class="n'+(v===0?" z":"")+'">'+n0(v)+'</div>';
+ const pct=o=>'<div class="n'+(o.v===0&&(o.p||o.r)?" z":"")+'"><span class="pc" style="background:'+(o.p===0&&o.r===0?"#F0F0F0":rgbCss(heat(o.v)))+'">'+pctTeks(o)+'</span></div>';
+ const nums=o=>num(o.pt)+num(o.bl)+num(o.p)+num(o.r)+pct(o);
+ let h='<div class="tw"><div class="tg"><div class="tr th"><div class="k">'+esc(K)+' / KEGIATAN</div><div class="n">TARGET</div><div class="n">BLOKIR</div><div class="n">SETELAH BLOKIR</div><div class="n">REALISASI</div><div class="n">%</div></div>';
+ for(const g of grupUnit(D.rows)){
+  const w=warna(g.u);
+  h+='<div class="t-gp" style="--c:'+w[0]+';--t:'+w[1]+'"><div class="tr t-gh"><div class="k"><span class="bdg">'+esc(g.u.toUpperCase())+'</span><span class="jml">'+g.rows.length+' kegiatan</span></div>'+nums(g)+'</div>';
+  for(const o of g.rows)h+='<div class="tr t-rw"><div class="k">'+esc(o.nm)+'</div>'+nums(o)+'</div>';
+  h+='</div>';
+ }
+ h+='<div class="tr t-tot"><div class="k">TOTAL</div>'+num(D.tot.pt)+num(D.tot.bl)+num(D.tot.p)+num(D.tot.r)+'<div class="n">'+trim2(D.tot.v)+'</div></div>';
  return h+'</div></div>';
 }
 function pageHtml(D){
@@ -5712,44 +5751,53 @@ async function pdf(){
   // posisi daftar kanan: x=1021 / 1617
   /* --- tabel --- */
   const colR=[987,1194,1401,1608,1815],hdr=["TARGET","BLOKIR","SETELAH BLOKIR","REALISASI","%"];
-  const drawHead=(top)=>{
-   LN(40,top,1834,top,"#DADADA",1);LN(40,top,40,top+31,"#DADADA",1);LN(1834,top,1834,top+31,"#DADADA",1);
-   TX(D.kind.toUpperCase(),48,top+21,{z:14.5});TX("KEGIATAN",173,top+21,{z:14.5});hdr.forEach((h,i)=>TX(h,colR[i],top+21,{z:14.5,a:"right"}));
-   LN(40,top+31,1834,top+31,"#E3E3E3",1);
+  const drawHead=top=>{
+   RR(40,top,1794,31,8,C_DRED);
+   TX(D.kind.toUpperCase()+" / KEGIATAN",60,top+21,{z:13,b:1,c:"#FFFFFF"});
+   hdr.forEach((h,i)=>TX(h,colR[i],top+21,{z:13,b:1,c:"#FFFFFF",a:"right"}));
   };
   const panelHead=(top,h)=>{RR(17,top,1844,h,28,"#F3F3F3");TX("Detail Realisasi Kegiatan Per "+D.kind,45,top+37,{z:20,b:1,c:"#434343"});TX("HKM Kegiatan Per "+D.kind,420,top+37,{z:20,b:1,c:"#B7B7B7"})};
-  const rows=D.rows,bottom=HP-24;
-  let start=721,avail=bottom-start,rh=31;
-  const fitAll=rows.length*22<=avail;
-  let idx=0;
-  const drawRows=(from,to,top0,rh)=>{
-   let prev=from>0?rows[from-1].u:null;
-   for(let i=from;i<to;i++){const o=rows[i],y=top0+(i-from)*rh,first=o.u!==prev;prev=o.u;
-    const last=!rows[i+1]||rows[i+1].u!==o.u;
-    LN(40,y,40,y+rh,"#DADADA",1);LN(1834,y,1834,y+rh,"#DADADA",1);LN(797,y,797,y+rh,"#E0E0E0",1);
-    if(first)TX(o.u.toUpperCase(),48,y+rh/2+5,{z:14.5});
-    TX(fit(o.nm,610,14.5),173,y+rh/2+5,{z:14.5});
-    [o.pt,o.bl,o.p,o.r].forEach((v,k)=>TX(n0(v),colR[k],y+rh/2+5,{z:14.5,c:v===0?C_TGT:"#212121",a:"right"}));
-    if(o.p===0&&o.r===0)TX("0",colR[4],y+rh/2+5,{z:14.5,a:"right"});
-    else{const hc=heat(o.v);RR(1627,y,205,rh,0,hc);TX(o.v===0?"0%":trim2(o.v),colR[4],y+rh/2+5,{z:14.5,c:o.v===0?C_TGT:"#212121",a:"right"})}
-    // garis pemisah baris (terputus di batas kolom)
-    if(first&&i>from)LN(40,y,165,y,"#E3E3E3",1);
-    [[165,793],[801,1000],[1008,1207],[1215,1414],[1422,1621],[1629,1834]].forEach(s=>LN(s[0],y+rh,s[1],y+rh,"#E3E3E3",1));
+  const angka=(o,y,b,putih)=>{[o.pt,o.bl,o.p,o.r].forEach((v,k)=>TX(n0(v),colR[k],y,{z:14.5,b,c:putih?(v===0?"#FF8A80":"#FFFFFF"):(v===0?C_TGT:"#212121"),a:"right"}))};
+  const persen=(o,y,h)=>{RR(1676,y+2.5,150,h-5,6,o.p===0&&o.r===0?"#F0F0F0":heat(o.v));TX(pctTeks(o),colR[4],y+h/2+5,{z:14.5,b:1,c:o.v===0&&(o.p||o.r)?C_TGT:"#1B1B1B",a:"right"})};
+  const drawItem=(it,y,h)=>{
+   const o=it.o,mid=y+h/2+5;
+   if(it.t==="tot"){RR(40,y,1794,h,8,"#212121");TX("TOTAL",60,mid,{z:14.5,b:1,c:"#FFFFFF"});angka(o,mid,1,true);TX(trim2(o.v),colR[4],mid,{z:14.5,b:1,c:"#FFFFFF",a:"right"});return}
+   const w=warna(it.u);
+   RR(40,y,1794,h,0,it.t==="g"?w[1]:"#FFFFFF");RR(40,y,7,h,0,w[0]);
+   if(it.t==="g"){
+    const lbl=it.u.toUpperCase()+(it.lanjut?" (lanjutan)":"");
+    d.setFont("Roboto","bold");d.setFontSize(PT(13));const lw=d.getTextWidth(lbl)/K+24;
+    RR(58,y+2.5,lw,h-5,(h-5)/2,w[0]);TX(lbl,70,mid,{z:13,b:1,c:"#FFFFFF"});
+    LN(47,y+h,1834,y+h,w[0],1.6);
+    angka(o,mid,1);
+   }else{
+    TX(fit(o.nm,590,14.5),72,mid,{z:14.5});angka(o,mid,0);
+    LN(47,y+h,1834,y+h,"#E6E6E6",1);
    }
+   persen(o,y,h);
   };
-  if(!rows.length){panelHead(638,200);TX("Belum ada data kegiatan untuk satker ini.",930,740,{z:15,c:"#646464",a:"center"})}
-  else if(fitAll){
-   rh=Math.min(31,avail/rows.length);
-   panelHead(638,bottom-638+12);drawHead(690);drawRows(0,rows.length,721,rh);
-  }else{
-   const cap=Math.floor(avail/31);
-   panelHead(638,bottom-638+12);drawHead(690);drawRows(0,cap,721,31);idx=cap;
-   const cap2=Math.floor((HP-24-100)/31);
-   while(idx<rows.length){
-    d.addPage();
-    const n=Math.min(cap2,rows.length-idx);
-    RR(17,20,1844,Math.min(HP-40,100+n*31+20),28,"#F3F3F3");drawHead(48);drawRows(idx,idx+n,79,31);idx+=n;
-   }
+  const items=[];
+  grupUnit(D.rows).forEach(g=>{items.push({t:"g",u:g.u,o:g});g.rows.forEach(o=>items.push({t:"r",u:g.u,o}))});
+  items.push({t:"tot",o:D.tot});
+  const GAP=6,gaps=items.filter(i=>i.t!=="r").length*GAP;
+  const bottom=HP-24,start=724;
+  if(!D.rows.length){panelHead(638,200);TX("Belum ada data kegiatan untuk satker ini.",930,740,{z:15,c:"#646464",a:"center"})}
+  else{
+   const muat=items.length*21+gaps<=bottom-start;
+   const rh=muat?Math.min(31,(bottom-start-gaps)/items.length):29;
+   panelHead(638,bottom-638+12);drawHead(690);
+   let y=start,grup=null;
+   items.forEach((it,i)=>{
+    const sela=it.t==="r"?0:GAP;
+    /* judul grup tidak ditinggal sendirian di dasar halaman */
+    const perlu=sela+rh*(it.t==="g"?2:1);
+    if(!muat&&y+perlu>bottom){
+     d.addPage();RR(17,20,1844,Math.min(HP-40,(items.length-i+1)*(rh+GAP)+90),28,"#F3F3F3");drawHead(48);y=82;
+     if(it.t==="r"){y+=GAP;drawItem({t:"g",u:grup.u,o:grup.o,lanjut:true},y,rh);y+=rh}
+    }
+    y+=sela;drawItem(it,y,rh);y+=rh;
+    if(it.t==="g")grup=it;
+   });
   }
   const nPg=d.getNumberOfPages();
   for(let p=1;p<=nPg;p++){d.setPage(p);TX("Data per "+(S.D&&typeof meta!=="undefined"&&meta&&meta.ts?String(meta.ts).replace(/\s*WITA$/,""):"")+(nPg>1?" · hal. "+p+"/"+nPg:""),W-18,HP-6,{z:10,c:"#9E9E9E",a:"right"})}
