@@ -1217,7 +1217,7 @@ td.tot-start,th.tot-start{border-left:2px solid rgba(21,92,181,.35)}
         <span class="ek-hint">Klik header kolom untuk mengurutkan</span>
         <span class="ek-note" id="ak_note" hidden></span>
         <span class="ek-acts">
-          <button type="button" class="ek-b ek-pri" data-ak-pdf="1" title="Cetak (kertas F4, lanskap) sesuai tampilan saat ini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Cetak</span></button>
+          <button type="button" class="ek-b ek-pri" data-ak-pdf="1" title="Cetak PDF kertas F4 lanskap sesuai tampilan saat ini (Buka Semua / Tutup Semua), format sama dengan Ringkasan Eksekutif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Cetak</span></button>
           <button type="button" class="ek-b" data-ak-xls="1" title="Export ke Excel (.xlsx): hierarki lengkap, rincian akun, dan rekonsiliasi pagu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Export</span></button>
         </span>
       </div>
@@ -2746,7 +2746,7 @@ function akSemua(b){AK.open={};AK.note="";const T=akBuild();if(T&&b){let n=0;akV
 function akAktif(t){const k=t.closest("[data-ak]");if(k){const key=k.dataset.ak;if(AK.open[key])delete AK.open[key];else AK.open[key]=1;akGambar();return}
   const h=t.closest("[data-aks]");if(h){const k2=h.dataset.aks;if(AK.sk===k2)AK.sd=-AK.sd;else{AK.sk=k2;AK.sd=k2==="n"?1:-1}akGambar();return}
   if(t.closest("[data-ak-all]")){akSemua(t.closest("[data-ak-all]").dataset.akAll==="1");return}
-  if(t.closest("[data-ak-pdf]")){akCetak();return}
+  if(t.closest("[data-ak-pdf]")){akPdf();return}
   if(t.closest("[data-ak-xls]")){akExport()}}
 /* Cetak: tata letak cetak browser (F4 lanskap), warna terang khusus cetak */
 function akCetak(){document.body.setAttribute("data-print","akrual");
@@ -2754,6 +2754,201 @@ function akCetak(){document.body.setAttribute("data-print","akrual");
   const pg=document.getElementById("ak-page");if(pg)pg.textContent="@page{size:"+"330mm 215mm"+";margin:8mm}";
   const done=()=>{document.body.removeAttribute("data-print");window.removeEventListener("afterprint",done)};
   window.addEventListener("afterprint",done);setTimeout(()=>window.print(),60)}
+/* ===== Cetak PDF F4 (jsPDF): tata letak, warna, dan huruf sama dengan PDF Ringkasan Eksekutif, kolom akrual ===== */
+const AKW=[[[37,99,235],[232,240,254]],[[13,148,136],[224,245,242]],[[202,138,4],[254,245,218]],[[126,34,206],[243,232,254]],[[159,18,57],[253,232,238]]],AKG=[[100,116,139],[237,241,245]];
+const akWarna=n=>{const m=/^(Seksi|Bidang)\s+(\d+)/i.exec(String(n));return m?AKW[((+m[2]-1)%5+5)%5]:AKG};
+const akF2=v=>v.toFixed(2).replace(".",","),akSg=v=>v<10?akF2(v):v.toFixed(1).replace(".",",");
+const akJu=n=>{const a=Math.abs(n),s=n<0?"-":"";if(a>=1e12)return s+akSg(a/1e12)+" T";if(a>=1e9)return s+akSg(a/1e9)+" M";if(a>=1e6)return s+akSg(a/1e6)+" Jt";return s+String(Math.round(a)).replace(/\B(?=(\d{3})+(?!\d))/g,".")};
+const akSt=v=>v>=90?"Sangat Baik":v>=80?"Baik":v>=60?"Cukup":v>=45?"Kurang":"Rendah";
+function akPohon(T){const out=[];
+  for(const s of akVals({c:T.S}).sort(akCmp)){const a={lv:0,n:s.n,o:s,key:"s:"+s.k,ch:[]};
+    for(const u of akVals(s).sort(akCmp)){const b={lv:1,n:u.n,o:u,key:"u:"+s.k+"|"+u.k,ch:[]};
+      for(const r of akVals(u).sort(akCmp))b.ch.push({lv:2,n:r.n,o:r,key:"r:"+s.k+"|"+u.k+"|"+r.k,ch:r.d.slice().sort((x,y)=>String(x.ak).localeCompare(String(y.ak))||String(x.sd).localeCompare(String(y.sd)))});
+      a.ch.push(b)}
+    out.push(a)}
+  return out}
+const akUri=u=>fetch(u).then(r=>{if(!r.ok)throw Error("x");return r.blob()}).then(b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)}));
+function akTombolPdf(on){const b=document.querySelector("[data-ak-pdf]");if(!b)return;b.disabled=!!on;const s=b.querySelector("span");if(s)s.textContent=on?"Menyiapkan\u2026":"Cetak"}
+async function akPdf(){
+ if(AK.busy)return;AK.busy=1;akTombolPdf(1);AK.note="";
+ try{
+  await lib(JSPDF,hasPdf);
+  const T=akBuild();if(!T)throw Error("Rincian kode COA belum tersedia pada data SP2D yang dimuat.");
+  const tree=akPohon(T);if(!tree.length)throw Error("Belum ada data untuk dicetak.");
+  const FD=JSON.parse(document.getElementById("v2-font-data").textContent);let LG={};
+  try{LG=JSON.parse(document.getElementById("v2-logo-data").textContent)}catch(e){}
+  let logo=null;try{logo=await akUri("logo-atrbpn.png")}catch(e){logo=LG.bpn||null}
+  const now=new Date(),iso=now.getFullYear()+"-"+("0"+(now.getMonth()+1)).slice(-2)+"-"+("0"+now.getDate()).slice(-2);
+  let nU=0,nR=0,nD=0,full=true,any=false;
+  tree.forEach(s=>{if(s.ch.length){any=true;if(!AK.open[s.key])full=false}s.ch.forEach(u=>{nU++;if(u.ch.length&&!AK.open[u.key])full=false;u.ch.forEach(o=>{nR++;nD+=o.ch.length;if(o.ch.length&&!AK.open[o.key])full=false})})});
+  const anyOpen=Object.keys(AK.open).length>0;
+  const UR={n:"Nama",p:"Pagu efektif",km:"Komitmen",sp:"SPM nonkontraktual",r:"Akrual",s:"Sisa pagu",lk:"Lock pagu",u:"Sisa dapat digunakan",v:"% Akrual"};
+  const info={scope:"Seluruh satuan kerja ("+tree.length+" satker)",tgl:"17 Desember 2026",cetak:now.toLocaleString("id-ID",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}),
+   tampil:!anyOpen?"Semua ditutup":full&&any?"Semua dibuka":"Sebagian dibuka",urut:(UR[AK.sk]||"Pagu efektif")+(AK.sd<0?" (besar ke kecil)":" (kecil ke besar)"),file:"Realisasi-Akrual_Sulsel_"+iso};
+  const W=330,H=215;
+  const d=new window.jspdf.jsPDF({orientation:"l",unit:"mm",format:[W,H],compress:true});
+  d.addFileToVFS("R400.ttf",FD.r400);d.addFont("R400.ttf","Roboto","normal");
+  d.addFileToVFS("R700.ttf",FD.r700);d.addFont("R700.ttf","Roboto","bold");
+  d.addFileToVFS("R500.ttf",FD.r500);d.addFont("R500.ttf","RobotoM","normal");
+  d.setProperties({title:"Realisasi Akrual",subject:info.scope,author:"Dashboard Anggaran Sulsel",creator:"Dashboard Anggaran Sulsel"});
+  const M=12,R=W-M,CW=W-2*M,FOOT=13;
+  const NAVY=[17,45,89],GOLD=[201,162,39],INK=[30,36,48],MUT=[98,108,124],LINE=[222,227,236],TRACK=[226,230,238],WHITE=[255,255,255];
+  /* kolom angka (tepi kanan): pagu, komitmen, SPM, akrual, sisa, lock, sisa dapat digunakan; lalu bilah dan persen */
+  const CX={p:119,km:145,sp:171,r:197,s:223,lk:249,u:275},BX=279,BW=19,PR=R-3,LEFTMAX=92;
+  const DX={ur:23,ak:70,sd:84};
+  const F=c=>d.setFillColor(c[0],c[1],c[2]),DRW=(c,w)=>{d.setDrawColor(c[0],c[1],c[2]);d.setLineWidth(w||.2)};
+  const FT=(z,b,m)=>{d.setFont(m?"RobotoM":"Roboto",b?"bold":"normal");d.setFontSize(z)};
+  const Tx=(s,x,y,o)=>{o=o||{};FT(o.z||8,o.b,o.m);const c=o.c||INK;d.setTextColor(c[0],c[1],c[2]);d.text(String(s),x,y,{align:o.a||"left",baseline:"middle"})};
+  const RC=(x,y,w,h,c,r)=>{F(c);if(r)d.roundedRect(x,y,w,h,r,r,"F");else d.rect(x,y,w,h,"F")};
+  const HL=(x1,x2,y,c,w)=>{DRW(c,w||.15);d.line(x1,y,x2,y)};
+  const TW=(s,z,b,m)=>{FT(z,b,m);return d.getTextWidth(String(s))};
+  const fit=(s,w,z,b,m)=>{s=String(s);if(TW(s,z,b,m)<=w)return s;while(s.length>1&&TW(s+"\u2026",z,b,m)>w)s=s.slice(0,-1);return s+"\u2026"};
+  const wrap=(s,w,z,b,m,mx)=>{FT(z,b,m);let L=d.splitTextToSize(String(s),w);if(L.length>mx){const rest=L.slice(mx-1).join(" ");L=L.slice(0,mx-1);L.push(fit(rest,w,z,b,m))}return L};
+  const PC=v=>v==null?MUT:v>=90?[21,128,61]:v>=70?[29,78,216]:v>=50?[180,105,0]:[190,30,45];
+  const PB=v=>v==null?[203,209,220]:v>=90?[34,170,98]:v>=70?[59,111,235]:v>=50?[236,168,18]:[225,70,85];
+  const tri=(x,y,open,c)=>{F(c);if(open)d.triangle(x-1.3,y-.7,x+1.3,y-.7,x,y+.9,"F");else d.triangle(x-.7,y-1.3,x-.7,y+1.3,x+.9,y,"F")};
+  const ju2=n=>"Rp "+akJu(n);
+  const logoAt=(cx,cy,r)=>{RC(cx-r,cy-r,2*r,2*r,WHITE,r);if(logo){try{d.addImage(logo,"PNG",cx-r+.9,cy-r+.9,2*r-1.8,2*r-1.8)}catch(e){}}};
+  const headFirst=()=>{
+   RC(0,0,W,30,NAVY);RC(0,30,W,1.2,GOLD);logoAt(M+11,15,11);
+   Tx("KEMENTERIAN AGRARIA DAN TATA RUANG / BADAN PERTANAHAN NASIONAL",M+27,8,{z:6.8,m:1,c:[232,206,128]});
+   Tx("Realisasi Akrual",M+27,16,{z:17,b:1,c:WHITE});
+   Tx(info.scope,M+27,24,{z:9.5,m:1,c:[205,217,238]});
+   Tx("Data per "+info.tgl,R,10,{z:9,b:1,c:WHITE,a:"right"});
+   Tx("Dicetak "+info.cetak,R,16.5,{z:7,c:[190,203,226],a:"right"});
+   Tx("Satuan: Rupiah (Rp)",R,22.5,{z:7,c:[190,203,226],a:"right"});
+  };
+  const headSmall=()=>{
+   RC(0,0,W,13,NAVY);RC(0,13,W,.7,GOLD);logoAt(M+4.5,6.5,4.6);
+   Tx("Realisasi Akrual",M+12,5.2,{z:9,b:1,c:WHITE});
+   Tx(fit(info.scope,150,7,0,1),M+12,9.6,{z:7,m:1,c:[205,217,238]});
+   Tx("Data per "+info.tgl,R,6.5,{z:7.5,b:1,c:WHITE,a:"right"});
+  };
+  const tot={p:0,r:0,km:0,sp:0,lk:0};tree.forEach(s=>{const o=s.o;tot.p+=o.p;tot.r+=o.r;tot.km+=o.km;tot.sp+=o.sp;tot.lk+=o.lk});
+  const vT=akPv(tot.p,tot.r);
+  const cards=y0=>{
+   const gap=4,cw=(CW-3*gap)/4,h=22;
+   const C=[
+    ["PAGU EFEKTIF","Rp "+rp(tot.p),ju2(tot.p),NAVY,INK],
+    ["REALISASI AKRUAL","Rp "+rp(tot.r),"Komitmen "+ju2(tot.km)+" + SPM nonkontraktual "+ju2(tot.sp),[13,148,136],INK],
+    ["SISA PAGU","Rp "+rp(tot.p-tot.r),"Lock pagu "+ju2(tot.lk)+" \u00b7 dapat digunakan "+ju2(tot.p-tot.r-tot.lk),[202,138,4],tot.p-tot.r<0?[190,30,45]:INK],
+    ["% AKRUAL",pf(vT),akSt(vT||0),PB(vT),PC(vT)]
+   ];
+   C.forEach((c,i)=>{
+    const x=M+i*(cw+gap);
+    RC(x,y0,cw,h,[248,250,253],2);DRW(LINE,.25);d.roundedRect(x,y0,cw,h,2,2,"S");
+    RC(x,y0+2,1.3,h-4,c[3],.65);
+    Tx(c[0],x+5,y0+5.4,{z:6.8,b:1,c:MUT});
+    Tx(c[1],x+5,y0+12.6,{z:i===3?17:14.5,b:1,c:c[4]});
+    if(i===3){RC(x+5,y0+17.2,cw-10,2,TRACK,1);const w=Math.max(2,(cw-10)*Math.min(100,vT||0)/100);if(vT>0)RC(x+5,y0+17.2,w,2,c[3],1);Tx(c[2],x+cw-5,y0+5.4,{z:7,b:1,c:c[3],a:"right"})}
+    else Tx(c[2],x+5,y0+18,{z:7.2,c:MUT});
+   });
+   return y0+h;
+  };
+  const legend=y=>{
+   const items=[["90-100% Sangat baik",PB(95)],["70-89% Baik",PB(75)],["50-69% Cukup",PB(55)],["< 50% Rendah",PB(20)]];let x=R;
+   items.slice().reverse().forEach(it=>{const w=TW(it[0],7,0,0);x-=w;Tx(it[0],x,y,{z:7,c:MUT});x-=4;RC(x,y-1.1,2.4,2.2,it[1],1.1);x-=5});
+   Tx("Capaian:",x-1,y,{z:7,b:1,c:MUT,a:"right"});
+  };
+  let y=0,page=1;const ctx={s:null,u:null,ro:null,col:null};
+  const numHead=(ym,z,c)=>{const o=a=>({z:z,b:1,c:c,a:a});
+   Tx("PAGU EFEKTIF",CX.p,ym,o("right"));Tx("KOMITMEN",CX.km,ym,o("right"));Tx("SPM NONKONTRAKTUAL",CX.sp,ym,o("right"));Tx("AKRUAL",CX.r,ym,o("right"));
+   Tx("SISA PAGU",CX.s,ym,o("right"));Tx("LOCK PAGU",CX.lk,ym,o("right"));Tx("SISA DAPAT DIGUNAKAN",CX.u,ym,o("right"));Tx("% AKRUAL",PR,ym,o("right"))};
+  const tHead=()=>{RC(M,y,CW,7,NAVY);Tx("SATUAN KERJA  /  SEKSI-BIDANG  /  URAIAN RO",M+4,y+3.5,{z:6.8,b:1,c:WHITE});numHead(y+3.5,5.7,WHITE);y+=7};
+  const detHead=col=>{
+   RC(M+8,y,CW-8,5.6,col[1]);RC(M+8,y,.7,5.6,col[0]);
+   const ym=y+2.8,o={z:6,b:1,c:MUT};
+   Tx("URAIAN AKUN",DX.ur,ym,o);Tx("KODE AKUN",DX.ak,ym,o);Tx("SUMBER DANA",DX.sd,ym,o);numHead(ym,5.6,MUT);
+   y+=5.6;
+  };
+  const newPage=()=>{
+   d.addPage();page++;headSmall();y=18;tHead();
+   if(ctx.s){
+    const col=ctx.u?akWarna(ctx.u.n):[NAVY,[227,234,246]];
+    RC(M,y,CW,5,[250,251,253]);RC(M,y,.9,5,col[0]);
+    Tx("Lanjutan \u00b7 "+fit(ctx.s.n+(ctx.u?" \u00b7 "+ctx.u.n:"")+(ctx.ro?" \u00b7 "+ctx.ro.n:""),280,6.8,0,1),M+3,y+2.5,{z:6.8,m:1,c:MUT});y+=5;
+    if(ctx.ro)detHead(ctx.col);
+   }
+  };
+  const need=h=>{if(y+h<=H-FOOT)return false;newPage();return true};
+  const nums=(n,ym,z,b,col,thin)=>{
+   const c=col||INK,s=n.p-n.r,u=s-n.lk,o=a=>({z:z,b:b,c:c,a:"right"});
+   Tx(rp(n.p),CX.p,ym,o());Tx(rp(n.km),CX.km,ym,o());Tx(rp(n.sp),CX.sp,ym,o());Tx(rp(n.r),CX.r,ym,o());
+   Tx(rp(s),CX.s,ym,{z:z,b:b,c:s<0&&c!==WHITE?[190,30,45]:c,a:"right"});Tx(rp(n.lk),CX.lk,ym,o());Tx(rp(u),CX.u,ym,{z:z,b:b,c:u<0&&c!==WHITE?[190,30,45]:c,a:"right"});
+   const v=akPv(n.p,n.r),bh=thin?1.4:2.2,dk=col===WHITE;
+   RC(BX,ym-bh/2,BW,bh,dk?[70,98,150]:TRACK,bh/2);if(v!=null&&v>0)RC(BX,ym-bh/2,Math.max(bh,BW*Math.min(100,v)/100),bh,dk?GOLD:PB(v),bh/2);
+   Tx(pf(v),PR,ym,{z:z,b:1,c:dk?WHITE:PC(v),a:"right"});
+  };
+  const chip=(txt,x,ym,col)=>{const z=6,w=TW(txt,z,1,0)+3.4;RC(x,ym-1.9,w,3.8,col[1],1.9);Tx(txt,x+1.7,ym,{z:z,b:1,c:col[0]});return w};
+  let rowN=0;
+  const drawS=s=>{
+   const h=9,op=!!AK.open[s.key];ctx.s=null;ctx.u=null;y+=(y>40&&rowN>0?1.2:0);need(h+(op&&s.ch.length?7.4+6.6:0));rowN++;ctx.s=s;
+   RC(M,y,CW,h,[227,234,246]);RC(M,y,2.2,h,NAVY);
+   const ym=y+h/2;if(s.ch.length)tri(M+5.4,ym,op,NAVY);
+   const nm0=fit(s.n,CX.p-26-(M+8.5),9.5,1,0);Tx(nm0,M+8.5,ym,{z:9.5,b:1,c:NAVY});
+   nums(s.o,ym,8.2,1,NAVY);y+=h;
+   if(op)s.ch.forEach(drawU);
+  };
+  const drawU=u=>{
+   const col=akWarna(u.n),h=7.4,op=!!AK.open[u.key];
+   ctx.u=null;need(h+(op&&u.ch.length?6.8:0));ctx.u=u;
+   RC(M,y,CW,h,[246,248,252]);RC(M,y,2.2,h,col[0]);
+   const ym=y+h/2;if(u.ch.length)tri(M+9.6,ym,op,col[0]);
+   const chipW=TW(u.ch.length+" RO",6,1,0)+3.4+3,nm0=fit(u.n,CX.p-26-(M+13)-chipW,8.4,1,0);Tx(nm0,M+13,ym,{z:8.4,b:1,c:INK});
+   chip(u.ch.length+" RO",M+13+TW(nm0,8.4,1,0)+3,ym,col);
+   nums(u.o,ym,7.8,1);HL(M,R,y+h,LINE,.15);y+=h;
+   if(op)u.ch.forEach(o=>drawR(o,col));
+  };
+  const drawR=(o,col)=>{
+   const op=!!AK.open[o.key],chipTxt=(o.o.chip||o.ch.length+" detail"),cw=TW(chipTxt,6,1,0)+3.4+3;
+   const L=wrap(o.n,CX.p-25-(M+17.5)-cw,7.6,0,1,2),h=L.length>1?9.8:6.8;
+   need(h+(op?5.6+5.4:0));
+   RC(M,y,CW,h,[255,255,255]);RC(M,y,.9,h,col[0]);
+   const ym=y+h/2;if(o.ch.length)tri(M+14.4,ym,op,col[0]);
+   if(L.length===1)Tx(L[0],M+17.5,ym,{z:7.6,m:1,c:INK});else{Tx(L[0],M+17.5,y+3.4,{z:7.6,m:1,c:INK});Tx(L[1],M+17.5,y+6.6,{z:7.6,m:1,c:INK})}
+   const lastY=L.length>1?y+6.6:ym;chip(chipTxt,M+17.5+TW(L[L.length-1],7.6,0,1)+3,lastY,col);
+   nums(o.o,ym,7.4,0);HL(M,R,y+h,LINE,.12);y+=h;
+   if(op){ctx.ro=o;ctx.col=col;detHead(col);o.ch.forEach((x,i)=>drawD(x,i,col));ctx.ro=null;y+=1.6}
+  };
+  const drawD=(x,i,col)=>{
+   const L=wrap(x.akNm||x.ak,DX.ak-DX.ur-3,6.9,0,0,2),h=L.length>1?8.2:5.4;
+   need(h);
+   if(i%2)RC(M+8,y,CW-8,h,[249,250,252]);RC(M+8,y,.7,h,col[0]);
+   const ym=y+h/2,z=6.9;
+   if(L.length>1){Tx(L[0],DX.ur,y+2.9,{z:z,c:INK});Tx(L[1],DX.ur,y+5.6,{z:z,c:INK})}else Tx(L[0],DX.ur,ym,{z:z,c:INK});
+   Tx(x.ak,DX.ak,ym,{z:6.9,m:1,c:[29,78,216]});
+   Tx(fit(x.sd,CX.p-26-DX.sd,6.6,0,0),DX.sd,ym,{z:6.6,c:MUT});
+   nums(x,ym,6.7,0,null,true);HL(M+8,R,y+h,LINE,.08);y+=h;
+  };
+  headFirst();
+  y=cards(36);y+=3.6;
+  const l1="Cakupan: "+tree.length+" satker \u00b7 "+nU+" seksi/bidang \u00b7 "+nR+" RO \u00b7 "+nf.format(nD)+" detail akun",l2="Tampilan: "+info.tampil+"  \u00b7  Urut: "+info.urut;
+  Tx(l1,M,y+1,{z:7.4,m:1,c:INK});Tx(l2,M,y+5.2,{z:7.2,c:MUT});
+  legend(y+1);
+  y+=9.4;
+  tHead();
+  tree.forEach(drawS);
+  need(10);y+=1.2;
+  RC(M,y,CW,9,NAVY);RC(M,y,2.2,9,GOLD);
+  Tx("TOTAL ("+tree.length+" satuan kerja)",M+8.5,y+4.5,{z:9,b:1,c:WHITE});
+  const ym=y+4.5;
+  nums(tot,ym,8.2,1,WHITE);
+  y+=9+3;
+  need(16);
+  Tx("Catatan:",M,y+1,{z:6.8,b:1,c:MUT});
+  Tx("Pagu efektif: ADK SatuDJA (Pagu DIPA - Blokir), sama dengan Ringkasan Eksekutif \u00b7 Akrual = Komitmen + SPM nonkontraktual (MyIntress, Ketersediaan Dana). % Akrual terhadap Pagu Efektif.",M+13,y+1,{z:6.8,c:MUT});
+  Tx("Lock pagu: data publik KAWAL ATR/BPN per 16-12-2026 (dibulatkan ribuan); Sisa dapat digunakan = Sisa pagu - Lock pagu. Kode COA yang dipakai beberapa RO ditampilkan sebagai \"gabungan n RO\".",M+13,y+4.6,{z:6.8,c:MUT});
+  const N=d.getNumberOfPages();
+  for(let i=1;i<=N;i++){
+   d.setPage(i);HL(M,R,H-9.5,GOLD,.35);
+   Tx("Dashboard Anggaran Sulsel \u00b7 Kementerian ATR/BPN",M,H-6,{z:6.8,c:MUT});
+   Tx("Realisasi Akrual \u00b7 Data per "+info.tgl,W/2,H-6,{z:6.8,c:MUT,a:"center"});
+   Tx("Halaman "+i+" dari "+N,R,H-6,{z:6.8,b:1,c:NAVY,a:"right"});
+  }
+  d.save(info.file+".pdf");
+  AK.busy=0;akTombolPdf(0);
+ }catch(e){AK.busy=0;akTombolPdf(0);console.warn("Realisasi Akrual",e);AK.note="Gagal membuat PDF: "+(e&&e.message?e.message:e);akGambar()}
+}
 async function akExport(){const T=akBuild();if(!T)return;const b=document.querySelector("[data-ak-xls]");const sp=b&&b.querySelector("span");if(b){b.disabled=true;if(sp)sp.textContent="Menyiapkan…"}
   try{await window.siapXlsx();
     const hier=[["Satuan kerja","Seksi/Bidang","Uraian RO","Pagu efektif","Komitmen","SPM nonkontraktual","Realisasi akrual","Sisa pagu","Lock pagu","Sisa dapat digunakan","% Akrual"]],det=[["Kode satker","Satuan kerja","Seksi/Bidang","Uraian RO","Kode akun","Uraian akun","Sumber dana","Kode COA (12 segmen)","Pagu efektif","Komitmen","SPM nonkontraktual","Realisasi akrual","Sisa pagu","Lock pagu","Sisa dapat digunakan","% Akrual"]];
