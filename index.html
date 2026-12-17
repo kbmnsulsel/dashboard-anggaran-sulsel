@@ -933,6 +933,10 @@ td.tot-start,th.tot-start{border-left:2px solid rgba(21,92,181,.35)}
       <span>Early Warning</span>
       <span class="nb nb-err" id="nb-audit" hidden></span>
     </button>
+    <button class="nav-btn" data-view="akrual" type="button">
+      <span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17V9M8 17V4M13 17v-6M18 17V7"/></svg></span>
+      <span>Realisasi Akrual</span>
+    </button>
     <button class="nav-btn" data-view="hist" type="button">
       <span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></span>
       <span>Riwayat Pembaruan</span>
@@ -1145,6 +1149,31 @@ td.tot-start,th.tot-start{border-left:2px solid rgba(21,92,181,.35)}
     </section>
   </div>
 
+  <!-- Module View: Realisasi Akrual (MyIntress: komitmen + SPM nonkontraktual) -->
+  <div class="view" data-view="akrual" hidden>
+    <section class="card" id="akrual">
+      <div class="ch"><h2>Realisasi Akrual</h2></div>
+      <div class="sub" id="ak_ket" style="font-size:13px;color:var(--text);margin-bottom:10px"></div>
+      <div class="tw" style="max-height:none;margin:8px 0">
+        <table class="hs">
+          <thead>
+            <tr>
+              <th>Satuan kerja</th>
+              <th class="n">Pagu efektif</th>
+              <th class="n">Komitmen</th>
+              <th class="n">SPM nonkontraktual</th>
+              <th class="n">Akrual</th>
+              <th class="n">% Akrual</th>
+              <th class="n">Sisa pagu</th>
+            </tr>
+          </thead>
+          <tbody id="ak_b"></tbody>
+          <tfoot id="ak_f"></tfoot>
+        </table>
+      </div>
+      <div class="sub" id="ak_cat" style="margin-top:10px"></div>
+    </section>
+  </div>
   <!-- Module View: Early Warning (audit kualitas data + rincian temuan) -->
   <div class="view" data-view="audit" hidden>
     <section class="card" id="audit">
@@ -2599,7 +2628,7 @@ async function expXlsx(cols,rows,fname,withCoa){
   }
   XLSX.writeFile(wb,fname);
 }
-const VIEWS=["dash","adk","audit","hist"],MTABS_MOB=["ringkas","peta","peringkat","rincian","filter"];
+const VIEWS=["dash","adk","audit","akrual","hist"],MTABS_MOB=["ringkas","peta","peringkat","rincian","filter"];
 function showView(v){
   if(MTABS_MOB.includes(v)){bukaTab(v);v="dash"}
   if(v==="over"){st.ewSel=6;v="audit"}
@@ -2611,6 +2640,22 @@ function showView(v){
   window.scrollTo(0,0);
   if(v==="adk"&&window.adkRender)adkRender();
   if(v==="audit")auditView();
+  if(v==="akrual")akrualView();
+}
+let AKR=null;
+async function akrualView(){
+  const k=$("#ak_b"),ket=$("#ak_ket"),cat=$("#ak_cat"),f=$("#ak_f");
+  if(!k)return;
+  if(!AKR){
+    try{const r=await fetch("data/akrual-sulsel.json",{cache:"no-cache"});if(!r.ok)throw Error("HTTP "+r.status);AKR=await r.json()}
+    catch(e){ket.textContent="Data realisasi akrual belum dapat dimuat.";k.innerHTML="";f.innerHTML="";return}
+  }
+  const T=AKR.total,rows=AKR.satker||[];
+  const pct=pc(T.akrual,T.pagu_efektif);
+  ket.innerHTML=`Pagu efektif <b>Rp ${rp(T.pagu_efektif)}</b> · Akrual <b>Rp ${rp(T.akrual)}</b> (<b>${pf(pct)}</b>) · Sisa <b>Rp ${rp(T.sisa)}</b>`;
+  k.innerHTML=rows.map(g=>`<tr><td>${esc(g.kode)} ${esc(g.satker)}</td><td class="n">${rp(g.pagu_efektif)}</td><td class="n">${rp(g.komitmen)}</td><td class="n">${rp(g.spm_nonkontraktual)}</td><td class="n">${rp(g.akrual)}</td><td class="n">${g.persen==null?"-":pf(g.persen)}</td><td class="n">${rp(g.sisa)}</td></tr>`).join("");
+  f.innerHTML=`<tr><td><b>Total (${nf.format(rows.length)} satker)</b></td><td class="n"><b>${rp(T.pagu_efektif)}</b></td><td class="n"><b>${rp(T.komitmen)}</b></td><td class="n"><b>${rp(T.spm_nonkontraktual)}</b></td><td class="n"><b>${rp(T.akrual)}</b></td><td class="n"><b>${pf(pct)}</b></td><td class="n"><b>${rp(T.sisa)}</b></td></tr>`;
+  cat.textContent=`${AKR.sumber}. ${AKR.catatan}. Angka ditampilkan apa adanya dari berkas sumber dan tidak mengubah realisasi SP2D.`;
 }
 function navBadges(){
   const a=auditStat(),ba=$("#nb-audit");
