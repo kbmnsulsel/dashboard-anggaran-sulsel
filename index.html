@@ -1169,7 +1169,7 @@ td.tot-start,th.tot-start{border-left:2px solid rgba(21,92,181,.35)}
       <div class="sub" id="ew_gs" style="margin-bottom:12px"></div>
       <div class="tw tw-tall" id="ew_gw" hidden>
         <table class="hs">
-          <thead><tr><th>Satuan kerja</th><th>Akun</th><th>Sub output</th><th class="n">Pagu</th><th class="n">Realisasi</th></tr></thead>
+          <thead><tr><th>Satuan kerja</th><th>Akun</th><th>Sub output</th><th class="n">Pagu</th><th class="n">Realisasi</th><th>Keterangan</th></tr></thead>
           <tbody id="ew_gb"></tbody>
         </table>
       </div>
@@ -2263,11 +2263,30 @@ function ewDetail(a){
   if(r.c===null)msg="Pemeriksaan ini tidak dijalankan untuk data yang sedang dimuat.";
   else if(r.c===0)msg="✓ Tidak ada temuan pada pemeriksaan ini.";
   else{
-    if(sel===3)lines=RW.filter(x=>x[5]<0||x[6]<0);
-    else if(sel===5)lines=RW.filter(x=>x[6]>0&&x[5]<=0);
-    if(lines){msg=`${nf.format(r.c)} temuan di seluruh data${lines.length?` · ${nf.format(lines.length)} baris akun ditampilkan (hingga 200 teratas)`:""}. Nilai ditampilkan apa adanya dari berkas sumber.`;
-      setH("#ew_gb",lines.slice(0,200).map(x=>`<tr><td>${esc(satName(x[0]))}</td><td>${esc(x[1]+" "+(M.AK[x[1]]||""))}</td><td>${esc(x[2]+" "+(soi(x[2])[0]||""))}</td><td class="n">${rp(x[5])}</td><td class="n">${rp(x[6])}</td></tr>`).join(""))}
-    else msg=`${nf.format(r.c)} temuan pada pemeriksaan struktur/pemetaan kode. Rincian per baris tidak disimpan pada data ini; periksa kembali berkas sumber atau pemetaan (${MAPSRC}).`;
+    const sn=x=>satName(x[0]),ak=x=>x[1]+" "+(M.AK[x[1]]||""),so=x=>x[2]+" "+(soi(x[2])[0]||""),L=(x,k)=>[sn(x),ak(x),so(x),x[5],x[6],k||""];
+    const hasD=RW.length>0&&RW.every(x=>Array.isArray(x[7]));
+    const det=f=>{const o=[];RW.forEach(x=>(x[7]||[]).forEach(d=>{const k=f(x,d);if(k)o.push([sn(x),ak(x),so(x),d[2],d[3],k+" · "+d[0]])}));return o};
+    const rowsBy=(f)=>RW.filter(x=>f(x)).map(x=>L(x,f(x)));
+    const S0c=new Set(SAT0.map(s=>String(s[0]))),KG={};
+    if(sel===12)RW.forEach(x=>{const g=x[2].slice(0,4);(KG[g]=KG[g]||new Set()).add(x[4])});
+    const needD=[0,1,2,4].includes(sel);
+    if(sel===3)lines=RW.filter(x=>x[5]<0||x[6]<0).map(x=>L(x,"Pagu atau realisasi negatif"));
+    else if(sel===5)lines=RW.filter(x=>x[6]>0&&x[5]<=0).map(x=>L(x,"Realisasi tanpa pagu"));
+    else if(needD&&!hasD)msg=`${nf.format(r.c)} temuan di seluruh data. Rincian KODE COA tidak tersedia di salinan data ini; muat ulang halaman atau unggah ulang berkas Realisasi FA berdasarkan SP2D.`;
+    else if(sel===0)lines=det((x,d)=>d[0].split(".").length<16?"Segmen KODE COA kurang dari 16":"");
+    else if(sel===1)lines=det((x,d)=>{const g=d[0].split("."),o=x[2].split(".").slice(0,2).join("");return(g[0]!==String(SAT[x[0]][0])||g[2]!==x[1]||g[4]!==o||g[5]!==d[1])?"KODE COA tidak cocok dengan satker, akun, output, atau sumber dana":""});
+    else if(sel===2){const cnt=new Map();RW.forEach(x=>(x[7]||[]).forEach(d=>cnt.set(d[0],(cnt.get(d[0])||0)+1)));lines=det((x,d)=>cnt.get(d[0])>1?"KODE COA ganda ("+cnt.get(d[0])+"x)":"")}
+    else if(sel===4)lines=det((x,d)=>(d[4]!==d[2]-d[3])?"Sisa "+rp(d[4])+" ≠ pagu − realisasi "+rp(d[2]-d[3]):"");
+    else if(sel===7)lines=rowsBy(x=>S0c.has(String(SAT[x[0]][0]))?"":"Satuan kerja belum terdaftar pada pemetaan");
+    else if(sel===8)lines=rowsBy(x=>M.AK[x[1]]?"":"Kode akun belum terdaftar pada pemetaan");
+    else if(sel===9)lines=rowsBy(x=>M.SO[x[2]]?"":"Sub output belum terdaftar pada pemetaan");
+    else if(sel===10)lines=rowsBy(x=>!M.SD[x[3]]?"Sumber dana "+x[3]+" belum terdaftar":!M.JB[x[1].slice(0,2)]?"Jenis belanja "+x[1].slice(0,2)+" belum terdaftar":"");
+    else if(sel===11)lines=rowsBy(x=>{const i=M.SO[x[2]];if(!i)return"";return(String(SAT[x[0]][1]).startsWith("Kanwil")?i[3]:i[2])?"":"Sub output belum memiliki Seksi/Bidang"});
+    else if(sel===12)lines=rowsBy(x=>KG[x[2].slice(0,4)].size>1?"Kegiatan "+x[2].slice(0,4)+" memiliki "+KG[x[2].slice(0,4)].size+" program":"");
+    if(lines){const tot=lines.length;msg=`${nf.format(r.c)} temuan di seluruh data${tot?` · ${nf.format(Math.min(tot,200))} dari ${nf.format(tot)} baris ditampilkan (hingga 200 teratas)`:""}. Nilai ditampilkan apa adanya dari berkas sumber.`;
+      if(!tot)msg=`${nf.format(r.c)} temuan tercatat saat unggah, tetapi tidak ditemukan lagi pada data yang sedang dimuat. Periksa berkas sumber atau pemetaan (${MAPSRC}).`;
+      setH("#ew_gb",lines.slice(0,200).map(l=>`<tr><td>${esc(l[0])}</td><td>${esc(l[1])}</td><td>${esc(l[2])}</td><td class="n">${rp(l[3])}</td><td class="n">${rp(l[4])}</td><td class="col-wrap">${esc(l[5])}</td></tr>`).join(""))}
+    else if(!msg)msg=`${nf.format(r.c)} temuan pada pemeriksaan rekonsiliasi total. Rincian per baris tidak tersedia; bandingkan total dengan berkas sumber.`;
   }
   if(wrap)wrap.hidden=!(lines&&lines.length);
   setT("#ew_gs",msg)
