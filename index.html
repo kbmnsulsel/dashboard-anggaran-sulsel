@@ -879,6 +879,17 @@ td.tot-start,th.tot-start{border-left:2px solid rgba(21,92,181,.35)}
 .ak-dr{grid-template-columns:minmax(150px,1.5fr) 80px 80px 108px 108px 118px 108px 104px 100px 118px 60px!important}
 .ak-dr .n{white-space:nowrap}
 #akrual .ek-w{margin-top:2px}
+/* Huruf tebal hanya untuk nama: Satker tebal, Seksi/Bidang semi-tebal, RO sedang; angka dan lainnya normal */
+#akrual .ek-g0,#akrual .ek-g1,#akrual .ek-g2{font-weight:400}
+#akrual .ek-g0 .ek-t{font-weight:700}
+#akrual .ek-g1 .ek-t{font-weight:600}
+#akrual .ek-g2 .ek-t{font-weight:500}
+#akrual .ek-hd,#akrual .ek-dh{font-weight:600}
+#akrual .ek-tot{font-weight:400}
+#akrual .ek-tot .ek-n{font-weight:700}
+#akrual .ek-pc b{font-weight:600}
+#akrual .ek-ak{font-weight:500}
+#akrual .ek-chip{font-weight:500}
 @media print{
  body[data-print="akrual"] :is(#kpi-sticky,header.hd,nav#nav,nav#tabbar,#btt,.modal-backdrop,.tip-box,.gas-toast){display:none!important}
  body[data-print="akrual"]>main:not(#md){display:block!important;padding:0!important;margin:0!important;max-width:none!important}
