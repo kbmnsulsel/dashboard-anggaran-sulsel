@@ -874,7 +874,9 @@ td.tot-start,th.tot-start{border-left:2px solid rgba(21,92,181,.35)}
 <script src="adaptor.js?v=9d3b57ad31d0"></script>
 <style id="ak-page"></style>
 <style id="ak-css">
-.ak-dr{grid-template-columns:minmax(150px,1.6fr) 84px 84px 116px 116px 136px 116px 64px!important}
+#akrual .ek-r:not(.ak-dr){grid-template-columns:minmax(220px,1fr) 118px 118px 118px 118px 112px 190px}
+#akrual .ek-in{min-width:1240px}
+.ak-dr{grid-template-columns:minmax(150px,1.5fr) 80px 80px 108px 108px 118px 108px 104px 60px!important}
 .ak-dr .n{white-space:nowrap}
 #akrual .ek-w{margin-top:2px}
 @media print{
@@ -882,18 +884,21 @@ td.tot-start,th.tot-start{border-left:2px solid rgba(21,92,181,.35)}
  body[data-print="akrual"]>main:not(#md){display:block!important;padding:0!important;margin:0!important;max-width:none!important}
  body[data-print="akrual"] main>*:not(.view[data-view="akrual"]){display:none!important}
  body[data-print="akrual"] main .view:not([data-view="akrual"]){display:none!important}
- body[data-print="akrual"] #akrual .ek-r:not(.ak-dr){grid-template-columns:minmax(140px,1fr) 96px 96px 90px 118px;gap:0 8px}
+ body[data-print="akrual"] #akrual .ek-r:not(.ak-dr){grid-template-columns:minmax(96px,1fr) 90px 86px 90px 90px 84px 100px;gap:0 8px;padding-left:6px;padding-right:6px}
+ body[data-print="akrual"] #akrual .ek-pc{gap:5px}
+ body[data-print="akrual"] #akrual .ek-pc b{width:44px;font-size:9.5px}
+ body[data-print="akrual"] #akrual .ek-hd span{letter-spacing:0}
  body[data-print="akrual"] #akrual .ek-dt{min-width:0}
- body[data-print="akrual"] #akrual .ak-dr{grid-template-columns:minmax(110px,1.4fr) 56px 56px 84px 84px 92px 84px 48px!important;gap:0 6px}
+ body[data-print="akrual"] #akrual .ak-dr{grid-template-columns:minmax(90px,1.2fr) 46px 48px 70px 64px 74px 70px 62px 40px!important;gap:0 5px}
  body[data-print="akrual"] #akrual{box-shadow:none!important;border:0!important;padding:0!important}
  body[data-print="akrual"] #akrual .ek-bar,body[data-print="akrual"] #akrual .ek-path{display:none!important}
  body[data-print="akrual"] #akrual .ek-w{overflow:visible;border:0}
- body[data-print="akrual"] #akrual .ek-in{min-width:0}
+ body[data-print="akrual"] #akrual .ek-in{min-width:0!important}
  html:has(body[data-print="akrual"]),html[data-theme]:has(body[data-print="akrual"]),html:root:has(body[data-print="akrual"]){background:#fff!important;background-color:#fff!important;color-scheme:light!important}
  body[data-print="akrual"]{--k-bg:#fff;--k-card:#fff;--k-card2:#f3f5fb;--k-line:#dde2ee;--k-line2:#e8ecf5;--k-text:#111827;--k-sub:#475069;--k-mut:#6b7590;--k-ac:#4f46e5;--k-ac2:#4338ca;--k-good:#059669;--k-mid:#2563eb;--k-warn:#d97706;--k-bad:#e11d48;--text:#111827;--muted:#6b7590;background:#fff!important;color:#111827!important;padding-left:0!important}
  body[data-print="akrual"] #akrual{background:#fff!important;color:#111827}
- body[data-print="akrual"] #akrual .ek-r{min-height:0!important;padding-top:3px;padding-bottom:3px;font-size:11px}
- body[data-print="akrual"] #akrual .ek-g0{font-size:12px}
+ body[data-print="akrual"] #akrual .ek-r{min-height:0!important;padding-top:3px;padding-bottom:3px;font-size:9.5px}
+ body[data-print="akrual"] #akrual .ek-g0{font-size:11px}
  body[data-print="akrual"] #akrual .ek-hd{padding-top:6px;padding-bottom:6px;font-size:10px}
  body[data-print="akrual"] #akrual .ak-dr{font-size:10.5px;padding-top:4px;padding-bottom:4px}
  body[data-print="akrual"] #akrual .rb-h h3{font-size:16px}
@@ -2694,20 +2699,20 @@ function akCmp(a,b){const k=AK.sk,d=AK.sd;if(k==="n")return d*String(a.n).locale
   const f=o=>k==="s"?o.p-o.r:k==="v"?akPv(o.p,o.r):o[k];let va=f(a),vb=f(b);va=va==null?-Infinity:va;vb=vb==null?-Infinity:vb;
   return d*(va-vb)||String(a.n).localeCompare(String(b.n),"id",{numeric:true})}
 function akCell(o){const s=o.p-o.r,v=akPv(o.p,o.r),w=v==null?0:Math.max(0,Math.min(100,v));
-  return `<span class="n">${rp(o.p)}</span><span class="n">${rp(o.r)}</span><span class="n${s<0?" neg":""}">${rp(s)}</span><span class="ek-pc"><span class="ek-tr"><i style="width:${w}%;background:${akSc(v==null?0:v)}"></i></span><b style="color:${v==null?"var(--k-mut)":akSc(v)}">${v==null?"–":pf(v)}</b></span>`}
+  return `<span class="n">${rp(o.p)}</span><span class="n">${rp(o.km)}</span><span class="n">${rp(o.sp)}</span><span class="n">${rp(o.r)}</span><span class="n${s<0?" neg":""}">${rp(s)}</span><span class="ek-pc"><span class="ek-tr"><i style="width:${w}%;background:${akSc(v==null?0:v)}"></i></span><b style="color:${v==null?"var(--k-mut)":akSc(v)}">${v==null?"–":pf(v)}</b></span>`}
 function akRow(lv,key,o,chip){const op=!!AK.open[key];
   return `<div class="ek-r ek-g${lv}" data-ak="${esc(key)}" tabindex="0" role="button" aria-expanded="${op}"><span class="ek-n"><i class="ek-ar">${op?"▾":"▸"}</i><span class="ek-t" title="${esc(o.tip||o.n)}\nKomitmen ${rp(o.km)} · SPM nonkontraktual ${rp(o.sp)}">${esc(o.n)}</span>${chip?`<em class="ek-chip">${esc(chip)}</em>`:""}</span>${akCell(o)}</div>`}
 function akDetail(o){const L=o.d.slice().sort((a,b)=>String(a.ak).localeCompare(String(b.ak))||String(a.sd).localeCompare(String(b.sd)));
-  let h='<div class="ek-dw"><div class="ek-dt"><div class="ek-dr ak-dr ek-dh"><span>Uraian akun</span><span>Kode akun</span><span>Sumber dana</span><span class="n">Pagu efektif</span><span class="n">Komitmen</span><span class="n">SPM nonkontraktual</span><span class="n">Akrual</span><span class="n">%</span></div>';
-  for(const x of L){const v=akPv(x.p,x.r);h+=`<div class="ek-dr ak-dr"><span>${esc(x.akNm||x.ak)}</span><span class="ek-ak">${esc(x.ak)}</span><span class="ek-sd">${esc(x.sd)}</span><span class="n">${rp(x.p)}</span><span class="n">${rp(x.km)}</span><span class="n">${rp(x.sp)}</span><span class="n">${rp(x.r)}</span><span class="n" style="color:${v==null?"var(--k-mut)":akSc(v)}">${v==null?"–":pf(v)}</span></div>`}
+  let h='<div class="ek-dw"><div class="ek-dt"><div class="ek-dr ak-dr ek-dh"><span>Uraian akun</span><span>Kode akun</span><span>Sumber dana</span><span class="n">Pagu efektif</span><span class="n">Komitmen</span><span class="n">SPM nonkontraktual</span><span class="n">Akrual</span><span class="n">Sisa pagu</span><span class="n">%</span></div>';
+  for(const x of L){const v=akPv(x.p,x.r);h+=`<div class="ek-dr ak-dr"><span>${esc(x.akNm||x.ak)}</span><span class="ek-ak">${esc(x.ak)}</span><span class="ek-sd">${esc(x.sd)}</span><span class="n">${rp(x.p)}</span><span class="n">${rp(x.km)}</span><span class="n">${rp(x.sp)}</span><span class="n">${rp(x.r)}</span><span class="n${x.p-x.r<0?" neg":""}">${rp(x.p-x.r)}</span><span class="n" style="color:${v==null?"var(--k-mut)":akSc(v)}">${v==null?"–":pf(v)}</span></div>`}
   return h+"</div></div>"}
 function akHtml(T){
-  let h="",tot={p:0,r:0};const L=akVals({c:T.S}).sort(akCmp);
-  for(const s of L){tot.p+=s.p;tot.r+=s.r;const sk="s:"+s.k;h+=akRow(0,sk,s,"");if(!AK.open[sk])continue;
+  let h="",tot={p:0,r:0,km:0,sp:0};const L=akVals({c:T.S}).sort(akCmp);
+  for(const s of L){tot.p+=s.p;tot.r+=s.r;tot.km+=s.km;tot.sp+=s.sp;const sk="s:"+s.k;h+=akRow(0,sk,s,"");if(!AK.open[sk])continue;
     for(const u of akVals(s).sort(akCmp)){const uk="u:"+s.k+"|"+u.k,nr=akVals(u);h+=akRow(1,uk,u,nr.length+" RO");if(!AK.open[uk])continue;
       for(const o of nr.sort(akCmp)){const rk="r:"+s.k+"|"+u.k+"|"+o.k;h+=akRow(2,rk,o,o.chip||o.d.length+" detail");if(AK.open[rk])h+=akDetail(o)}}}
   const hd=(k,l,c)=>{const on=AK.sk===k;return `<span class="${c||""}${on?" on":""}" data-aks="${k}" tabindex="0" role="button">${l}${on?(AK.sd<0?" ▼":" ▲"):""}</span>`};
-  return `<div class="ek-r ek-hd">${hd("n","Satuan kerja")}${hd("p","Pagu efektif","n")}${hd("r","Realisasi akrual","n")}${hd("s","Sisa pagu","n")}${hd("v","% Akrual")}</div>${h}<div class="ek-r ek-tot"><span class="ek-n">Total (${L.length} satker)</span>${akCell(tot)}</div>`}
+  return `<div class="ek-r ek-hd">${hd("n","Satuan kerja")}${hd("p","Pagu efektif","n")}${hd("km","Komitmen","n")}${hd("sp","SPM nonkontraktual","n")}${hd("r","Akrual","n")}${hd("s","Sisa pagu","n")}${hd("v","% Akrual")}</div>${h}<div class="ek-r ek-tot"><span class="ek-n">Total (${L.length} satker)</span>${akCell(tot)}</div>`}
 function akGambar(){const T=akBuild();const t=$("#ak_tree"),n=$("#ak_note");if(!t)return;
   if(!T){t.innerHTML='<div class="d2-empty" style="height:150px">Rincian KODE COA belum tersedia pada data SP2D yang dimuat. Muat ulang halaman atau unggah SP2D terbaru.</div>';return}
   t.innerHTML=akHtml(T);if(n){n.hidden=!AK.note;n.textContent=AK.note}return T}
@@ -2743,7 +2748,7 @@ async function akrualView(){
   const T=AKR.total,pct=pc(T.akrual,T.pagu_efektif);
   ket.innerHTML=`Pagu efektif <b>Rp ${rp(T.pagu_efektif)}</b> · Realisasi akrual <b>Rp ${rp(T.akrual)}</b> (<b>${pf(pct)}</b>) · Sisa <b>Rp ${rp(T.sisa)}</b><br><span style="color:var(--muted)">Komitmen Rp ${rp(T.komitmen)} + SPM nonkontraktual Rp ${rp(T.spm_nonkontraktual)}</span>`;
   const t=akGambar();
-  cat.innerHTML=`Pagu efektif sama dengan Ringkasan Eksekutif (pagu SPAN/ADK dikurangi blokir). Realisasi akrual = komitmen + SPM nonkontraktual dari MyIntress (Ketersediaan Dana, unduh 17-12-2026 21:18 WITA); angka tidak dibulatkan atau dibagi ulang. Pagu SAKTI lebih tinggi <b>Rp ${rp(T.selisih_pagu_sakti)}</b> (belum ada di SPAN/DIPA dan belum direalisasikan), tidak ikut dihitung. MyIntress mencatat akrual per kode COA tanpa nomor RO, sehingga kode COA yang dipakai beberapa RO ditampilkan sebagai satu baris "gabungan n RO" dengan akrual tidak dibagi per RO.`}
+  cat.innerHTML=`Pagu efektif sama dengan Ringkasan Eksekutif (pagu SPAN/ADK dikurangi blokir). Realisasi akrual = komitmen + SPM nonkontraktual dari MyIntress (Ketersediaan Dana, unduh 17-12-2026 21:18 WITA); angka tidak dibulatkan atau dibagi ulang. Pagu SAKTI lebih tinggi <b>Rp ${rp(T.selisih_pagu_sakti)}</b> (belum ada di SPAN/DIPA dan belum direalisasikan), tidak ikut dihitung. Lock pagu belum tersedia pada berkas Ketersediaan Dana ini, jadi tidak ditampilkan. MyIntress mencatat akrual per kode COA tanpa nomor RO, sehingga kode COA yang dipakai beberapa RO ditampilkan sebagai satu baris "gabungan n RO" dengan akrual tidak dibagi per RO.`}
 function navBadges(){
   const a=auditStat(),ba=$("#nb-audit");
   if(ba){ba.hidden=!(a&&a.w>0);ba.textContent=a?a.w:""}
