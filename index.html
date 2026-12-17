@@ -1165,6 +1165,7 @@ td.tot-start,th.tot-start{border-left:2px solid rgba(21,92,181,.35)}
               <th class="n">Akrual</th>
               <th class="n">% Akrual</th>
               <th class="n">Sisa pagu</th>
+              <th class="n">Selisih pagu SAKTI</th>
             </tr>
           </thead>
           <tbody id="ak_b"></tbody>
@@ -2652,9 +2653,9 @@ async function akrualView(){
   }
   const T=AKR.total,rows=AKR.satker||[];
   const pct=pc(T.akrual,T.pagu_efektif);
-  ket.innerHTML=`Pagu efektif <b>Rp ${rp(T.pagu_efektif)}</b> · Akrual <b>Rp ${rp(T.akrual)}</b> (<b>${pf(pct)}</b>) · Sisa <b>Rp ${rp(T.sisa)}</b>`;
-  k.innerHTML=rows.map(g=>`<tr><td>${esc(g.kode)} ${esc(g.satker)}</td><td class="n">${rp(g.pagu_efektif)}</td><td class="n">${rp(g.komitmen)}</td><td class="n">${rp(g.spm_nonkontraktual)}</td><td class="n">${rp(g.akrual)}</td><td class="n">${g.persen==null?"-":pf(g.persen)}</td><td class="n">${rp(g.sisa)}</td></tr>`).join("");
-  f.innerHTML=`<tr><td><b>Total (${nf.format(rows.length)} satker)</b></td><td class="n"><b>${rp(T.pagu_efektif)}</b></td><td class="n"><b>${rp(T.komitmen)}</b></td><td class="n"><b>${rp(T.spm_nonkontraktual)}</b></td><td class="n"><b>${rp(T.akrual)}</b></td><td class="n"><b>${pf(pct)}</b></td><td class="n"><b>${rp(T.sisa)}</b></td></tr>`;
+  ket.innerHTML=`Pagu efektif <b>Rp ${rp(T.pagu_efektif)}</b> · Akrual <b>Rp ${rp(T.akrual)}</b> (<b>${pf(pct)}</b>) · Sisa <b>Rp ${rp(T.sisa)}</b><br>Pagu efektif sama dengan dashboard. Pagu SAKTI lebih tinggi <b>Rp ${rp(T.selisih_pagu_sakti)}</b> (belum ada di SPAN/DIPA dan belum direalisasikan).`;
+  k.innerHTML=rows.map(g=>`<tr><td>${esc(g.kode)} ${esc(g.satker)}</td><td class="n">${rp(g.pagu_efektif)}</td><td class="n">${rp(g.komitmen)}</td><td class="n">${rp(g.spm_nonkontraktual)}</td><td class="n">${rp(g.akrual)}</td><td class="n">${g.persen==null?"-":pf(g.persen)}</td><td class="n">${rp(g.sisa)}</td><td class="n">${g.selisih_pagu_sakti?rp(g.selisih_pagu_sakti):"-"}</td></tr>`).join("");
+  f.innerHTML=`<tr><td><b>Total (${nf.format(rows.length)} satker)</b></td><td class="n"><b>${rp(T.pagu_efektif)}</b></td><td class="n"><b>${rp(T.komitmen)}</b></td><td class="n"><b>${rp(T.spm_nonkontraktual)}</b></td><td class="n"><b>${rp(T.akrual)}</b></td><td class="n"><b>${pf(pct)}</b></td><td class="n"><b>${rp(T.sisa)}</b></td><td class="n"><b>${rp(T.selisih_pagu_sakti)}</b></td></tr>`;
   cat.textContent=`${AKR.sumber}. ${AKR.catatan}. Angka ditampilkan apa adanya dari berkas sumber dan tidak mengubah realisasi SP2D.`;
 }
 function navBadges(){
