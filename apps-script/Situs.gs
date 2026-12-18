@@ -1,0 +1,516 @@
+/* =====================================================================
+ * Situs.gs — API situs GitHub Pages, data DISIMPAN PER TAHUN ANGGARAN
+ * ---------------------------------------------------------------------
+ * Melayani protokol yang dipakai adaptor.js dan tools/pull-data.js:
+ *   POST text/plain {fn, args, tahun}      → {success, data, message}
+ *   GET  ?action=ver|live|tahun|compare|baseline|ping&tahun=YYYY
+ *
+ * Penyimpanan: Google Drive, folder "Data Situs Dashboard Anggaran"/<tahun>/
+ *   dataset.json.gz, adk.json.gz, shat3.json.gz, monthly.json.gz,
+ *   pnbp.json.gz, history.json.gz, snap_<id>.json.gz, raw/ (Excel asli)
+ * Versi tiap data: Script Property SV_<tahun> (JSON).
+ *
+ * Rahasia hanya di Script Properties (tidak ada di kode ini):
+ *   SITUS_SECRET   kunci tanda tangan token (dibuat otomatis)
+ *   SITUS_OP_HASH, SITUS_OP_SALT   hash Kode Operator (dibuat oleh pasangKodeOperator)
+ *   SITUS_GEN      nomor generasi sesi (logoutAllOperators menaikkannya)
+ * Pengaturan (boleh diubah di Script Properties):
+ *   SITUS_TAHUN_AKTIF  tahun bawaan bila klien tidak mengirim tahun (bawaan 2027)
+ *   SITUS_FOLDER_ID    folder Drive induk (dibuat otomatis)
+ *
+ * Fungsi yang dijalankan sendiri dari editor:
+ *   pasangKodeOperator()  — isi Script Property KODE_OPERATOR_BARU dulu
+ *   imporData2026()       — salin data 2026 dari situs ke server ini (sekali)
+ *   cekSitus()            — ringkasan isi server per tahun (tanpa rahasia)
+ * ===================================================================== */
+
+var SITUS_TAHUN_AKTIF_BAWAAN = 2027;
+var SITUS_TAHUN_MIN = 2020, SITUS_TAHUN_MAX = 2035;
+var SITUS_URL_SITUS = 'https://kbmnsulsel.github.io/dashboard-anggaran-sulsel/';
+var SITUS_NAMA = ['dataset', 'adk', 'shat3', 'monthly', 'pnbp', 'history'];
+var SITUS_SESI_HARI = 7;
+var SITUS_MAKS_SNAP = 40;
+var SITUS_TZ = 'Asia/Makassar';
+
+/* ---------- Script Properties ---------- */
+var _SIT_P = null;
+function sit_props_() { return PropertiesService.getScriptProperties(); }
+function sit_prop_(k, def) {
+  if (!_SIT_P) _SIT_P = sit_props_().getProperties();
+  var v = _SIT_P[k];
+  return v === undefined || v === null || v === '' ? (def === undefined ? '' : def) : v;
+}
+function sit_setProp_(k, v) { if (!_SIT_P) _SIT_P = sit_props_().getProperties(); _SIT_P[k] = String(v); sit_props_().setProperty(k, String(v)); }
+
+/* ---------- Tahun ---------- */
+function sit_tahunAktif_() {
+  var t = Number(sit_prop_('SITUS_TAHUN_AKTIF', SITUS_TAHUN_AKTIF_BAWAAN));
+  return t >= SITUS_TAHUN_MIN && t <= SITUS_TAHUN_MAX ? t : SITUS_TAHUN_AKTIF_BAWAAN;
+}
+function sit_tahun_(v) {
+  if (v === undefined || v === null || v === '') return sit_tahunAktif_();
+  var t = Number(v);
+  if (!(t >= SITUS_TAHUN_MIN && t <= SITUS_TAHUN_MAX) || Math.floor(t) !== t) throw sit_galat_('VALIDATION', 'Tahun anggaran tidak valid: ' + v);
+  return t;
+}
+/** Tolak berkas yang tanggalnya bukan milik tahun anggaran tujuan. Data Januari–Maret tahun berikutnya (laporan akhir) diterima. */
+function sit_cekTahunData_(teks, tahun, jenis) {
+  teks = String(teks || '');
+  if (!teks) return;
+  var y = 0, bln = 0, m = /(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/.exec(teks);
+  if (m) { y = Number(m[3]); bln = Number(m[2]); }
+  else if ((m = /(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/.exec(teks))) { y = Number(m[1]); bln = Number(m[2]); }
+  else if ((m = /\b(20\d{2})\b/.exec(teks))) {
+    y = Number(m[1]);
+    var nb = /\b(jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)/i.exec(teks);
+    if (nb) bln = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12 }[nb[1].toLowerCase()];
+  }
+  if (!y || y === tahun) return;
+  if (y === tahun + 1 && bln >= 1 && bln <= 3) return;
+  throw sit_galat_('TAHUN_BEDA', jenis + ' bertanggal tahun ' + y + ', sedangkan tahun yang dipilih ' + tahun + '. Pilih tahun ' + y + ' di dashboard, lalu unggah ulang.');
+}
+
+/* ---------- Galat & amplop respons ---------- */
+function sit_galat_(code, msg) { var e = new Error(msg); e.code = code; return e; }
+function sit_ok_(data, msg) { return { success: true, data: data, message: msg || 'OK' }; }
+function sit_gagal_(msg, code) { return { success: false, message: msg, data: { code: code || 'ERROR' } }; }
+
+/* ---------- Penyimpanan Drive (gzip) ---------- */
+var _SIT_FOLDER = {};
+function sit_folderInduk_() {
+  if (_SIT_FOLDER.induk) return _SIT_FOLDER.induk;
+  var id = sit_prop_('SITUS_FOLDER_ID'), f = null;
+  if (id) { try { f = DriveApp.getFolderById(id); } catch (e) { f = null; } }
+  if (!f) { f = DriveApp.createFolder('Data Situs Dashboard Anggaran'); sit_setProp_('SITUS_FOLDER_ID', f.getId()); }
+  return (_SIT_FOLDER.induk = f);
+}
+function sit_sub_(induk, nama) {
+  var it = induk.getFoldersByName(nama);
+  return it.hasNext() ? it.next() : induk.createFolder(nama);
+}
+function sit_folder_(tahun) {
+  var k = 't' + tahun;
+  if (!_SIT_FOLDER[k]) _SIT_FOLDER[k] = sit_sub_(sit_folderInduk_(), String(tahun));
+  return _SIT_FOLDER[k];
+}
+function sit_berkas_(folder, nama) {
+  var it = folder.getFilesByName(nama), out = [];
+  while (it.hasNext()) out.push(it.next());
+  out.sort(function (a, b) { return b.getLastUpdated().getTime() - a.getLastUpdated().getTime(); });
+  return out;
+}
+function sit_baca_(tahun, nama) {
+  var f = sit_berkas_(sit_folder_(tahun), nama + '.json.gz')[0];
+  if (!f) return null;
+  var blob = f.getBlob().setContentType('application/x-gzip');
+  return JSON.parse(Utilities.ungzip(blob).getDataAsString('UTF-8'));
+}
+function sit_tulis_(tahun, nama, obj) {
+  var folder = sit_folder_(tahun), fn = nama + '.json.gz';
+  var lama = sit_berkas_(folder, fn);
+  var gz = Utilities.gzip(Utilities.newBlob(JSON.stringify(obj), 'application/json', nama + '.json'), fn);
+  folder.createFile(gz);
+  lama.forEach(function (f) { try { f.setTrashed(true); } catch (e) {} });
+}
+function sit_hapus_(tahun, nama) {
+  sit_berkas_(sit_folder_(tahun), nama + '.json.gz').forEach(function (f) { try { f.setTrashed(true); } catch (e) {} });
+}
+
+/* ---------- Versi per tahun ---------- */
+function sit_versi_(tahun) {
+  var v = {}; try { v = JSON.parse(sit_prop_('SV_' + tahun, '{}')) || {}; } catch (e) { v = {}; }
+  var out = {}; SITUS_NAMA.forEach(function (n) { out[n] = String(v[n] || '0'); });
+  return out;
+}
+function sit_naikVersi_(tahun, nama) {
+  var v = sit_versi_(tahun), t = Date.now();
+  [].concat(nama).forEach(function (n) { v[n] = String(t); });
+  sit_setProp_('SV_' + tahun, JSON.stringify(v));
+  return v;
+}
+function sit_tahunAda_() {
+  if (!_SIT_P) _SIT_P = sit_props_().getProperties();
+  var out = [];
+  Object.keys(_SIT_P).forEach(function (k) {
+    var m = /^SV_(\d{4})$/.exec(k); if (!m) return;
+    var v = sit_versi_(Number(m[1]));
+    if (SITUS_NAMA.some(function (n) { return v[n] !== '0'; })) out.push(Number(m[1]));
+  });
+  return out.sort();
+}
+
+/* ---------- Kunci tulis ---------- */
+function sit_kunci_(fn) {
+  var l = LockService.getScriptLock();
+  if (!l.tryLock(30000)) throw sit_galat_('BUSY', 'Server sedang menyimpan data lain. Coba lagi sebentar.');
+  try { return fn(); } finally { l.releaseLock(); }
+}
+
+/* ---------- Operator: hash kode, token bertanda tangan ---------- */
+function sit_hash_(kode, salt) {
+  var h = String(kode);
+  for (var i = 0; i < 300; i++) h = Utilities.base64Encode(Utilities.computeHmacSha256Signature(h + salt, salt));
+  return h;
+}
+function sit_sama_(a, b) {
+  a = String(a); b = String(b);
+  if (a.length !== b.length) return false;
+  var r = 0; for (var i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+function sit_secret_() {
+  var s = sit_prop_('SITUS_SECRET');
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); sit_setProp_('SITUS_SECRET', s); }
+  return s;
+}
+function sit_ttd_(payload) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(payload, sit_secret_())).replace(/=+$/, '');
+}
+function sit_buatToken_() {
+  var payload = sit_prop_('SITUS_GEN', '1') + '.' + (Date.now() + SITUS_SESI_HARI * 864e5);
+  return payload + '.' + sit_ttd_(payload);
+}
+function sit_tokenSah_(tok) {
+  tok = String(tok || '');
+  var p = tok.split('.');
+  if (p.length !== 3) return false;
+  if (!sit_sama_(sit_ttd_(p[0] + '.' + p[1]), p[2])) return false;
+  if (p[0] !== sit_prop_('SITUS_GEN', '1')) return false;
+  return Number(p[1]) > Date.now();
+}
+function sit_terpasang_() { return !!(sit_prop_('SITUS_OP_HASH') && sit_prop_('SITUS_OP_SALT')); }
+function sit_keamanan_(tok) {
+  var sah = sit_terpasang_() && sit_tokenSah_(tok);
+  return { authEnabled: true, authConfigured: sit_terpasang_(), hasAllowedEmails: false, authorized: sah, authMethod: sah ? 'token' : '', activeEmailMasked: sah ? 'Operator' : '' };
+}
+function sit_wajibOperator_(tok) {
+  if (!sit_terpasang_()) throw sit_galat_('AUTH_NOT_SETUP', 'Kode Operator belum dipasang di server. Jalankan pasangKodeOperator() di editor Apps Script.');
+  if (!sit_tokenSah_(tok)) throw sit_galat_('AUTH_REQUIRED', 'Sesi Operator berakhir. Masukkan Kode Operator kembali.');
+}
+function sit_cocokKode_(kode) {
+  return sit_terpasang_() && sit_sama_(sit_hash_(String(kode || ''), sit_prop_('SITUS_OP_SALT')), sit_prop_('SITUS_OP_HASH'));
+}
+function sit_batasGagal_(tambah) {
+  var c = CacheService.getScriptCache(), n = Number(c.get('sit_gagal') || 0);
+  if (tambah) { n++; c.put('sit_gagal', String(n), 900); }
+  return n;
+}
+
+/* ---------- Bantu data ---------- */
+function sit_waktu_() { return Utilities.formatDate(new Date(), SITUS_TZ, 'dd-MM-yyyy HH:mm') + ' WITA'; }
+function sit_sig_(ds) {
+  if (!ds || !Array.isArray(ds.rows)) return '';
+  var m = ds.meta || {};
+  return [String(m.src || ''), String(m.ts || ''), ds.rows.length, Array.isArray(ds.SAT) ? ds.SAT.length : 0].join('|');
+}
+function sit_datasetAktif_(tahun) {
+  var d = sit_baca_(tahun, 'dataset');
+  return d && Array.isArray(d.rows) && d.rows.length ? d : null;
+}
+function sit_riwayat_(tahun) { var h = sit_baca_(tahun, 'history'); return Array.isArray(h) ? h : []; }
+function sit_totalSatker_(ds) {
+  if (!ds || !Array.isArray(ds.SAT) || !Array.isArray(ds.rows)) return [];
+  var m = ds.SAT.map(function (s) { return { code: String(s[0]), name: String(s[1]), p: 0, r: 0 }; });
+  ds.rows.forEach(function (r) { var o = m[r[0]]; if (o) { o.p += Number(r[5] || 0); o.r += Number(r[6] || 0); } });
+  return m;
+}
+function sit_bersihAdk_(adk) {
+  var out = {};
+  Object.keys(adk || {}).forEach(function (k) {
+    var v = adk[k];
+    if (v && typeof v === 'object') {
+      var c = {}; Object.keys(v).forEach(function (f) { c[f] = v[f]; });
+      if (c.kpa && typeof c.kpa === 'object') c.kpa = { kpa: '', bendahara: '', ppspm: '', npwp: '', email: '' };
+      out[k] = c;
+    } else out[k] = v;
+  });
+  return out;
+}
+function sit_snapAda_(tahun, id) { return !!sit_berkas_(sit_folder_(tahun), 'snap_' + id + '.json.gz')[0]; }
+function sit_bacaVersi_(tahun, id) {
+  if (id === '__ACTIVE__') return sit_datasetAktif_(tahun);
+  if (!/^[A-Za-z0-9_-]{6,80}$/.test(String(id || ''))) return null;
+  return sit_baca_(tahun, 'snap_' + id);
+}
+
+/* ---------- Bentuk data "live" publik ---------- */
+function sit_live_(tahun, nama) {
+  if (nama === 'dataset') { var ds = sit_datasetAktif_(tahun); return { hasServerData: !!ds, dataset: ds, sig: sit_sig_(ds) }; }
+  if (nama === 'adk') return { adk: sit_bersihAdk_(sit_baca_(tahun, 'adk') || {}) };
+  if (nama === 'shat3') return { fisik: sit_baca_(tahun, 'shat3') };
+  if (nama === 'monthly') return { monthly: sit_baca_(tahun, 'monthly') };
+  if (nama === 'pnbp') return { pnbp: sit_baca_(tahun, 'pnbp') };
+  if (nama === 'history') return { history: sit_riwayat_(tahun) };
+  throw sit_galat_('VALIDATION', 'Nama data tidak dikenal: ' + nama);
+}
+
+/* =====================================================================
+ * GET publik
+ * ===================================================================== */
+function situsGet_(p) {
+  _SIT_P = null;
+  try {
+    var a = String(p.action || '');
+    if (a === 'ping') return sit_ok_({ aplikasi: 'API Situs per tahun', aktif: sit_tahunAktif_() });
+    if (a === 'tahun') return sit_ok_({ aktif: sit_tahunAktif_(), ada: sit_tahunAda_() });
+    var tahun = sit_tahun_(p.tahun);
+    if (a === 'ver') return sit_ok_({ tahun: tahun, ver: sit_versi_(tahun), sec: { authEnabled: true, authConfigured: sit_terpasang_(), hasAllowedEmails: false } });
+    if (a === 'live') return sit_ok_(sit_live_(tahun, String(p.name || '')));
+    if (a === 'compare') return sit_banding_(tahun, String(p.t || ''), String(p.p || ''));
+    if (a === 'baseline') return sit_baseline_(tahun, String(p.id || ''));
+    return sit_gagal_('Aksi tidak dikenal: ' + a, 'VALIDATION');
+  } catch (e) {
+    return sit_gagal_(String((e && e.message) || e), e && e.code);
+  }
+}
+
+/* =====================================================================
+ * POST {fn, args, tahun}
+ * ===================================================================== */
+var SITUS_FN = {
+  /* --- baca --- */
+  getInitialServerData: function (t, a) {
+    var tok = a[0], csig = a[1], ds = sit_datasetAktif_(t), sig = sit_sig_(ds);
+    var base = { configured: true, hasServerData: !!ds, history: sit_riwayat_(t), info: { tahun: t }, security: sit_keamanan_(tok) };
+    if (!ds) { base.dataset = null; return sit_ok_(base); }
+    if (csig && String(csig) === sig) { base.dataset = null; base.unchanged = true; return sit_ok_(base, 'OK (data tidak berubah)'); }
+    base.dataset = ds; base.unchanged = false; base.sig = sig;
+    return sit_ok_(base);
+  },
+  getAdkDatasets: function (t, a) {
+    var adk = sit_baca_(t, 'adk') || {};
+    return sit_ok_({ adk: sit_terpasang_() && sit_tokenSah_(a[0]) ? adk : sit_bersihAdk_(adk) });
+  },
+  getMonthlyRealisasi: function (t) { return sit_ok_({ monthly: sit_baca_(t, 'monthly') }); },
+  getShat3Fisik: function (t) { return sit_ok_({ fisik: sit_baca_(t, 'shat3') }); },
+  getPnbp: function (t) { return sit_ok_({ pnbp: sit_baca_(t, 'pnbp') }); },
+  compareUploadHistory: function (t, a) { return sit_banding_(t, String(a[0] || ''), String(a[1] || '')); },
+  getPaparanBaseline: function (t, a) { return sit_baseline_(t, String(a[0] || '')); },
+  getPaparanAset: function () { return sit_gagal_('Aset Paparan dilayani oleh situs (data/paparan-aset.txt).', 'VALIDATION'); },
+
+  /* --- Operator --- */
+  loginOperator: function (t, a) {
+    if (!sit_terpasang_()) return sit_gagal_('Kode Operator belum dipasang di server. Jalankan pasangKodeOperator() di editor Apps Script.', 'AUTH_NOT_SETUP');
+    if (sit_batasGagal_(false) >= 8) return sit_gagal_('Terlalu banyak percobaan gagal. Tunggu 15 menit.', 'AUTH_LOCKED');
+    if (!sit_cocokKode_(a[0])) { sit_batasGagal_(true); return sit_gagal_('Kode Operator salah.', 'AUTH_FAILED'); }
+    var tok = sit_buatToken_();
+    return sit_ok_({ token: tok, security: sit_keamanan_(tok) }, 'Verifikasi berhasil.');
+  },
+  changeOperatorCode: function (t, a) {
+    sit_wajibOperator_(a[2]);
+    if (!sit_cocokKode_(a[0])) return sit_gagal_('Kode Operator lama salah.', 'AUTH_FAILED');
+    var baru = String(a[1] || '');
+    if (baru.length < 8) return sit_gagal_('Kode Operator baru minimal 8 karakter.', 'VALIDATION');
+    var salt = Utilities.getUuid();
+    sit_setProp_('SITUS_OP_SALT', salt); sit_setProp_('SITUS_OP_HASH', sit_hash_(baru, salt));
+    sit_setProp_('SITUS_GEN', String(Number(sit_prop_('SITUS_GEN', '1')) + 1));
+    var tok = sit_buatToken_();
+    return sit_ok_({ token: tok, security: sit_keamanan_(tok) }, 'Kode Operator diperbarui. Sesi di perangkat lain dicabut.');
+  },
+  logoutAllOperators: function (t, a) {
+    sit_wajibOperator_(a[0]);
+    sit_setProp_('SITUS_GEN', String(Number(sit_prop_('SITUS_GEN', '1')) + 1));
+    return sit_ok_({ security: sit_keamanan_('') }, 'Semua sesi Operator dicabut.');
+  },
+
+  /* --- tulis (Operator) --- */
+  saveUploadedDataset: function (t, a) {
+    var p = a[0] || {}; sit_wajibOperator_(a[1]);
+    if (!Array.isArray(p.rows) || !p.rows.length || !Array.isArray(p.SAT) || !p.SAT.length) return sit_gagal_('Dataset kosong.', 'VALIDATION');
+    var meta = p.meta || {};
+    sit_cekTahunData_(meta.ts, t, 'Data SP2D');
+    return sit_kunci_(function () {
+      var ds = { SAT: p.SAT, rows: p.rows, meta: meta, aud: p.aud || null };
+      var id = Utilities.getUuid(), s = p.summary || {}, hist = sit_riwayat_(t);
+      var prev = hist.length ? hist[hist.length - 1] : (p.baseSummary ? { src: p.baseSummary.src, ts: p.baseSummary.ts, p: p.baseSummary.pagu, r: p.baseSummary.realisasi } : null);
+      var pg = Number(s.pagu || 0), rl = Number(s.realisasi || 0), sr = Number(s.serapan != null ? s.serapan : (pg ? rl / pg * 100 : 0));
+      var pv = prev ? (Number(prev.p) ? Number(prev.r) / Number(prev.p) * 100 : 0) : null;
+      hist.forEach(function (h) { if (h.status === 'Aktif') h.status = 'Sebelumnya'; });
+      hist.push({ id: id, src: String(meta.src || ''), ts: String(meta.ts || ''), p: pg, r: rl, serapan: Math.round(sr * 100) / 100, user: 'operator',
+        uploadedAt: sit_waktu_(), status: 'Aktif', dp: prev ? pg - Number(prev.p || 0) : null, dr: prev ? rl - Number(prev.r || 0) : null,
+        dv: prev ? Math.round((sr - pv) * 100) / 100 : null, prevRef: prev ? String(prev.src || '') + (prev.ts ? ' (' + prev.ts + ')' : '') : '',
+        hasSnap: true, hasRaw: false, rawUrl: '' });
+      sit_tulis_(t, 'dataset', ds);
+      sit_tulis_(t, 'snap_' + id, ds);
+      sit_rapikanSnap_(t, hist);
+      sit_tulis_(t, 'history', hist);
+      sit_naikVersi_(t, ['dataset', 'history']);
+      return sit_ok_({ uploadId: id, history: hist, tahun: t }, 'Data SP2D tahun ' + t + ' tersimpan.');
+    });
+  },
+  saveSp2dRawFile: function (t, a) {
+    sit_wajibOperator_(a[4]);
+    var id = String(a[0] || ''), nama = String(a[1] || 'sp2d.xlsx').replace(/[\\\/:*?"<>|]/g, '_').slice(0, 120);
+    var bytes = Utilities.base64Decode(String(a[2] || ''));
+    if (bytes.length > 25 * 1024 * 1024) return sit_gagal_('Berkas terlalu besar (maks 25 MB).', 'VALIDATION');
+    return sit_kunci_(function () {
+      var hist = sit_riwayat_(t), h = hist.filter(function (x) { return x.id === id; })[0];
+      if (!h) return sit_gagal_('Riwayat unggahan tidak ditemukan.', 'NOT_FOUND');
+      sit_sub_(sit_folder_(t), 'raw').createFile(Utilities.newBlob(bytes, String(a[3] || 'application/octet-stream'), id.slice(0, 8) + ' ' + nama));
+      h.hasRaw = true;
+      sit_tulis_(t, 'history', hist); sit_naikVersi_(t, 'history');
+      return sit_ok_({ history: hist });
+    });
+  },
+  restoreDefaultDataset: function (t, a) {
+    sit_wajibOperator_(a[0]);
+    return sit_kunci_(function () {
+      var hist = sit_riwayat_(t);
+      hist.forEach(function (h) { if (h.status === 'Aktif') h.status = 'Sebelumnya'; });
+      sit_hapus_(t, 'dataset');
+      sit_tulis_(t, 'history', hist);
+      sit_naikVersi_(t, ['dataset', 'history']);
+      return sit_ok_({ history: hist }, 'Data tahun ' + t + ' dikosongkan (kembali ke data bawaan).');
+    });
+  },
+  activateHistoryDataset: function (t, a) {
+    sit_wajibOperator_(a[1]);
+    var id = String(a[0] || '');
+    return sit_kunci_(function () {
+      var ds = sit_bacaVersi_(t, id);
+      if (!ds) return sit_gagal_('Arsip versi ini tidak tersimpan di server.', 'NOT_FOUND');
+      var hist = sit_riwayat_(t);
+      hist.forEach(function (h) { h.status = h.id === id ? 'Aktif' : (h.status === 'Aktif' ? 'Sebelumnya' : h.status); });
+      sit_tulis_(t, 'dataset', ds);
+      sit_tulis_(t, 'history', hist);
+      sit_naikVersi_(t, ['dataset', 'history']);
+      return sit_ok_({ dataset: ds, history: hist });
+    });
+  },
+  saveShat3Fisik: function (t, a) {
+    var d = a[0]; sit_wajibOperator_(a[1]);
+    if (!d || !d.rows) return sit_gagal_('Data Fisik kosong.', 'VALIDATION');
+    sit_cekTahunData_(d.meta && d.meta.ts, t, 'Data Fisik SHAT');
+    return sit_kunci_(function () { sit_tulis_(t, 'shat3', d); sit_naikVersi_(t, 'shat3'); return sit_ok_({ fisik: d }); });
+  },
+  savePnbp: function (t, a) {
+    var d = a[0]; sit_wajibOperator_(a[1]);
+    if (!d || !d.rows) return sit_gagal_('Data PNBP kosong.', 'VALIDATION');
+    sit_cekTahunData_(d.meta && d.meta.waktu, t, 'Data PNBP');
+    return sit_kunci_(function () { sit_tulis_(t, 'pnbp', d); sit_naikVersi_(t, 'pnbp'); return sit_ok_({ pnbp: d }); });
+  },
+  saveMonthlyRealisasi: function (t, a) {
+    var d = a[0]; sit_wajibOperator_(a[1]);
+    if (!d) return sit_gagal_('Data Realisasi per Bulan kosong.', 'VALIDATION');
+    var m = d.meta || {};
+    sit_cekTahunData_(m.ts || m.waktu || m.uploadedAt, t, 'Realisasi per Bulan');
+    return sit_kunci_(function () { sit_tulis_(t, 'monthly', d); sit_naikVersi_(t, 'monthly'); return sit_ok_({ monthly: d }); });
+  },
+  saveAdkBatch: function (t, a) {
+    var list = a[0]; sit_wajibOperator_(a[1]);
+    if (!Array.isArray(list) || !list.length) return sit_gagal_('Tidak ada ADK yang dikirim.', 'VALIDATION');
+    list.forEach(function (o) {
+      if (!o || !/^\d{6}$/.test(String(o.kode)) || !o.data) throw sit_galat_('VALIDATION', 'Data ADK tidak lengkap.');
+      var th = Number(o.data.thang);
+      if (th && th !== t) throw sit_galat_('TAHUN_BEDA', 'ADK satker ' + o.kode + ' adalah DIPA tahun ' + th + ', sedangkan tahun yang dipilih ' + t + '. Pilih tahun ' + th + ' lalu unggah ulang.');
+    });
+    return sit_kunci_(function () {
+      var adk = sit_baca_(t, 'adk') || {};
+      list.forEach(function (o) {
+        var d = o.data; d._up = { file: String(o.file || (d._up && d._up.file) || ''), at: sit_waktu_() };
+        adk[String(o.kode)] = d;
+      });
+      sit_tulis_(t, 'adk', adk); sit_naikVersi_(t, 'adk');
+      return sit_ok_({ saved: list.length, total: Object.keys(adk).length });
+    });
+  }
+};
+
+function situsPost_(req) {
+  _SIT_P = null;
+  try {
+    var f = SITUS_FN[String(req.fn || '')];
+    if (!f) return sit_gagal_('Fungsi tidak dikenal: ' + req.fn, 'VALIDATION');
+    return f(sit_tahun_(req.tahun), Array.isArray(req.args) ? req.args : []);
+  } catch (e) {
+    return sit_gagal_(String((e && e.message) || e), (e && e.code) || 'ERROR');
+  }
+}
+
+/* ---------- Banding riwayat & baseline Paparan ---------- */
+function sit_banding_(tahun, idT, idP) {
+  var dt = sit_bacaVersi_(tahun, idT);
+  if (!dt) return sit_gagal_('Arsip versi yang dibandingkan tidak tersimpan di server.', 'NOT_FOUND');
+  var out = { targetSatkers: sit_totalSatker_(dt) };
+  if (idP === '__DEFAULT__') { out.prevIsDefault = true; return sit_ok_(out); }
+  var dp = sit_bacaVersi_(tahun, idP);
+  if (!dp) { out.prevMissing = true; return sit_ok_(out); }
+  out.prevSatkers = sit_totalSatker_(dp);
+  return sit_ok_(out);
+}
+function sit_baseline_(tahun, id) {
+  var ds = sit_bacaVersi_(tahun, id);
+  if (!ds) return sit_gagal_('Arsip versi ini tidak tersimpan di server.', 'NOT_FOUND');
+  var sat = {};
+  sit_totalSatker_(ds).forEach(function (s) { sat[s.code] = [s.p, s.r]; });
+  return sit_ok_({ sat: sat, ts: (ds.meta || {}).ts || '' });
+}
+function sit_rapikanSnap_(tahun, hist) {
+  var ber = hist.filter(function (h) { return h.hasSnap; });
+  ber.slice(0, Math.max(0, ber.length - SITUS_MAKS_SNAP)).forEach(function (h) {
+    if (h.status === 'Aktif') return;
+    sit_hapus_(tahun, 'snap_' + h.id); h.hasSnap = false;
+  });
+}
+
+/* =====================================================================
+ * Fungsi editor (dijalankan sendiri oleh pemilik)
+ * ===================================================================== */
+
+/** Pasang/ganti Kode Operator: isi Script Property KODE_OPERATOR_BARU (min. 8 karakter), lalu jalankan fungsi ini. Nilai polos dihapus otomatis. */
+function pasangKodeOperator() {
+  var p = sit_props_(), kode = String(p.getProperty('KODE_OPERATOR_BARU') || '');
+  if (kode.length < 8) throw new Error('Isi dulu Script Property KODE_OPERATOR_BARU (minimal 8 karakter), lalu jalankan lagi.');
+  var salt = Utilities.getUuid();
+  p.setProperty('SITUS_OP_SALT', salt);
+  p.setProperty('SITUS_OP_HASH', sit_hash_(kode, salt));
+  p.setProperty('SITUS_GEN', String(Number(p.getProperty('SITUS_GEN') || '1') + 1));
+  p.deleteProperty('KODE_OPERATOR_BARU');
+  _SIT_P = null;
+  sit_secret_();
+  Logger.log('✅ Kode Operator terpasang. KODE_OPERATOR_BARU sudah dihapus dari Script Properties.');
+}
+
+/** Salin data tahun 2026 yang sudah terbit di situs (folder data/2026/) ke server ini. Aman diulang: tidak menimpa bila server sudah berisi, kecuali timpa=true. */
+function imporData2026() { imporTahunDariSitus_(2026, 'data/2026/', false); }
+
+function imporTahunDariSitus_(tahun, jalur, timpa) {
+  tahun = sit_tahun_(tahun);
+  var ver = sit_versi_(tahun);
+  if (!timpa && SITUS_NAMA.some(function (n) { return ver[n] !== '0'; })) {
+    Logger.log('ℹ Server sudah berisi data tahun ' + tahun + '. Tidak ada yang diubah.'); return;
+  }
+  function ambil(f) {
+    var r = UrlFetchApp.fetch(SITUS_URL_SITUS + jalur + f + '?v=' + Date.now(), { muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) throw new Error('Gagal mengambil ' + jalur + f + ' (HTTP ' + r.getResponseCode() + ')');
+    return JSON.parse(r.getContentText('UTF-8'));
+  }
+  sit_kunci_(function () {
+    var man = ambil('manifest.json'), ds = ambil('dataset.json');
+    var hist = (man.history || []).map(function (h) { var c = JSON.parse(JSON.stringify(h)); c.hasSnap = false; return c; });
+    var naik = ['history'];
+    if (ds.hasServerData && ds.dataset && (ds.dataset.rows || []).length) {
+      sit_tulis_(tahun, 'dataset', ds.dataset); naik.push('dataset');
+      var akt = hist.filter(function (h) { return h.status === 'Aktif'; })[0];
+      if (akt && /^[A-Za-z0-9_-]{6,80}$/.test(akt.id)) { sit_tulis_(tahun, 'snap_' + akt.id, ds.dataset); akt.hasSnap = true; }
+    }
+    sit_tulis_(tahun, 'history', hist);
+    var adk = ambil('adk.json').adk; if (adk && Object.keys(adk).length) { sit_tulis_(tahun, 'adk', adk); naik.push('adk'); }
+    var f = ambil('shat3.json').fisik; if (f) { sit_tulis_(tahun, 'shat3', f); naik.push('shat3'); }
+    var m = ambil('monthly.json').monthly; if (m) { sit_tulis_(tahun, 'monthly', m); naik.push('monthly'); }
+    var pn = ambil('pnbp.json').pnbp; if (pn) { sit_tulis_(tahun, 'pnbp', pn); naik.push('pnbp'); }
+    sit_naikVersi_(tahun, naik);
+    Logger.log('✅ Impor tahun ' + tahun + ': ' + naik.join(', ') + '. Riwayat ' + hist.length + ' entri. Nama pejabat ADK kosong (situs publik tidak memuatnya); unggah ulang ADK bila perlu.');
+  });
+}
+
+/** Ringkasan isi server per tahun (tanpa rahasia). */
+function cekSitus() {
+  var ada = sit_tahunAda_();
+  Logger.log('Tahun aktif bawaan: ' + sit_tahunAktif_() + ' · Kode Operator ' + (sit_terpasang_() ? 'terpasang' : 'BELUM dipasang'));
+  if (!ada.length) Logger.log('Belum ada data tahun mana pun.');
+  ada.forEach(function (t) {
+    var ds = sit_datasetAktif_(t), adk = sit_baca_(t, 'adk') || {};
+    Logger.log(t + ': dataset ' + (ds ? ds.rows.length + ' baris (' + ((ds.meta || {}).ts || '') + ')' : 'kosong') + ' · ADK ' + Object.keys(adk).length + ' satker · riwayat ' + sit_riwayat_(t).length + ' · versi ' + JSON.stringify(sit_versi_(t)));
+  });
+}

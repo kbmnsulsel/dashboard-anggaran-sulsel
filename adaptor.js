@@ -16,7 +16,8 @@
   var C = window.APP_CONFIG || {};
   var API = String(C.API_URL || '');
   var DATA0 = String(C.DATA_BASE || 'data/');
-  /* ---------- Tahun anggaran: tahun aktif = folder data/ (disinkron dari Apps Script); tahun lain = arsip data/<tahun>/ ---------- */
+  /* ---------- Tahun anggaran: tahun aktif = folder data/, tahun lain = data/<tahun>/ (keduanya disinkron dari Apps Script).
+     Server menyimpan data per tahun: unggahan Operator masuk ke tahun yang sedang dipilih. ---------- */
   var T_AKTIF = Number(C.TAHUN_AKTIF) || new Date().getFullYear(), T_MIN = Number(C.TAHUN_MIN) || 2020, T_MAX = Number(C.TAHUN_MAX) || T_AKTIF;
   function pilihTahun() {
     var t = NaN;
@@ -26,6 +27,7 @@
   }
   var TAHUN = pilihTahun(), ARSIP = TAHUN !== T_AKTIF;
   var DATA = ARSIP ? DATA0 + TAHUN + '/' : DATA0;
+  var DIR_BASE = DATA;   /* folder base.json/adk-base.json/paparan-aset.txt; tahun tanpa folder memakai milik data/ */
   var YP = ARSIP ? 'y' + TAHUN + ':' : '';
   window.DSB_TAHUN = { tahun: TAHUN, aktif: T_AKTIF, min: T_MIN, max: T_MAX, arsip: ARSIP, data: DATA };
   /* Penyimpanan peramban dipisah per tahun (kecuali tema, sesi Operator, pilihan tahun) agar data tahun lain tidak tercampur. */
@@ -125,13 +127,14 @@
     return jfetch(API + (API.indexOf('?') < 0 ? '?' : '&') + qs(params), { method: 'GET', redirect: 'follow' })
       .then(function (r) { return r.json(); });
   }
+  function apiGetT(params) { params.tahun = TAHUN; return apiGet(params); }
   function apiPost(fn, args) {
     if (!API_OK) return Promise.reject(new Error('Alamat API belum diisi di config.js.'));
     return jfetch(API, {
       method: 'POST', redirect: 'follow',
       /* text/plain agar tidak memicu preflight CORS (Apps Script tidak menjawab OPTIONS) */
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ fn: fn, args: args })
+      body: JSON.stringify({ fn: fn, args: args, tahun: TAHUN })
     }).then(function (r) { return r.json(); });
   }
 
@@ -143,6 +146,13 @@
       .then(function (r) { return r.json(); })
       .then(function (m) { IDB.set('manifest', m); return m; })
       .catch(function (e) {
+        if (ARSIP && /HTTP 404/.test(String(e && e.message))) {
+          /* Tahun ini belum punya folder data di situs: mulai kosong, berkas bawaan dari data/. Data server (bila sudah diunggah) dimuat lewat checkLive. */
+          DIR_BASE = DATA0;
+          return jfetch(DATA0 + 'manifest.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (m0) {
+            return { ver: {}, sec: m0.sec || {}, h: m0.h || {}, hasServerData: false, sig: '', history: [], _kosong: true };
+          });
+        }
         return IDB.get('manifest').then(function (m) { if (m) return m; throw e; });
       });
     return _man;
@@ -153,7 +163,8 @@
     if (_stat[key]) return _stat[key];
     _stat[key] = IDB.get(key).then(function (v) {
       if (v !== undefined) return v;
-      return jfetch(DATA + file + '?v=' + encodeURIComponent(ver)).then(function (r) {
+      var dir = /^(base\.json|adk-base\.json|paparan-aset\.txt)$/.test(file) ? DIR_BASE : DATA;
+      return jfetch(dir + file + '?v=' + encodeURIComponent(ver)).then(function (r) {
         return /\.json$/.test(file) ? r.json() : r.text();
       }).then(function (v2) {
         IDB.set(key, v2).then(function () { IDB.delPrefix('s:' + file + ':', key); });
@@ -183,20 +194,28 @@
   }
   var _vchkDone = false;
   function checkLive() {
-    if (_vchkDone || !API_OK || ARSIP) return;
+    if (_vchkDone || !API_OK) return;
     _vchkDone = true;
     var last = 0;
     try { last = Number(localStorage.getItem(LS_VCHK) || 0); } catch (e) {}
-    if (Date.now() - last < VCHK_MS) return;
+    if (!STALE && Date.now() - last < VCHK_MS) return;
     loadManifest().then(function (m) {
-      return apiGet({ action: 'ver' }).then(function (r) {
+      return apiGetT({ action: 'ver' }).then(function (r) {
         try { localStorage.setItem(LS_VCHK, String(Date.now())); } catch (e) {}
         if (!r || !r.success || !r.data || !r.data.ver) return;
         var lv = r.data.ver, mv = m.ver || {}, jobs = [];
         NAMES.forEach(function (n) {
           if (lv[n] != null && String(lv[n]) !== String(mv[n])) {
-            jobs.push(apiGet({ action: 'live', name: n, v: lv[n] }).then(function (x) {
-              if (x && x.success && x.data) { live[n] = x.data; notify(n === 'history' ? 'dataset' : n); }
+            jobs.push(apiGetT({ action: 'live', name: n, v: lv[n] }).then(function (x) {
+              if (x && x.success && x.data) {
+                live[n] = x.data;
+                if (n === 'dataset' && x.data.hasServerData && STALE) {
+                  /* Data tahun ini sudah diunggah ke server (belum tersinkron ke situs): lepas penanda kosong. */
+                  window.DSB_TAHUN.kosong = false;
+                  var kb = document.getElementById('kosong-badge'); if (kb) kb.parentNode.removeChild(kb);
+                }
+                notify(n === 'history' ? 'dataset' : n);
+              }
             }, function () {}));
           }
         });
@@ -240,12 +259,14 @@
   var IMPL = {
     getInitialServerData: function (args, ok) {
       var token = args[0], csig = args[1];
-      if (token && !ARSIP) return apiPost('getInitialServerData', [token, csig]);   // Operator: diverifikasi server
-      subscribe('dataset', ok, function () { return buildInitial(''); });
-      return buildInitial(csig);
+      var publik = function () { subscribe('dataset', ok, function () { return buildInitial(''); }); return buildInitial(csig); };
+      if (token && !ARSIP) return apiPost('getInitialServerData', [token, csig]);   // Operator: diverifikasi server (tahun terpilih)
+      if (token) return serverPerTahun().then(function (ya) { return ya ? apiPost('getInitialServerData', [token, csig]) : publik(); });
+      return publik();
     },
     getAdkDatasets: function (args, ok) {
       if (args[0] && !ARSIP) return apiPost('getAdkDatasets', [args[0]]);
+      if (args[0]) return serverPerTahun().then(function (ya) { return ya ? apiPost('getAdkDatasets', [args[0]]) : dataOf('adk').then(function (d) { return okEnv({ adk: d.adk || {} }); }); });
       var build = function () { return dataOf('adk').then(function (d) { return okEnv({ adk: d.adk || {} }); }); };
       subscribe('adk', ok, build);
       return build();
@@ -271,18 +292,27 @@
       }).then(function (t) { return okEnv({ aset: t }); });
     },
     compareUploadHistory: function (args) {
-      return apiGet({ action: 'compare', t: args[0], p: args[1] || '' });
+      return apiGetT({ action: 'compare', t: args[0], p: args[1] || '' });
     },
     getPaparanBaseline: function (args) {
-      return apiGet({ action: 'baseline', id: args[0], sat: args[1] });
+      return apiGetT({ action: 'baseline', id: args[0], sat: args[1] });
     }
   };
 
+  /* Server lama hanya menyimpan satu tahun: tahun non-aktif hanya boleh menulis bila server menjawab action=tahun (Situs.gs). */
+  var _perTahun = null;
+  function serverPerTahun() {
+    if (!_perTahun) _perTahun = apiGet({ action: 'tahun' }).then(function (r) { return !!(r && r.success && r.data && Array.isArray(r.data.ada)); }, function () { _perTahun = null; return false; });
+    return _perTahun;
+  }
   var BACA_SAJA = /^(get|verify|login|logout|ping|check|auth|compare)/i;
   function dispatch(name, args, ok, fail) {
     Promise.resolve().then(function () {
       if (IMPL[name]) return IMPL[name](args, ok);
-      if (ARSIP && !BACA_SAJA.test(name)) throw new Error('Anda sedang membuka arsip tahun ' + TAHUN + '. Unggah dan perubahan data hanya untuk tahun aktif (' + T_AKTIF + '). Pilih tahun ' + T_AKTIF + ' di bagian atas.');
+      if (ARSIP && !BACA_SAJA.test(name)) return serverPerTahun().then(function (ya) {
+        if (!ya) throw new Error('Server belum menyimpan data per tahun. Unggahan hanya untuk tahun ' + T_AKTIF + ' sampai server per tahun dipasang.');
+        return apiPost(name, args);
+      });
       return apiPost(name, args);
     }).then(function (r) {
       if (ok) ok(r);
@@ -355,21 +385,6 @@
     sel.innerHTML = h;
     sel.addEventListener('change', function () { setTahun(Number(sel.value)); });
   }
-  function kosong(msg) {
-    domReady().then(function () {
-      var d = document.createElement('div');
-      d.id = 'tahun-kosong';
-      d.setAttribute('style', 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:#0f172a;color:#e5e7eb;font-family:system-ui,sans-serif');
-      var b = document.createElement('div');
-      b.setAttribute('style', 'max-width:520px;text-align:center;line-height:1.55');
-      var h = document.createElement('h2'); h.textContent = 'Data tahun ' + TAHUN + ' belum tersedia'; h.setAttribute('style', 'margin:0 0 10px;font-size:22px');
-      var p = document.createElement('p'); p.textContent = msg; p.setAttribute('style', 'margin:0 0 16px;color:#cbd5e1');
-      var l = document.createElement('label'); l.textContent = 'Tahun anggaran: '; l.setAttribute('style', 'margin-right:6px');
-      var s = document.createElement('select'); s.id = 'tahun-sel-kosong'; s.setAttribute('style', 'padding:6px 10px;border-radius:8px;font-size:15px');
-      l.appendChild(s); b.appendChild(h); b.appendChild(p); b.appendChild(l); d.appendChild(b); document.body.appendChild(d);
-      isiPemilih(s);
-    });
-  }
   function tahunData(man) {
     var m = /(\d{2})-(\d{2})-(\d{4})/.exec(String((man && man.sig) || ''));
     return m ? Number(m[3]) : 0;
@@ -396,31 +411,29 @@
   domReady().then(function () {
     var sel = document.getElementById('tahun-sel');
     isiPemilih(sel);
-    if (ARSIP && sel && sel.parentNode) {
-      var b = document.createElement('span');
-      b.className = 'days-badge warn'; b.id = 'arsip-badge';
-      b.textContent = 'Arsip TA ' + TAHUN + ' · hanya baca';
-      sel.parentNode.insertBefore(b, sel.nextSibling);
-    }
   });
 
+  var _manHas = false;
+  function kosongkan(man) {
+    /* Tahun ini belum punya data di server: aplikasi berjalan kosong agar Operator bisa masuk dan mengunggah ke tahun ini. */
+    STALE = true;
+    if (man) { man.hasServerData = false; man.sig = ''; man.history = []; }
+    window.DSB_TAHUN.kosong = true;
+    domReady().then(function () {
+      var sel = document.getElementById('tahun-sel');
+      if (!sel || !sel.parentNode || document.getElementById('kosong-badge')) return;
+      var b = document.createElement('span');
+      b.className = 'days-badge warn'; b.id = 'kosong-badge';
+      b.textContent = 'Data TA ' + TAHUN + ' belum diunggah · Operator dapat mengunggah';
+      sel.parentNode.insertBefore(b, sel.nextSibling);
+    });
+  }
   window.DSB = {
     start: function () {
       bersihkanTahunAktifLama().then(loadManifest).then(function (man) {
         var td = tahunData(man);
-        if (td && td < TAHUN && !ARSIP) {
-          /* Tahun aktif belum punya data: jalankan aplikasi dalam keadaan kosong agar Operator bisa masuk dan mengunggah. */
-          STALE = true; man.hasServerData = false; man.sig = ''; man.history = [];
-          window.DSB_TAHUN.kosong = true;
-          domReady().then(function () {
-            var sel = document.getElementById('tahun-sel');
-            if (!sel || !sel.parentNode) return;
-            var b = document.createElement('span');
-            b.className = 'days-badge warn'; b.id = 'kosong-badge';
-            b.textContent = 'Data TA ' + TAHUN + ' belum diunggah · Operator dapat mengunggah';
-            sel.parentNode.insertBefore(b, sel.nextSibling);
-          });
-        } else if (td && td < TAHUN) throw Object.assign(new Error('Data yang tersedia masih tahun ' + td + '.'), { kosong: 'Data tahun ' + TAHUN + ' belum diunggah oleh Operator (data terakhir tahun ' + td + '). Pilih tahun ' + td + ' untuk melihat data yang ada.' });
+        if ((td && td < TAHUN) || man._kosong) kosongkan(man);
+        _manHas = !!man.hasServerData;
         var h = man.h || {};
         return Promise.all([
           getStatic('base.json', h.base || '0'),
@@ -428,6 +441,9 @@
           seedLocal(man)
         ]);
       }).then(function (a) {
+        /* Server belum punya dataset tahun ini dan data bawaan milik tahun lain: tampil kosong. */
+        var bt = tahunData({ sig: a[0] && a[0].const && a[0].const.BASE && a[0].const.BASE.ts });
+        if (!STALE && !_manHas && bt && bt !== TAHUN) kosongkan(null);
         if (STALE && a[0] && a[0].const) {
           /* Tahun baru: buang data bawaan tahun lama (baris dan audit), pertahankan daftar satker dan master kode. */
           var c0 = a[0].const;
@@ -451,8 +467,6 @@
         /* Hangatkan server hanya bila ada sesi Operator (pengunjung biasa tidak membutuhkan server). */
         try { if (API_OK && localStorage.getItem('dsb_op_tok_v1')) setTimeout(function () { apiGet({ action: 'ping' }).catch(function () {}); }, 800); } catch (e) {}
       }).catch(function (e) {
-        if (e && e.kosong) return kosong(e.kosong);
-        if (ARSIP && /HTTP 404/.test(String(e && e.message))) return kosong('Arsip tahun ' + TAHUN + ' belum dipasang di situs ini. Arsip dibuat dengan alat "Arsipkan tahun" (lihat README) setelah data tahun itu lengkap.');
         showFatal(e);
       });
     }

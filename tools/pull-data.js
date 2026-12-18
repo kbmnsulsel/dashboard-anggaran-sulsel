@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* ============================================================================
- * pull-data.js — Menarik data PUBLIK dari REST API Apps Script → data/*.json
+ * pull-data.js — Menarik data PUBLIK dari REST API Apps Script → data/*.json (tahun aktif)
+ *                 dan data/<tahun>/*.json (tahun lain) bila server menyimpan per tahun
  *
  *   node tools/pull-data.js [--api https://script.google.com/macros/s/XXXX/exec]
  *
@@ -45,41 +46,66 @@ function writeIfChanged(file, text) {
   const p = D(file);
   const old = fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null;
   if (old === text) return false;
+  fs.mkdirSync(path.dirname(p), { recursive: true });
   fs.writeFileSync(p, text); return true;
 }
+const CFG = fs.readFileSync(path.join(ROOT, 'config.js'), 'utf8');
+const cfgNum = k => { const m = new RegExp(k + ':\\s*(\\d{4})').exec(CFG); return m ? Number(m[1]) : 0; };
+const T_AKTIF = cfgNum('TAHUN_AKTIF') || new Date().getFullYear();
+/* Tahun data dari dd-mm-yyyy pada sig/ts (0 bila tak ada). */
+const tahunDari = s => { const m = /(\d{2})-(\d{2})-(\d{4})/.exec(String(s || '')); return m ? Number(m[3]) : 0; };
 
-(async () => {
-  fs.mkdirSync(path.join(ROOT, 'data'), { recursive: true });
-  let v0 = await get({ action: 'ver' });
+async function tarikTahun(tahun, dir) {
+  const q = tahun ? { tahun } : {};
+  let v0 = await get({ action: 'ver', ...q });
   const out = {};
-  for (const n of ['dataset', 'adk', 'shat3', 'monthly', 'pnbp', 'history']) out[n] = await get({ action: 'live', name: n, v: v0.ver[n] });
-  const v1 = await get({ action: 'ver' });
-  if (JSON.stringify(v1.ver) !== JSON.stringify(v0.ver)) { console.log('Data berubah saat ditarik; ulangi satu kali.'); v0 = v1; for (const n of Object.keys(out)) out[n] = await get({ action: 'live', name: n, v: v0.ver[n] }); }
+  for (const n of ['dataset', 'adk', 'shat3', 'monthly', 'pnbp', 'history']) out[n] = await get({ action: 'live', name: n, v: v0.ver[n], ...q });
+  const v1 = await get({ action: 'ver', ...q });
+  if (JSON.stringify(v1.ver) !== JSON.stringify(v0.ver)) { console.log('Data berubah saat ditarik; ulangi satu kali.'); v0 = v1; for (const n of Object.keys(out)) out[n] = await get({ action: 'live', name: n, v: v0.ver[n], ...q }); }
 
-  /* pengaman */
+  /* pengaman: jangan menimpa dataset tahun yang sama dengan kosong */
   if (!out.dataset.hasServerData || !out.dataset.dataset || !(out.dataset.dataset.rows || []).length) {
-    if (fs.existsSync(D('dataset.json')) && JSON.parse(fs.readFileSync(D('dataset.json'), 'utf8')).hasServerData) throw new Error('Server membalas dataset kosong padahal sebelumnya ada — tidak menimpa');
+    const f = D(dir + 'dataset.json');
+    if (fs.existsSync(f)) {
+      const lama = JSON.parse(fs.readFileSync(f, 'utf8'));
+      const tl = tahunDari(lama.dataset && lama.dataset.meta && lama.dataset.meta.ts);
+      if (lama.hasServerData && (!tahun || !tl || tl === tahun || tl === tahun + 1)) throw new Error('Server membalas dataset ' + (tahun || '') + ' kosong padahal sebelumnya ada — tidak menimpa');
+    }
   }
   kpaBersih(out.adk.adk);
 
-  let changed = [];
+  const changed = [];
   const files = { dataset: 'dataset.json', adk: 'adk.json', shat3: 'shat3.json', monthly: 'monthly.json', pnbp: 'pnbp.json' };
-  for (const [n, f] of Object.entries(files)) if (writeIfChanged(f, JSON.stringify(out[n]))) changed.push(f);
+  for (const [n, f] of Object.entries(files)) if (writeIfChanged(dir + f, JSON.stringify(out[n]))) changed.push(dir + f);
 
+  /* berkas bawaan: folder tahun memakai salinan milik data/ */
+  if (dir) for (const f of ['base.json', 'adk-base.json', 'paparan-aset.txt']) if (!fs.existsSync(D(dir + f))) { fs.copyFileSync(D(f), D(dir + f)); changed.push(dir + f); }
   const h = {
-    base: sha(fs.readFileSync(D('base.json'), 'utf8')),
-    adkbase: sha(fs.readFileSync(D('adk-base.json'), 'utf8')),
-    paparan: sha(fs.readFileSync(D('paparan-aset.txt'), 'utf8'))
+    base: sha(fs.readFileSync(D(dir + 'base.json'), 'utf8')),
+    adkbase: sha(fs.readFileSync(D(dir + 'adk-base.json'), 'utf8')),
+    paparan: sha(fs.readFileSync(D(dir + 'paparan-aset.txt'), 'utf8'))
   };
   const manifest = {
     ver: v0.ver, sec: v0.sec, h,
     hasServerData: !!out.dataset.hasServerData, sig: out.dataset.sig || '',
     history: out.history.history || []
   };
-  if (writeIfChanged('manifest.json', JSON.stringify(manifest))) changed.push('manifest.json');
+  if (writeIfChanged(dir + 'manifest.json', JSON.stringify(manifest))) changed.push(dir + 'manifest.json');
   const ds = out.dataset.dataset;
-  console.log(JSON.stringify({
-    berubah: changed, versi: v0.ver, baris: ds ? ds.rows.length : 0, satker: ds ? ds.SAT.length : 0,
-    ukuranKB: Object.fromEntries(['dataset.json', 'adk.json', 'manifest.json'].map(f => [f, Math.round(fs.statSync(D(f)).size / 1024)]))
-  }));
+  console.log(JSON.stringify({ tahun: tahun || '(server lama)', folder: 'data/' + dir, berubah: changed, versi: v0.ver, baris: ds ? ds.rows.length : 0, satker: ds ? ds.SAT.length : 0 }));
+}
+
+(async () => {
+  fs.mkdirSync(path.join(ROOT, 'data'), { recursive: true });
+  /* Server per tahun menjawab action=tahun; server lama (satu tahun) tidak → perilaku lama: hanya data/. */
+  let info = null;
+  try { info = await get({ action: 'tahun' }); } catch (e) { info = null; }
+  if (!info || !Array.isArray(info.ada)) { await tarikTahun(0, ''); return; }
+  const daftar = [...new Set([T_AKTIF, ...info.ada])].sort();
+  for (const t of daftar) {
+    const dir = t === T_AKTIF ? '' : t + '/';
+    /* tahun tanpa data di server dan tanpa folder di situs: lewati (adaptor menampilkan kosong) */
+    if (t !== T_AKTIF && !info.ada.includes(t)) continue;
+    await tarikTahun(t, dir);
+  }
 })().catch(e => { console.error('GAGAL: ' + e.message); process.exit(1); });

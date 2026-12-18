@@ -14,7 +14,8 @@ Tampilan, fitur, dan data sama dengan dashboard Apps Script. Bedanya:
 | `adaptor.js` | Pengganti `google.script.run` → `fetch` ke API |
 | `config.js` | **Satu-satunya yang perlu diisi:** `API_URL` (alamat `/exec`) |
 | `data/` | Data publik (dihasilkan otomatis, jangan diedit tangan) |
-| `tools/pull-data.js` | Menarik data publik dari API |
+| `tools/pull-data.js` | Menarik data publik dari API (per tahun bila server mendukung) |
+| `apps-script/Situs.gs` | Modul server Apps Script: API situs dengan data per tahun anggaran |
 | `.github/workflows/sync-data.yml` | Sinkron otomatis tiap ±20 menit |
 
 ## Keamanan
@@ -34,10 +35,9 @@ Secara manual dari komputer: `node tools/pull-data.js` lalu `git add data`, `git
 
 ## Ganti tahun anggaran (2020–2027)
 
-- Pemilih tahun ada di bagian atas dashboard. Tahun aktif (`TAHUN_AKTIF` di `config.js`) dibaca dari `data/` (disinkron dari Apps Script); tahun lain dibaca dari arsip `data/<tahun>/` dan bersifat **hanya baca** (unggah Operator ditolak).
-- Tahun tanpa arsip menampilkan pesan "Data tahun … belum tersedia". Tab Realisasi Akrual tetap bisa diisi lewat tombol **Update data**, lalu **Unduh JSON** dan simpan sebagai `data/<tahun>/akrual-sulsel.json`.
-- **Pindah ke tahun anggaran baru** (mis. 2026 → 2027), urutannya:
-  1. `node tools/arsip-tahun.js 2026` lalu commit dan push `data/2026/` (menyalin data tahun berjalan menjadi arsip).
-  2. Ubah `TAHUN_AKTIF: 2027` di `config.js`, commit, push.
-  3. Operator mengunggah data 2027 seperti biasa (SP2D, ADK, PNBP). Sebelum data 2027 masuk, tahun 2027 menampilkan "belum tersedia" (bukan data 2026).
-- Arsip tahun lama dapat dipasang dengan cara yang sama: letakkan berkas data publik tahun itu di `data/<tahun>/` (`manifest.json`, `dataset.json`, `adk.json`, `base.json`, `adk-base.json`, `pnbp.json`, `shat3.json`, `monthly.json`, `paparan-aset.txt`, opsional `akrual-sulsel.json`).
+- Pemilih tahun ada di bagian atas dashboard. Tahun aktif (`TAHUN_AKTIF` di `config.js`) dibaca dari `data/`; tahun lain dari `data/<tahun>/`. Semua folder ini diisi otomatis oleh sinkron (`tools/pull-data.js`).
+- **Server per tahun** (`apps-script/Situs.gs`): server menyimpan data tiap tahun anggaran terpisah. Unggahan Operator (SP2D, ADK, PNBP, Fisik SHAT, Realisasi per Bulan) masuk ke **tahun yang sedang dipilih**. Server menolak berkas yang tanggalnya milik tahun lain (data Januari–Maret tahun berikutnya tetap diterima sebagai laporan akhir).
+- Tahun yang belum punya data tampil kosong dengan lencana "Data TA … belum diunggah"; Operator tetap bisa masuk dan mengunggah. Setelah unggah, data langsung tampil dari server dan tersinkron ke situs pada putaran sinkron berikutnya (±20 menit).
+- Tab Realisasi Akrual diisi di peramban lewat **Update data** (per tahun). Untuk menerbitkannya: **Unduh JSON** lalu simpan sebagai `data/akrual-sulsel.json` (tahun aktif) atau `data/<tahun>/akrual-sulsel.json`.
+- **Pindah ke tahun anggaran baru**: ubah `TAHUN_AKTIF` di `config.js` dan `SITUS_TAHUN_AKTIF` di Script Properties server. Data tahun lama tetap di server dan disinkron ke `data/<tahun>/`.
+- `tools/arsip-tahun.js` masih bisa dipakai untuk menyalin `data/` ke `data/<tahun>/` secara manual (mis. saat server lama satu tahun masih dipakai).
