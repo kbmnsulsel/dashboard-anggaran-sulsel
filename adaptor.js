@@ -351,7 +351,7 @@
   function isiPemilih(sel) {
     if (!sel) return;
     var h = '';
-    for (var t = T_MAX; t >= T_MIN; t--) h += '<option value="' + t + '"' + (t === TAHUN ? ' selected' : '') + '>' + t + (t === T_AKTIF ? ' (aktif)' : '') + '</option>';
+    for (var t = T_MAX; t >= T_MIN; t--) h += '<option value="' + t + '"' + (t === TAHUN ? ' selected' : '') + '>' + t + '</option>';
     sel.innerHTML = h;
     sel.addEventListener('change', function () { setTahun(Number(sel.value)); });
   }
