@@ -175,8 +175,10 @@
       (subs.dataset || []).length; /* getInitialServerData terdaftar di 'dataset' */
     }
   }
+  var STALE = false;   /* tahun aktif baru, data server masih milik tahun sebelumnya: tampil kosong sampai Operator mengunggah */
   function dataOf(name) {
     if (live[name]) return Promise.resolve(live[name]);
+    if (STALE) return Promise.resolve({});
     return loadManifest().then(function (m) { return getStatic(FILE[name], (m.ver || {})[name] || '0'); });
   }
   var _vchkDone = false;
@@ -406,7 +408,19 @@
     start: function () {
       bersihkanTahunAktifLama().then(loadManifest).then(function (man) {
         var td = tahunData(man);
-        if (td && td < TAHUN) throw Object.assign(new Error('Data yang tersedia masih tahun ' + td + '.'), { kosong: 'Data tahun ' + TAHUN + ' belum diunggah oleh Operator (data terakhir tahun ' + td + '). Pilih tahun ' + td + ' untuk melihat data yang ada.' });
+        if (td && td < TAHUN && !ARSIP) {
+          /* Tahun aktif belum punya data: jalankan aplikasi dalam keadaan kosong agar Operator bisa masuk dan mengunggah. */
+          STALE = true; man.hasServerData = false; man.sig = ''; man.history = [];
+          window.DSB_TAHUN.kosong = true;
+          domReady().then(function () {
+            var sel = document.getElementById('tahun-sel');
+            if (!sel || !sel.parentNode) return;
+            var b = document.createElement('span');
+            b.className = 'days-badge warn'; b.id = 'kosong-badge';
+            b.textContent = 'Data TA ' + TAHUN + ' belum diunggah · Operator dapat mengunggah';
+            sel.parentNode.insertBefore(b, sel.nextSibling);
+          });
+        } else if (td && td < TAHUN) throw Object.assign(new Error('Data yang tersedia masih tahun ' + td + '.'), { kosong: 'Data tahun ' + TAHUN + ' belum diunggah oleh Operator (data terakhir tahun ' + td + '). Pilih tahun ' + td + ' untuk melihat data yang ada.' });
         var h = man.h || {};
         return Promise.all([
           getStatic('base.json', h.base || '0'),
@@ -414,6 +428,14 @@
           seedLocal(man)
         ]);
       }).then(function (a) {
+        if (STALE && a[0] && a[0].const) {
+          /* Tahun baru: buang data bawaan tahun lama (baris dan audit), pertahankan daftar satker dan master kode. */
+          var c0 = a[0].const;
+          c0.ROWS0 = [];
+          c0.BASE = { src: 'Belum ada data', ts: '', raw: 0 };
+          c0.AUD0 = { n: 0, c: (c0.AUD0 && c0.AUD0.c || []).map(function () { return 0; }), over: [] };
+        }
+        if (STALE && a[1] && a[1].let && a[1].let.ADKS) a[1].let.ADKS = {};
         injectConsts(a[0]); injectConsts(a[1]);
         return domReady();
       }).then(function () {
