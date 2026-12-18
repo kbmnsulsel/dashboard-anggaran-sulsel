@@ -15,7 +15,31 @@
   'use strict';
   var C = window.APP_CONFIG || {};
   var API = String(C.API_URL || '');
-  var DATA = String(C.DATA_BASE || 'data/');
+  var DATA0 = String(C.DATA_BASE || 'data/');
+  /* ---------- Tahun anggaran: tahun aktif = folder data/ (disinkron dari Apps Script); tahun lain = arsip data/<tahun>/ ---------- */
+  var T_AKTIF = Number(C.TAHUN_AKTIF) || new Date().getFullYear(), T_MIN = Number(C.TAHUN_MIN) || 2020, T_MAX = Number(C.TAHUN_MAX) || T_AKTIF;
+  function pilihTahun() {
+    var t = NaN;
+    try { t = parseInt(new URLSearchParams(location.search).get('tahun'), 10); } catch (e) {}
+    if (!(t >= T_MIN && t <= T_MAX)) { try { t = parseInt(localStorage.getItem('dsb_tahun'), 10); } catch (e) { t = NaN; } }
+    return (t >= T_MIN && t <= T_MAX) ? t : T_AKTIF;
+  }
+  var TAHUN = pilihTahun(), ARSIP = TAHUN !== T_AKTIF;
+  var DATA = ARSIP ? DATA0 + TAHUN + '/' : DATA0;
+  var YP = ARSIP ? 'y' + TAHUN + ':' : '';
+  window.DSB_TAHUN = { tahun: TAHUN, aktif: T_AKTIF, min: T_MIN, max: T_MAX, arsip: ARSIP, data: DATA };
+  /* Penyimpanan peramban dipisah per tahun (kecuali tema, sesi Operator, pilihan tahun) agar data tahun lain tidak tercampur. */
+  if (ARSIP) {
+    var SHARED = /^(dsb_theme|pantau_tema_v1|dsb_op_tok_v1|dsb_tahun|dsb_monev)$/, LSX = window.localStorage;
+    ['getItem', 'setItem', 'removeItem'].forEach(function (fn) {
+      var o = Storage.prototype[fn];
+      Storage.prototype[fn] = function (k) {
+        var a = Array.prototype.slice.call(arguments);
+        if (this === LSX && typeof k === 'string' && !SHARED.test(k)) a[0] = 't' + TAHUN + '_' + k;
+        return o.apply(this, a);
+      };
+    });
+  }
   var API_OK = /^https?:\/\//.test(API) && !/GANTI|XXXX/i.test(API);
   var LS_VCHK = 'dsb_vchk_v1';
   var LS_MAIN = 'dsb_sulsel_v3';          // sama dengan konstanta LS di JavaScript.html
@@ -45,7 +69,7 @@
         if (!db) return undefined;
         return new Promise(function (res) {
           try {
-            var rq = db.transaction('kv', 'readonly').objectStore('kv').get(k);
+            var rq = db.transaction('kv', 'readonly').objectStore('kv').get(YP + k);
             rq.onsuccess = function () { res(rq.result); };
             rq.onerror = function () { res(undefined); };
           } catch (e) { res(undefined); }
@@ -58,7 +82,7 @@
         return new Promise(function (res) {
           try {
             var tx = db.transaction('kv', 'readwrite');
-            tx.objectStore('kv').put(v, k);
+            tx.objectStore('kv').put(v, YP + k);
             tx.oncomplete = function () { res(); };
             tx.onerror = function () { res(); };
             tx.onabort = function () { res(); };
@@ -75,7 +99,7 @@
             rq.onsuccess = function () {
               var c = rq.result;
               if (!c) return;
-              if (String(c.key).indexOf(prefix) === 0 && c.key !== keep) st.delete(c.key);
+              if (String(c.key).indexOf(YP + prefix) === 0 && c.key !== YP + keep) st.delete(c.key);
               c.continue();
             };
             tx.oncomplete = function () { res(); };
@@ -157,7 +181,7 @@
   }
   var _vchkDone = false;
   function checkLive() {
-    if (_vchkDone || !API_OK) return;
+    if (_vchkDone || !API_OK || ARSIP) return;
     _vchkDone = true;
     var last = 0;
     try { last = Number(localStorage.getItem(LS_VCHK) || 0); } catch (e) {}
@@ -252,9 +276,11 @@
     }
   };
 
+  var BACA_SAJA = /^(get|verify|login|logout|ping|check|auth|compare)/i;
   function dispatch(name, args, ok, fail) {
     Promise.resolve().then(function () {
       if (IMPL[name]) return IMPL[name](args, ok);
+      if (ARSIP && !BACA_SAJA.test(name)) throw new Error('Anda sedang membuka arsip tahun ' + TAHUN + '. Unggah dan perubahan data hanya untuk tahun aktif (' + T_AKTIF + '). Pilih tahun ' + T_AKTIF + ' di bagian atas.');
       return apiPost(name, args);
     }).then(function (r) {
       if (ok) ok(r);
@@ -312,9 +338,75 @@
     var t = 'Gagal memuat data dashboard: ' + ((e && e.message) || e) + '. Muat ulang halaman (Ctrl+Shift+R).';
     if (m) { m.className = 'card err'; m.style.display = 'flex'; m.textContent = t; } else { document.body.textContent = t; }
   }
+  /* ---------- Pemilih tahun ---------- */
+  function setTahun(t) {
+    try { localStorage.setItem('dsb_tahun', String(t)); } catch (e) {}
+    var u = new URL(location.href);
+    if (t === T_AKTIF) u.searchParams.delete('tahun'); else u.searchParams.set('tahun', String(t));
+    var nu = u.toString();
+    if (nu === location.href) location.reload(); else location.href = nu;
+  }
+  function isiPemilih(sel) {
+    if (!sel) return;
+    var h = '';
+    for (var t = T_MAX; t >= T_MIN; t--) h += '<option value="' + t + '"' + (t === TAHUN ? ' selected' : '') + '>' + t + (t === T_AKTIF ? ' (aktif)' : '') + '</option>';
+    sel.innerHTML = h;
+    sel.addEventListener('change', function () { setTahun(Number(sel.value)); });
+  }
+  function kosong(msg) {
+    domReady().then(function () {
+      var d = document.createElement('div');
+      d.id = 'tahun-kosong';
+      d.setAttribute('style', 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:#0f172a;color:#e5e7eb;font-family:system-ui,sans-serif');
+      var b = document.createElement('div');
+      b.setAttribute('style', 'max-width:520px;text-align:center;line-height:1.55');
+      var h = document.createElement('h2'); h.textContent = 'Data tahun ' + TAHUN + ' belum tersedia'; h.setAttribute('style', 'margin:0 0 10px;font-size:22px');
+      var p = document.createElement('p'); p.textContent = msg; p.setAttribute('style', 'margin:0 0 16px;color:#cbd5e1');
+      var l = document.createElement('label'); l.textContent = 'Tahun anggaran: '; l.setAttribute('style', 'margin-right:6px');
+      var s = document.createElement('select'); s.id = 'tahun-sel-kosong'; s.setAttribute('style', 'padding:6px 10px;border-radius:8px;font-size:15px');
+      l.appendChild(s); b.appendChild(h); b.appendChild(p); b.appendChild(l); d.appendChild(b); document.body.appendChild(d);
+      isiPemilih(s);
+    });
+  }
+  function tahunData(man) {
+    var m = /(\d{2})-(\d{2})-(\d{4})/.exec(String((man && man.sig) || ''));
+    return m ? Number(m[3]) : 0;
+  }
+  function bersihkanTahunAktifLama() {
+    /* Tahun aktif berganti (mis. 2026 → 2027): buang cache perangkat milik tahun aktif sebelumnya. */
+    if (ARSIP) return Promise.resolve();
+    var mk = null;
+    try { mk = localStorage.getItem('dsb_aktif_th'); } catch (e) { return Promise.resolve(); }
+    if (mk && mk !== String(T_AKTIF)) {
+      try {
+        var del = [];
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (!/^t\d{4}_/.test(k) && !/^(dsb_theme|pantau_tema_v1|dsb_op_tok_v1|dsb_tahun|dsb_monev|dsb_aktif_th)$/.test(k)) del.push(k);
+        }
+        del.forEach(function (k) { localStorage.removeItem(k); });
+      } catch (e) {}
+      return IDB.delPrefix('', '').then(function () { try { localStorage.setItem('dsb_aktif_th', String(T_AKTIF)); } catch (e) {} });
+    }
+    try { localStorage.setItem('dsb_aktif_th', String(T_AKTIF)); } catch (e) {}
+    return Promise.resolve();
+  }
+  domReady().then(function () {
+    var sel = document.getElementById('tahun-sel');
+    isiPemilih(sel);
+    if (ARSIP && sel && sel.parentNode) {
+      var b = document.createElement('span');
+      b.className = 'days-badge warn'; b.id = 'arsip-badge';
+      b.textContent = 'Arsip TA ' + TAHUN + ' · hanya baca';
+      sel.parentNode.insertBefore(b, sel.nextSibling);
+    }
+  });
+
   window.DSB = {
     start: function () {
-      loadManifest().then(function (man) {
+      bersihkanTahunAktifLama().then(loadManifest).then(function (man) {
+        var td = tahunData(man);
+        if (td && td < TAHUN) throw Object.assign(new Error('Data yang tersedia masih tahun ' + td + '.'), { kosong: 'Data tahun ' + TAHUN + ' belum diunggah oleh Operator (data terakhir tahun ' + td + '). Pilih tahun ' + td + ' untuk melihat data yang ada.' });
         var h = man.h || {};
         return Promise.all([
           getStatic('base.json', h.base || '0'),
@@ -336,7 +428,11 @@
         if ('requestIdleCallback' in window) requestIdleCallback(checkLive, { timeout: 2500 }); else setTimeout(checkLive, 1200);
         /* Hangatkan server hanya bila ada sesi Operator (pengunjung biasa tidak membutuhkan server). */
         try { if (API_OK && localStorage.getItem('dsb_op_tok_v1')) setTimeout(function () { apiGet({ action: 'ping' }).catch(function () {}); }, 800); } catch (e) {}
-      }).catch(showFatal);
+      }).catch(function (e) {
+        if (e && e.kosong) return kosong(e.kosong);
+        if (ARSIP && /HTTP 404/.test(String(e && e.message))) return kosong('Arsip tahun ' + TAHUN + ' belum dipasang di situs ini. Arsip dibuat dengan alat "Arsipkan tahun" (lihat README) setelah data tahun itu lengkap.');
+        showFatal(e);
+      });
     }
   };
 })();

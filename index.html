@@ -873,6 +873,7 @@ td.tot-start,th.tot-start{border-left:2px solid rgba(21,92,181,.35)}
 <script src="config.js"></script>
 <script src="adaptor.js?v=9d3b57ad31d0"></script>
 <style id="ak-page"></style>
+<style>#tahun-sel{cursor:pointer;font-weight:700;font:inherit;font-weight:700;color:inherit}#tahun-sel option{color:#111827;background:#fff}</style>
 <style id="ak-css">
 #akrual .ek-r:not(.ak-dr){grid-template-columns:minmax(300px,1fr) 118px 118px 118px 118px 112px 104px 124px 190px}
 #akrual .ek-in{min-width:1560px}
@@ -941,6 +942,7 @@ td.tot-start,th.tot-start{border-left:2px solid rgba(21,92,181,.35)}
       <div class="hd-titles">
         <div class="hd-top-line">
           <h1>PANTAU ATR/BPN · SULSEL</h1>
+          <select class="data-pill" id="tahun-sel" aria-label="Tahun anggaran" title="Ganti tahun anggaran (2020–2027)"></select>
           <span class="data-pill" id="data-pill">Data per …</span>
           <span id="days-badge" class="days-badge" style="display:none"></span>
         </div>
@@ -3032,13 +3034,15 @@ async function akExport(){const T=akBuild();if(!T)return;const b=document.queryS
     XLSX.writeFile(wb,"Realisasi-Akrual_Sulsel_"+new Date().toISOString().slice(0,10)+".xlsx")}
   catch(e){AK.note="Gagal export: "+(e&&e.message?e.message:e);akGambar()}
   finally{if(b){b.disabled=false;if(sp)sp.textContent="Export"}}}
+const akKosong=()=>({vacant:1,sumber:"",total:{pagu_span:0,blokir_span:0,pagu_efektif:0,komitmen:0,spm_nonkontraktual:0,akrual:0,sisa:0,selisih_pagu_sakti:0,lock:0},satker:[],coa:[],lock:[]});
 async function akrualView(){
   const ket=$("#ak_ket"),cat=$("#ak_cat");if(!ket)return;
-  if(!AKR){try{const r=await fetch("data/akrual-sulsel.json",{cache:"no-cache"});if(!r.ok)throw Error("HTTP "+r.status);AKR=await r.json();try{const o=JSON.parse(localStorage.getItem(AK_LS)||"null");if(o&&o.diunggah&&o.coa&&akTs(o.waktu_unduh)>akTs(AKR.waktu_unduh))AKR=o}catch(e){}}
+  if(!AKR){try{const r=await fetch((window.DSB_TAHUN?DSB_TAHUN.data:"data/")+"akrual-sulsel.json",{cache:"no-cache"});if(r.status===404){AKR=akKosong()}else{if(!r.ok)throw Error("HTTP "+r.status);AKR=await r.json()}try{const o=JSON.parse(localStorage.getItem(AK_LS)||"null");if(o&&o.diunggah&&o.coa&&akTs(o.waktu_unduh)>akTs(AKR.waktu_unduh))AKR=o}catch(e){}}
     catch(e){ket.textContent="Data realisasi akrual belum dapat dimuat.";return}}
   if(!AKB){AKB=1;const sec=$("#akrual");sec.addEventListener("click",e=>akAktif(e.target));const fi=$("#ak_file");if(fi)fi.addEventListener("change",()=>akUnggah(fi.files));sec.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest("[data-ak],[data-aks]")){e.preventDefault();akAktif(e.target)}})}
   const T=AKR.total,pct=pc(T.akrual,T.pagu_efektif);
-  ket.innerHTML=`Pagu efektif <b>Rp ${rp(T.pagu_efektif)}</b> · Realisasi akrual <b>Rp ${rp(T.akrual)}</b> (<b>${pf(pct)}</b>) · Sisa <b>Rp ${rp(T.sisa)}</b> · Lock pagu <b>Rp ${rp(T.lock||0)}</b> · Sisa dapat digunakan <b>Rp ${rp(T.sisa-(T.lock||0))}</b><br><span style="color:var(--muted)">Komitmen Rp ${rp(T.komitmen)} + SPM nonkontraktual Rp ${rp(T.spm_nonkontraktual)}</span>`;
+  if(AKR.vacant){ket.innerHTML=`Belum ada data akrual tahun ${window.DSB_TAHUN?DSB_TAHUN.tahun:""}. Klik <b>Update data</b> lalu pilih berkas Ketersediaan Dana (.xlsx atau .zip) dari MyIntress tahun ini.`}
+  else ket.innerHTML=`Pagu efektif <b>Rp ${rp(T.pagu_efektif)}</b> · Realisasi akrual <b>Rp ${rp(T.akrual)}</b> (<b>${pf(pct)}</b>) · Sisa <b>Rp ${rp(T.sisa)}</b> · Lock pagu <b>Rp ${rp(T.lock||0)}</b> · Sisa dapat digunakan <b>Rp ${rp(T.sisa-(T.lock||0))}</b><br><span style="color:var(--muted)">Komitmen Rp ${rp(T.komitmen)} + SPM nonkontraktual Rp ${rp(T.spm_nonkontraktual)}</span>`;
   const rb=document.querySelector("[data-ak-rst]"),jb=document.querySelector("[data-ak-json]");if(rb)rb.hidden=!AKR.diunggah;if(jb)jb.hidden=!AKR.diunggah;
   const t=akGambar();
   cat.innerHTML=`Pagu efektif sama dengan Ringkasan Eksekutif (pagu SPAN/ADK dikurangi blokir). Realisasi akrual = komitmen + SPM nonkontraktual dari MyIntress (Ketersediaan Dana, unduh ${AKR.waktu_unduh||"-"}); angka tidak dibulatkan atau dibagi ulang. Pagu SAKTI lebih tinggi <b>Rp ${rp(T.selisih_pagu_sakti)}</b> (belum ada di SPAN/DIPA dan belum direalisasikan), tidak ikut dihitung. Lock pagu (bagian pagu yang masih dalam proses revisi sehingga belum dapat digunakan, termasuk di dalam sisa pagu) tidak ada pada berkas Ketersediaan Dana; angkanya diambil dari data publik KAWAL ATR/BPN (data 16-12-2026, dibulatkan ribuan rupiah), dicocokkan per satker, RO, akun, dan sumber dana. Sisa dapat digunakan = sisa pagu dikurangi lock pagu. MyIntress mencatat akrual per kode COA tanpa nomor RO, sehingga kode COA yang dipakai beberapa RO ditampilkan sebagai satu baris "gabungan n RO" dengan akrual tidak dibagi per RO.`}
@@ -5670,7 +5674,7 @@ function susun(S,nama,jab,bs){
  const L=urut(per(X,x=>x.code)),avg=pc(sum(X,"r"),sum(X,"p")),pos=L.findIndex(o=>o.c===S)+1,ax3=axis(L.map(o=>o.v));
  const nk=[];[A,B].filter((b,i,a)=>b&&a.indexOf(b)===i).forEach(b=>{const s0=ALL?(b.sat?Object.keys(b.sat).reduce((t,k)=>[t[0]+b.sat[k][0],t[1]+b.sat[k][1]],[0,0]):null):(b.sat&&b.sat[S]);if(s0&&s0[0]>0){const d=V-pc(s0[1],s0[0]);nk.push(["Naik sejak "+tgm(b.d),dp(d)+" poin",d>=0?GRN:RED])}});
  const sel=Math.abs(V-avg).toFixed(2).replace(".",",")+" poin di "+(V>=avg?"atas":"bawah");
- pages.push({type:"rank",no:"3",a:"REALISASI ANGGARAN",b:String(meta.thang||2026),ts:T(1),sub:"Capaian realisasi belanja (basis SP2D) seluruh satker lingkup Kanwil BPN Prov. Sulsel",bl:"Rata-rata Kanwil",bv:f2(avg),per:tg,src:srcSP,
+ pages.push({type:"rank",no:"3",a:"REALISASI ANGGARAN",b:String(meta.thang||(window.DSB_TAHUN?DSB_TAHUN.tahun:2026)),ts:T(1),sub:"Capaian realisasi belanja (basis SP2D) seluruh satker lingkup Kanwil BPN Prov. Sulsel",bl:"Rata-rata Kanwil",bv:f2(avg),per:tg,src:srcSP,
   card:{title:CT,big:f2(V),col:warna(V,[90,85,80]),sub:rankSub("realisasi anggaran",pos,L.length),rows:[["Realisasi SP2D",rj(R)],["Pagu efektif (setelah blokir)",rj(P)],["Sisa anggaran",rj(P-R),RED]].concat(nk),
    notep:ALL?[["Capaian gabungan "],G6(f2(V)),[" dari pagu efektif "],G6(rj(P)),[". Sisa "],G6(rj(P-R)),[" perlu dituntaskan hingga akhir Desember."]]:[["Rata-rata Kanwil "],G6(f2(avg)),[". "+lblk+" "],G6(sel),[" rata-rata. Sisa "],G6(rj(P-R)),[" perlu dituntaskan hingga akhir Desember."]]},
   rank:{title:"Peringkat Realisasi Anggaran "+L.length+" Satker · per "+tg,list:L.map(o=>({n:short(o.c),v:o.v,t:f2(o.v),col:warna(o.v,[90,85,80]),me:!ALL&&o.c===S})),avg,lo:ax3[0],hi:ax3[1],legend:[[GRN,"≥ 90%"],[LGR,"85–90%"],[ORG,"80–85%"],[RED,"< 80%"],[NV,"rata-rata "+f2(avg)]]}});
@@ -5697,17 +5701,17 @@ function susun(S,nama,jab,bs){
  const PN=window.pnbpData(),pr=PN&&PN.rows||{},L6=urut(Object.entries(pr).filter(([,v])=>v[0]>0).map(([c,v])=>({c,v:pc(v[1],v[0])})));
  const all=Object.values(pr),k6=pc(all.reduce((t,v)=>t+v[1],0),all.reduce((t,v)=>t+v[0],0)),m6=ALL?(all.length?all.reduce((t,v)=>[t[0]+Number(v[0]||0),t[1]+Number(v[1]||0)],[0,0]):null):pr[S];
  const dPN=PN&&PN.meta&&PN.meta.waktu?parseTs(PN.meta.waktu):null,tgPN=dPN?tgl(dPN):"–",tgPNS=dPN?tglS(dPN):"–";
- const p6={type:"rank",no:"6",a:"PENERIMAAN PNBP",b:String(meta.thang||2026),ts:T(4),sub:"Target dan realisasi penerimaan negara bukan pajak (realisasi netto)",bl:"Capaian Kanwil",bv:all.length?f2(k6):"-",per:tgPN,src:"Sumber: Progres Kinerja "+tgPN+" (MyIntress, Realisasi Pendapatan per Satker)"};
+ const p6={type:"rank",no:"6",a:"PENERIMAAN PNBP",b:String(meta.thang||(window.DSB_TAHUN?DSB_TAHUN.tahun:2026)),ts:T(4),sub:"Target dan realisasi penerimaan negara bukan pajak (realisasi netto)",bl:"Capaian Kanwil",bv:all.length?f2(k6):"-",per:tgPN,src:"Sumber: Progres Kinerja "+tgPN+" (MyIntress, Realisasi Pendapatan per Satker)"};
  if(m6){const v=pc(m6[1],m6[0]),sisa=Math.max(0,m6[0]-m6[1]),i=L6.findIndex(o=>o.c===S)+1,ax=axis(L6.map(o=>o.v));
-  p6.card={title:CT,big:m6[0]>0?f2(v):"N/A",col:warna(v,[100,90,75]),sub:rankSub("realisasi penerimaan",i||"-",L6.length),rows:[["Realisasi",rj(m6[1])],["Target "+(meta.thang||2026),rj(m6[0])],["Kekurangan",rj(sisa),RED]],
-   notep:sisa?[[lbl+" memerlukan "],G6(rj(sisa)),[" lagi untuk mencapai target "+(meta.thang||2026)+"."]]:[[m6[0]>0?"Target penerimaan telah tercapai.":"Target belum tersedia di data."]]};
+  p6.card={title:CT,big:m6[0]>0?f2(v):"N/A",col:warna(v,[100,90,75]),sub:rankSub("realisasi penerimaan",i||"-",L6.length),rows:[["Realisasi",rj(m6[1])],["Target "+(meta.thang||(window.DSB_TAHUN?DSB_TAHUN.tahun:2026)),rj(m6[0])],["Kekurangan",rj(sisa),RED]],
+   notep:sisa?[[lbl+" memerlukan "],G6(rj(sisa)),[" lagi untuk mencapai target "+(meta.thang||(window.DSB_TAHUN?DSB_TAHUN.tahun:2026))+"."]]:[[m6[0]>0?"Target penerimaan telah tercapai.":"Target belum tersedia di data."]]};
   p6.rank={title:"Realisasi Penerimaan PNBP terhadap Target · "+L6.length+" Satker",list:L6.map(o=>({n:short(o.c),v:o.v,t:f2(o.v),col:warna(o.v,[100,90,75]),me:!ALL&&o.c===S})),avg:100,lo:ax[0],hi:ax[1],legend:[[GRN,"≥ 100%"],[LGR,"90–100%"],[ORG,"75–90%"],[RED,"< 75%"],[NV,"garis = 100%"]]}}
  else{p6.card={title:CT,big:"N/A",col:ORG,sub:[[["data belum tersedia",null,600]]],rows:[["Realisasi","-"],["Target","-"],["Kekurangan","-"]],notep:[["Data belum tersedia. Gunakan tombol Upload PNBP."]]};p6.rank={title:"Realisasi Penerimaan PNBP terhadap Target",list:[],avg:null,lo:0,hi:100,legend:[[GRN,"≥ 100%"],[LGR,"90–100%"],[ORG,"75–90%"],[RED,"< 75%"]]}}
  pages.push(p6);
  /* 7 */
  const D=X.filter(x=>x.sd==="D"),L7=urut(per(D,x=>x.code)),a7=pc(sum(D,"r"),sum(D,"p")),m7=ALL?(D.length?{c:"ALL",p:sum(D,"p"),r:sum(D,"r"),v:a7}:null):L7.find(o=>o.c===S),ax7=axis(L7.length?L7.map(o=>o.v):[0,100]);
  const dipa=(()=>{const AD=typeof ADKS!=="undefined"&&ADKS;if(!AD)return 0;const ls=ALL?Object.keys(AD).map(k=>AD[k]):[AD[S]];return ls.filter(Boolean).reduce((t,a)=>t+a.items.filter(i=>i[11]==="D").reduce((u,i)=>u+Number(i[9]||0),0),0)})();
- const p7={type:"rank",no:"7",a:"BELANJA PNBP",b:String(meta.thang||2026),ts:T(5),sub:"Realisasi belanja bersumber PNBP terhadap alokasi Maksimum Pencairan (MP)",bl:"Rata-rata Kanwil",bv:f2(a7),per:tg,src:"Sumber: Progres Kinerja "+tg+" (MyIntress, Monitoring MP PNBP)"};
+ const p7={type:"rank",no:"7",a:"BELANJA PNBP",b:String(meta.thang||(window.DSB_TAHUN?DSB_TAHUN.tahun:2026)),ts:T(5),sub:"Realisasi belanja bersumber PNBP terhadap alokasi Maksimum Pencairan (MP)",bl:"Rata-rata Kanwil",bv:f2(a7),per:tg,src:"Sumber: Progres Kinerja "+tg+" (MyIntress, Monitoring MP PNBP)"};
  if(m7){let nn="";const bD=ALL?(B&&B.satD?Object.keys(B.satD).reduce((t,k)=>[t[0]+B.satD[k][0],t[1]+B.satD[k][1]],[0,0]):null):(B&&B.satD&&B.satD[S]);const note=ALL?[["Realisasi belanja PNBP gabungan "],G6(f2(m7.v)),[" dari alokasi MP "],G6(rj(m7.p))]:[["Realisasi "+lblk+" "],G6(Math.abs(m7.v-a7).toFixed(2).replace(".",",")+" poin di "+(m7.v>=a7?"atas":"bawah")),[" rata-rata Kanwil ("+f2(a7)+")"]];
   if(bD&&bD[0]>0){const d=m7.v-pc(bD[1],bD[0]);note.push([", "+(d>=0?"naik ":"turun ")]);note.push(G6(Math.abs(d).toFixed(2).replace(".",",")+" poin"));note.push([" sejak "+tgm(B.d)])}
   note.push([". Sisa MP "]);note.push(G6(rj(m7.p-m7.r)));note.push([" perlu dioptimalkan."]);
@@ -5725,7 +5729,7 @@ function susun(S,nama,jab,bs){
  /* 9 */
  const SF=SHAT3_FISIK&&SHAT3_FISIK.rows||{},E9=Object.entries(SF).filter(([c,v])=>v.tf>0&&c!=="431705"),L9=urut(E9.map(([c,v])=>({c,v:pc(v.d54,v.tf)}))),a9=pc(E9.reduce((t,[,v])=>t+v.d54,0),E9.reduce((t,[,v])=>t+v.tf,0)),m9=ALL?(E9.length?E9.reduce((t,[,v])=>({tf:t.tf+Number(v.tf||0),d54:t.d54+Number(v.d54||0)}),{tf:0,d54:0}):null):SF[S],ax9=axis(L9.length?L9.map(o=>o.v):[0,100]);
  const dS=SHAT3_FISIK&&SHAT3_FISIK.meta?parseTs(SHAT3_FISIK.meta.ts):null,tgSh=dS?tgl(dS):"–";
- const p9={type:"rank",no:"9",a:"SHAT PTSL",b:String(meta.thang||2026),ts:T(7),sub:"Perkembangan kuantitas SHAT PTSL: target dan K1",bl:"Capaian Sulsel",bv:L9.length?f2(a9):"-",per:tgSh,src:"Sumber: Data Fisik SHAT ASN Kategori 3 ("+(dS?tglS(dS):"–")+")"};
+ const p9={type:"rank",no:"9",a:"SHAT PTSL",b:String(meta.thang||(window.DSB_TAHUN?DSB_TAHUN.tahun:2026)),ts:T(7),sub:"Perkembangan kuantitas SHAT PTSL: target dan K1",bl:"Capaian Sulsel",bv:L9.length?f2(a9):"-",per:tgSh,src:"Sumber: Data Fisik SHAT ASN Kategori 3 ("+(dS?tglS(dS):"–")+")"};
  const nb=x=>Math.round(x).toLocaleString("id-ID")+" bidang";
  if(m9&&m9.tf>0){const v=pc(m9.d54,m9.tf),pot=Math.max(0,m9.tf-m9.d54);const mn=ALL?null:L9.find(q=>q.c===S);const idx=mn?L9.findIndex(o=>o.v===mn.v)+1:0,sama=mn?L9.filter(o=>o.v===v).length-1:0;
   p9.card={title:CT,big:f2(v),col:warna(v,[99.5,90,60]),sub:rankSub("capaian K1 SHAT PTSL",idx,L9.length,sama>0?"(bersama "+sama+" Kantah)":null),rows:[["Target SHAT",nb(m9.tf)],["K1 (sertipikat terbit)",nb(m9.d54),GRN],["Potensi K1 (belum)",nb(pot)]],
