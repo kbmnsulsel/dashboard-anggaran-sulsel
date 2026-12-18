@@ -1,6 +1,6 @@
 window.APP_CONFIG = {
   /* URL Web App Apps Script (…/exec). Satu-satunya nilai yang perlu diisi; bukan rahasia. */
-  API_URL: "https://script.google.com/macros/s/AKfycbxNDxhe0mboGUg-9wP69hnPSYPy_5ln608CuGMdYOKEioxIsGxDCncGw5jOLS4whMCd/exec",
+  API_URL: "https://script.google.com/macros/s/AKfycbyqUmpMVhxEu09voq7_zkbgTEXsA7n_uDSFNn3qd4LlNIRR85sPkp2zY-07rQ6Jyf1Z4Q/exec",
   /* Tahun anggaran: data/ = tahun aktif (disinkron dari Apps Script); tahun lain dibaca dari arsip data/<tahun>/ */
   TAHUN_AKTIF: 2027,
   TAHUN_MIN: 2020,
