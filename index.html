@@ -1217,6 +1217,10 @@ td.tot-start,th.tot-start{border-left:2px solid rgba(21,92,181,.35)}
         <span class="ek-hint">Klik header kolom untuk mengurutkan</span>
         <span class="ek-note" id="ak_note" hidden></span>
         <span class="ek-acts">
+          <input type="file" id="ak_file" accept=".xlsx,.zip" multiple hidden>
+          <button type="button" class="ek-b" data-ak-rst="1" hidden title="Buang data unggahan dan pakai data situs"><span>Data situs</span></button>
+          <button type="button" class="ek-b" data-ak-json="1" hidden title="Unduh data akrual hasil unggahan (akrual-sulsel.json) untuk dipasang di repositori"><span>Unduh JSON</span></button>
+          <button type="button" class="ek-b" data-ak-upd="1" title="Unggah berkas Ketersediaan Dana (.xlsx, boleh banyak, atau .zip) untuk memperbarui data akrual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Update data</span></button>
           <button type="button" class="ek-b ek-pri" data-ak-pdf="1" title="Cetak PDF kertas F4 lanskap sesuai tampilan saat ini (Buka Semua / Tutup Semua), format sama dengan Ringkasan Eksekutif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Cetak</span></button>
           <button type="button" class="ek-b" data-ak-xls="1" title="Export ke Excel (.xlsx): hierarki lengkap, rincian akun, dan rekonsiliasi pagu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Export</span></button>
         </span>
@@ -2747,7 +2751,10 @@ function akAktif(t){const k=t.closest("[data-ak]");if(k){const key=k.dataset.ak;
   const h=t.closest("[data-aks]");if(h){const k2=h.dataset.aks;if(AK.sk===k2)AK.sd=-AK.sd;else{AK.sk=k2;AK.sd=k2==="n"?1:-1}akGambar();return}
   if(t.closest("[data-ak-all]")){akSemua(t.closest("[data-ak-all]").dataset.akAll==="1");return}
   if(t.closest("[data-ak-pdf]")){akPdf();return}
-  if(t.closest("[data-ak-xls]")){akExport()}}
+  if(t.closest("[data-ak-xls]")){akExport();return}
+  if(t.closest("[data-ak-upd]")){const f=$("#ak_file");if(f)f.click();return}
+  if(t.closest("[data-ak-rst]")){akKembali();return}
+  if(t.closest("[data-ak-json]")){akUnduhJson()}}
 /* Cetak: tata letak cetak browser (F4 lanskap), warna terang khusus cetak */
 function akCetak(){document.body.setAttribute("data-print","akrual");
   /* F4 lanskap: kolom Lock pagu dan Sisa dapat digunakan membuat tabel terlalu lebar untuk potret */
@@ -2783,7 +2790,7 @@ async function akPdf(){
   tree.forEach(s=>{if(s.ch.length){any=true;if(!AK.open[s.key])full=false}s.ch.forEach(u=>{nU++;if(u.ch.length&&!AK.open[u.key])full=false;u.ch.forEach(o=>{nR++;nD+=o.ch.length;if(o.ch.length&&!AK.open[o.key])full=false})})});
   const anyOpen=Object.keys(AK.open).length>0;
   const UR={n:"Nama",p:"Pagu efektif",km:"Komitmen",sp:"SPM nonkontraktual",r:"Akrual",s:"Sisa pagu",lk:"Lock pagu",u:"Sisa dapat digunakan",v:"% Akrual"};
-  const info={scope:"Seluruh satuan kerja ("+tree.length+" satker)",tgl:"17 Desember 2026",cetak:now.toLocaleString("id-ID",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}),
+  const info={scope:"Seluruh satuan kerja ("+tree.length+" satker)",tgl:AKR.tgl_data||"-",cetak:now.toLocaleString("id-ID",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}),
    tampil:!anyOpen?"Semua ditutup":full&&any?"Semua dibuka":"Sebagian dibuka",urut:(UR[AK.sk]||"Pagu efektif")+(AK.sd<0?" (besar ke kecil)":" (kecil ke besar)"),file:"Realisasi-Akrual_Sulsel_"+iso};
   const W=330,H=215;
   const d=new window.jspdf.jsPDF({orientation:"l",unit:"mm",format:[W,H],compress:true});
@@ -2949,6 +2956,72 @@ async function akPdf(){
   AK.busy=0;akTombolPdf(0);
  }catch(e){AK.busy=0;akTombolPdf(0);console.warn("Realisasi Akrual",e);AK.note="Gagal membuat PDF: "+(e&&e.message?e.message:e);akGambar()}
 }
+/* ===== Update data: unggah berkas Ketersediaan Dana (.xlsx atau .zip) langsung di browser ===== */
+const JSZIPCDN="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js",AK_LS="akrual_override_v1";
+const akTs=w=>{const m=/(\d{2})-(\d{2})-(\d{4})\s+(\d{2}):(\d{2})/.exec(String(w||""));return m?m[3]+m[2]+m[1]+m[4]+m[5]:""};
+const akBulan=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+function akTombol(sel,on,lbl){const b=document.querySelector(sel);if(!b)return;b.disabled=!!on;const s=b.querySelector("span");if(s)s.textContent=on?"Memproses\u2026":lbl}
+function akCatat(t,err){AK.note=t;AK.noteErr=!!err;akGambar();const n=$("#ak_note");if(n)n.style.color=err?"var(--k-bad)":""}
+async function akBacaBerkas(files){
+  await siapXlsx();const bufs=[];
+  for(const f of files){
+    if(/\.zip$/i.test(f.name)){
+      try{await lib(JSZIPCDN,()=>typeof JSZip!=="undefined")}catch(e){throw Error("Pustaka pembaca ZIP tidak dapat dimuat. Pilih berkas .xlsx langsung (boleh banyak sekaligus), atau periksa koneksi internet.")}
+      const z=await JSZip.loadAsync(await f.arrayBuffer());
+      for(const n of Object.keys(z.files)){const e=z.files[n];if(e.dir||/(^|\/)(__MACOSX|\.)/.test(n)||!/\.xlsx$/i.test(n))continue;bufs.push([n,await e.async("arraybuffer")])}
+    }else if(/\.xlsx$/i.test(f.name))bufs.push([f.name,await f.arrayBuffer()]);
+  }
+  if(!bufs.length)throw Error("Tidak ada berkas .xlsx pada pilihan Anda.");
+  const rows=new Map(),perSat=new Map();let ts="",waktu="";
+  const num=v=>{const n=Math.round(Number(v));return isFinite(n)?n:0};
+  for(const [nm,buf] of bufs){
+    const wb=XLSX.read(buf,{type:"array"}),ws=wb.Sheets[wb.SheetNames[0]],A=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+    const hi=A.findIndex(r=>r&&String(r[0]).trim()==="NO"&&/Kode COA/i.test(String(r[1])));
+    if(hi<0)throw Error("Berkas \""+nm+"\" bukan ekspor Ketersediaan Dana (baris judul tidak ditemukan).");
+    const H=A[hi].map(x=>String(x==null?"":x).trim()),ix=n=>{const i=H.indexOf(n);if(i<0)throw Error("Kolom \""+n+"\" tidak ada pada berkas \""+nm+"\".");return i};
+    const c={k:1,ps:ix("Pagu Sakti"),bs:ix("Blokir Sakti"),km:ix("Realisasi Kom Sakti"),sp:ix("Realisasi SPM Sakti"),pp:ix("Pagu SPAN"),bp:ix("Blokir SPAN")};
+    const mw=/(\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2})/.exec(String((A[1]||[])[0]||""));if(mw){const t=akTs(mw[1]);if(t>ts){ts=t;waktu=mw[1]+" WITA"}}
+    const sat=new Set();
+    for(let i=hi+1;i<A.length;i++){const r=A[i];if(!r||!r[1])continue;const key=String(r[1]).trim();if(!/^\d{6}\./.test(key))continue;
+      const v=[num(r[c.ps]),num(r[c.bs]),num(r[c.km]),num(r[c.sp]),num(r[c.pp]),num(r[c.bp])],o=rows.get(key);
+      if(o){if(o.join()!==v.join())throw Error("Dua berkas memuat kode COA yang sama dengan angka berbeda (\""+nm+"\"). Pilih satu berkas per satker.");continue}
+      rows.set(key,v);sat.add(key.slice(0,6))}
+    sat.forEach(s=>perSat.set(s,(perSat.get(s)||0)+1));
+  }
+  if(!rows.size)throw Error("Tidak ada baris data pada berkas yang dipilih.");
+  return{rows,sats:[...perSat.keys()],ts,waktu,nBerkas:bufs.length};
+}
+function akGabung(R){
+  const lama=new Map(AKR.satker.map(s=>[s.kode,s])),agg=new Map(),coa=[];
+  for(const [k,[ps,bs,km,sp,pp,bp]] of R.rows){
+    const kd=k.slice(0,6);let s=agg.get(kd);if(!s){s={ps:0,bs:0,pp:0,bp:0,km:0,sp:0};agg.set(kd,s)}
+    s.ps+=ps;s.bs+=bs;s.pp+=pp;s.bp+=bp;s.km+=km;s.sp+=sp;
+    const pe=pp-bp;if(pe||km||sp)coa.push([k,pe,km,sp]);
+  }
+  const baru=new Set(agg.keys()),sat=AKR.satker.filter(s=>!baru.has(s.kode)).map(s=>({...s}));
+  for(const [kd,s] of agg){const pe=s.pp-s.bp,ak=s.km+s.sp,l=lama.get(kd);
+    sat.push({kode:kd,satker:l?l.satker:satName(kd),pagu_span:s.pp,blokir_span:s.bp,pagu_efektif:pe,komitmen:s.km,spm_nonkontraktual:s.sp,akrual:ak,sisa:pe-ak,selisih_pagu_sakti:(s.ps-s.bs)-pe,persen:pe?Math.round(ak/pe*10000)/100:null,lock:l?(l.lock||0):0})}
+  sat.sort((a,b)=>b.pagu_efektif-a.pagu_efektif);
+  const T={...AKR.total};["pagu_span","blokir_span","pagu_efektif","komitmen","spm_nonkontraktual","akrual","sisa","selisih_pagu_sakti"].forEach(f=>{T[f]=sat.reduce((t,s)=>t+(s[f]||0),0)});
+  const keep=AKR.coa.filter(c=>!baru.has(c[0].slice(0,6)));
+  const bb=R.waktu?R.waktu.replace(/^(\d{2})-(\d{2})-(\d{4}).*/,(m,d,mo,y)=>(+d)+" "+akBulan[+mo-1]+" "+y):AKR.tgl_data;
+  return{...AKR,total:T,satker:sat,coa:keep.concat(coa),waktu_unduh:R.waktu||AKR.waktu_unduh,tgl_data:bb,
+    sumber:"MyIntress: Ketersediaan Dana (Sisa Pagu Anggaran), unduh "+(R.waktu||"-")+", "+R.nBerkas+" berkas (diunggah pengguna)",diunggah:1,satker_diperbarui:[...baru].sort()};
+}
+async function akUnggah(files){
+  if(!files||!files.length)return;AK.busyU=1;akTombol("[data-ak-upd]",1,"Update data");
+  try{
+    const R=await akBacaBerkas([...files]),N=akGabung(R);
+    if(R.ts&&akTs(AKR.waktu_unduh)&&R.ts<akTs(AKR.waktu_unduh)&&!confirm("Berkas yang Anda pilih lebih LAMA ("+R.waktu+") daripada data yang tampil ("+AKR.waktu_unduh+"). Tetap gunakan?"))return;
+    AKR=N;try{localStorage.setItem(AK_LS,JSON.stringify(N))}catch(e){}
+    akrualView(true);
+    const nb=N.satker_diperbarui.length,sm=N.satker.length;
+    akCatat("Data diperbarui dari "+R.nBerkas+" berkas ("+nb+" satker, unduh "+N.waktu_unduh+"). "+(nb<sm?"Satker lain tetap memakai data sebelumnya. ":"")+"Tersimpan di browser ini; klik \"Unduh JSON\" bila ingin dipasang untuk semua pengguna.");
+  }catch(e){akCatat("Gagal memperbarui data: "+(e&&e.message?e.message:e),1)}
+  finally{AK.busyU=0;akTombol("[data-ak-upd]",0,"Update data");const f=$("#ak_file");if(f)f.value=""}
+}
+function akKembali(){try{localStorage.removeItem(AK_LS)}catch(e){}AKR=null;akrualView().then(()=>akCatat("Kembali memakai data situs.",0))}
+function akUnduhJson(){const b=new Blob([JSON.stringify(AKR)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="akrual-sulsel.json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 async function akExport(){const T=akBuild();if(!T)return;const b=document.querySelector("[data-ak-xls]");const sp=b&&b.querySelector("span");if(b){b.disabled=true;if(sp)sp.textContent="Menyiapkan…"}
   try{await window.siapXlsx();
     const hier=[["Satuan kerja","Seksi/Bidang","Uraian RO","Pagu efektif","Komitmen","SPM nonkontraktual","Realisasi akrual","Sisa pagu","Lock pagu","Sisa dapat digunakan","% Akrual"]],det=[["Kode satker","Satuan kerja","Seksi/Bidang","Uraian RO","Kode akun","Uraian akun","Sumber dana","Kode COA (12 segmen)","Pagu efektif","Komitmen","SPM nonkontraktual","Realisasi akrual","Sisa pagu","Lock pagu","Sisa dapat digunakan","% Akrual"]];
@@ -2961,11 +3034,12 @@ async function akExport(){const T=akBuild();if(!T)return;const b=document.queryS
   finally{if(b){b.disabled=false;if(sp)sp.textContent="Export"}}}
 async function akrualView(){
   const ket=$("#ak_ket"),cat=$("#ak_cat");if(!ket)return;
-  if(!AKR){try{const r=await fetch("data/akrual-sulsel.json",{cache:"no-cache"});if(!r.ok)throw Error("HTTP "+r.status);AKR=await r.json()}
+  if(!AKR){try{const r=await fetch("data/akrual-sulsel.json",{cache:"no-cache"});if(!r.ok)throw Error("HTTP "+r.status);AKR=await r.json();try{const o=JSON.parse(localStorage.getItem(AK_LS)||"null");if(o&&o.diunggah&&o.coa&&akTs(o.waktu_unduh)>akTs(AKR.waktu_unduh))AKR=o}catch(e){}}
     catch(e){ket.textContent="Data realisasi akrual belum dapat dimuat.";return}}
-  if(!AKB){AKB=1;const sec=$("#akrual");sec.addEventListener("click",e=>akAktif(e.target));sec.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest("[data-ak],[data-aks]")){e.preventDefault();akAktif(e.target)}})}
+  if(!AKB){AKB=1;const sec=$("#akrual");sec.addEventListener("click",e=>akAktif(e.target));const fi=$("#ak_file");if(fi)fi.addEventListener("change",()=>akUnggah(fi.files));sec.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest("[data-ak],[data-aks]")){e.preventDefault();akAktif(e.target)}})}
   const T=AKR.total,pct=pc(T.akrual,T.pagu_efektif);
   ket.innerHTML=`Pagu efektif <b>Rp ${rp(T.pagu_efektif)}</b> · Realisasi akrual <b>Rp ${rp(T.akrual)}</b> (<b>${pf(pct)}</b>) · Sisa <b>Rp ${rp(T.sisa)}</b> · Lock pagu <b>Rp ${rp(T.lock||0)}</b> · Sisa dapat digunakan <b>Rp ${rp(T.sisa-(T.lock||0))}</b><br><span style="color:var(--muted)">Komitmen Rp ${rp(T.komitmen)} + SPM nonkontraktual Rp ${rp(T.spm_nonkontraktual)}</span>`;
+  const rb=document.querySelector("[data-ak-rst]"),jb=document.querySelector("[data-ak-json]");if(rb)rb.hidden=!AKR.diunggah;if(jb)jb.hidden=!AKR.diunggah;
   const t=akGambar();
   cat.innerHTML=`Pagu efektif sama dengan Ringkasan Eksekutif (pagu SPAN/ADK dikurangi blokir). Realisasi akrual = komitmen + SPM nonkontraktual dari MyIntress (Ketersediaan Dana, unduh ${AKR.waktu_unduh||"-"}); angka tidak dibulatkan atau dibagi ulang. Pagu SAKTI lebih tinggi <b>Rp ${rp(T.selisih_pagu_sakti)}</b> (belum ada di SPAN/DIPA dan belum direalisasikan), tidak ikut dihitung. Lock pagu (bagian pagu yang masih dalam proses revisi sehingga belum dapat digunakan, termasuk di dalam sisa pagu) tidak ada pada berkas Ketersediaan Dana; angkanya diambil dari data publik KAWAL ATR/BPN (data 16-12-2026, dibulatkan ribuan rupiah), dicocokkan per satker, RO, akun, dan sumber dana. Sisa dapat digunakan = sisa pagu dikurangi lock pagu. MyIntress mencatat akrual per kode COA tanpa nomor RO, sehingga kode COA yang dipakai beberapa RO ditampilkan sebagai satu baris "gabungan n RO" dengan akrual tidak dibagi per RO.`}
 function navBadges(){
