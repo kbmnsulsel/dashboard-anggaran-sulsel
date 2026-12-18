@@ -240,12 +240,12 @@
   var IMPL = {
     getInitialServerData: function (args, ok) {
       var token = args[0], csig = args[1];
-      if (token) return apiPost('getInitialServerData', [token, csig]);   // Operator: diverifikasi server
+      if (token && !ARSIP) return apiPost('getInitialServerData', [token, csig]);   // Operator: diverifikasi server
       subscribe('dataset', ok, function () { return buildInitial(''); });
       return buildInitial(csig);
     },
     getAdkDatasets: function (args, ok) {
-      if (args[0]) return apiPost('getAdkDatasets', [args[0]]);
+      if (args[0] && !ARSIP) return apiPost('getAdkDatasets', [args[0]]);
       var build = function () { return dataOf('adk').then(function (d) { return okEnv({ adk: d.adk || {} }); }); };
       subscribe('adk', ok, build);
       return build();
