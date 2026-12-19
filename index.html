@@ -3199,7 +3199,7 @@ function uploadShat3Fisik(f){
     }catch(e){msg("<b>Gagal membaca Data Fisik.</b> "+esc(errTxt(e)),1)}
   },30);
 }
-/* Realisasi keuangan SHAT = Realisasi Akrual (komitmen + SPM nonkontraktual), dialokasikan proporsional pagu ke baris SP2D (komponen 051-054). Estimasi per komponen; total per prefiks COA tetap = akrual. */
+/* Realisasi keuangan SHAT = Realisasi Akrual (komitmen + SPM nonkontraktual), dialokasikan ke baris SP2D: realisasi SP2D dulu, sisa akrual menurut pagu (komponen 051-054). Estimasi per komponen; total per prefiks COA tetap = akrual. */
 let SHAK={st:0,al:null,key:null};
 function shatAkAktif(){return !!(AKR&&!AKR.vacant&&Array.isArray(AKR.coa)&&AKR.coa.length)}
 function shatAkMuat(){
@@ -3220,9 +3220,9 @@ function shatAkAlok(){
   if(SHAK.al&&SHAK.key===AKR&&SHAK.xr===X)return SHAK.al;
   const ak=new Map();for(const c of AKR.coa)ak.set(c[0],(Number(c[2])||0)+(Number(c[3])||0));
   const grp=new Map();
-  for(const x of X){if(!Array.isArray(x.det))continue;for(const d of x.det){const pre=String(d[0]).split(".").slice(0,12).join(".");if(!ak.has(pre))continue;let g=grp.get(pre);if(!g){g={p:0,l:[]};grp.set(pre,g)}g.p+=Number(d[2])||0;g.l.push(d)}}
+  for(const x of X){if(!Array.isArray(x.det))continue;for(const d of x.det){const pre=String(d[0]).split(".").slice(0,12).join(".");if(!ak.has(pre))continue;let g=grp.get(pre);if(!g){g={p:0,r:0,l:[]};grp.set(pre,g)}g.p+=Number(d[2])||0;g.r+=Number(d[3])||0;g.l.push(d)}}
   const al=new Map();
-  for(const[pre,g]of grp){const A=ak.get(pre);for(const d of g.l)al.set(d,g.p>0?A*(Number(d[2])||0)/g.p:A/g.l.length)}
+  for(const[pre,g]of grp){const A=ak.get(pre);for(const d of g.l){const pg=Number(d[2])||0,rl=Number(d[3])||0;let v;if(A>=g.r)v=rl+(g.p>0?(A-g.r)*pg/g.p:(A-g.r)/g.l.length);else v=g.r>0?A*rl/g.r:0;al.set(d,v)}}
   SHAK.al=al;SHAK.key=AKR;SHAK.xr=X;return al;
 }
 function buildShat3Data(F){
@@ -3416,7 +3416,7 @@ function renderShat3(F){
     s3.hidden=false;
     const dsKey=String(meta.src||"")+"|"+String(meta.ts||"")+"|"+String(meta.raw||"")+"|"+String(fisSatCnt);
     let noteHtml="",isFadeOk=false;
-    const akNote=shatAkAktif()?`<div class="shat3-note info"><span><b>ℹ Realisasi Keuangan = Realisasi Akrual</b> (komitmen + SPM nonkontraktual, data ${esc(AKR.tgl_data||"-")}). Kode COA akrual tidak memuat komponen, sehingga pembagian 051–054 dialokasikan <b>proporsional menurut pagu</b> (estimasi). Total per satker tetap sama dengan akrual.</span></div>`:`<div class="shat3-note info"><span><b>ℹ Data Realisasi Akrual belum tersedia</b> untuk tahun ini, realisasi keuangan sementara memakai data SP2D.</span></div>`;
+    const akNote=shatAkAktif()?`<div class="shat3-note info"><span><b>ℹ Realisasi Keuangan = Realisasi Akrual</b> (komitmen + SPM nonkontraktual, data ${esc(AKR.tgl_data||"-")}). Kode COA akrual tidak memuat komponen, sehingga pembagian 051–054 dialokasikan menurut <b>realisasi SP2D tiap komponen</b>, selisih akrual di atas SP2D dibagi menurut pagu (estimasi). Total per satker tetap sama dengan akrual.</span></div>`:`<div class="shat3-note info"><span><b>ℹ Data Realisasi Akrual belum tersedia</b> untuk tahun ini, realisasi keuangan sementara memakai data SP2D.</span></div>`;
     if(coaSatCnt>0&&coaSatCnt===rawRows.length&&fisSatCnt>0){
       if(_shat3NoteKey!==dsKey){
         isFadeOk=true;
@@ -3544,7 +3544,7 @@ async function mkShat3PDF(){
   d.setFillColor(...GO);d.rect(0,27,W,1,"F");
   T(8,1,GO);d.text("KEMENTERIAN ATR/BPN · PROVINSI SULAWESI SELATAN",M0,8.5);
   T(15,1,[255,255,255]);d.text(san("Laporan Progres Fisik & Keuangan SHAT PTSL ASN Kategori 3 (7971.QAA.U03)"),M0,16);
-  const subTxt=san(`${shatAkAktif()?"Realisasi: Akrual "+(AKR.tgl_data||"-")+" (komponen 051-054 = alokasi proporsional pagu, estimasi)":"Data SP2D: "+tglSp2d} | Data Fisik: ${tglFisik} | ${fl.length?"Filter: "+fl.join(" | "):rows.length+" Satuan Kerja"}`);
+  const subTxt=san(`${shatAkAktif()?"Realisasi: Akrual "+(AKR.tgl_data||"-")+" (komponen 051-054 = alokasi menurut realisasi SP2D, estimasi)":"Data SP2D: "+tglSp2d} | Data Fisik: ${tglFisik} | ${fl.length?"Filter: "+fl.join(" | "):rows.length+" Satuan Kerja"}`);
   T(8,0,[216,230,225]);d.text(d.splitTextToSize(subTxt,CW)[0],M0,22.5);
 
   /* 5 Kartu KPI Ringkas */
