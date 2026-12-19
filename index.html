@@ -2604,7 +2604,7 @@ if(low.length)RC.push(`Percepatan realisasi pada ${low.length} satuan kerja bers
 if(pri.length)RC.push(`Evaluasi hambatan sub output prioritas (${pri.slice(0,3).map(o=>o.k).join(", ")}) serta kebutuhan revisi POK/DIPA.`);
 RC.push("Perbarui data berkala via tombol Perbarui SP2D & ADK SatuDJA agar pemantauan tetap sinkron.");
 S.push({id:"rec",h:"Rekomendasi tindak lanjut",p:["Saran disusun otomatis dari data aktif."],b:RC});
-return{title:"Ringkasan Eksekutif Realisasi Anggaran",sub:"Kementerian ATR/BPN · Kanwil BPN Provinsi Sulawesi Selatan · Data per "+(fd?fd.txt:meta.ts),ts:fd?fd.txt:meta.ts,iso:fd?fd.iso:new Date().toISOString().slice(0,10),f:fl,pctTime,V,P,Rl,pt,bl,pe,
+return{title:"Ringkasan Eksekutif Realisasi Anggaran (Berbasis SP2D)",sub:"Kementerian ATR/BPN · Kanwil BPN Provinsi Sulawesi Selatan · Data per "+(fd?fd.txt:meta.ts),ts:fd?fd.txt:meta.ts,iso:fd?fd.iso:new Date().toISOString().slice(0,10),f:fl,pctTime,V,P,Rl,pt,bl,pe,
 k:[["Pagu total",fmtBig(pt),"Rp "+rp(pt)],["Blokir",fmtBig(bl),"Rp "+rp(bl)],["Pagu efektif",fmtBig(pe),"Rp "+rp(pe)],["Realisasi",fmtBig(Rl),"Rp "+rp(Rl)],["% Realisasi",pf(V),"Sisa "+fmtBig(P-Rl)]],
 k4:[["Pagu efektif",cp(P),"Rp "+rp(P)],["Total realisasi",cp(Rl),"Rp "+rp(Rl)],["Sisa pagu",cp(P-Rl),pf(P?100-V:0)+" belum terserap"],["Serapan",pf(V),"Status: "+(V>=90?"Sangat Baik":V>=80?"Baik":V>=70?"Cukup":"Perlu Percepatan")]],s:S}}
 
@@ -2878,16 +2878,18 @@ async function akPdf(){
   const logoAt=(cx,cy,r)=>{RC(cx-r,cy-r,2*r,2*r,WHITE,r);if(logo){try{d.addImage(logo,"PNG",cx-r+.9,cy-r+.9,2*r-1.8,2*r-1.8)}catch(e){}}};
   const headFirst=()=>{
    RC(0,0,W,30,NAVY);RC(0,30,W,1.2,GOLD);logoAt(M+11,15,11);
-   Tx("KEMENTERIAN AGRARIA DAN TATA RUANG / BADAN PERTANAHAN NASIONAL",M+27,8,{z:6.8,m:1,c:[232,206,128]});
-   Tx("Realisasi Akrual",M+27,16,{z:17,b:1,c:WHITE});
-   Tx(info.scope,M+27,24,{z:9.5,m:1,c:[205,217,238]});
+   Tx("KEMENTERIAN AGRARIA DAN TATA RUANG / BADAN PERTANAHAN NASIONAL",M+27,6,{z:6.8,m:1,c:[232,206,128]});
+   Tx("PROVINSI SULAWESI SELATAN",M+27,10.2,{z:6.8,m:1,c:[232,206,128]});
+   Tx("Ringkasan Eksekutif Realisasi Anggaran",M+27,16.8,{z:POT?14:16,b:1,c:WHITE});
+   Tx("(Berbasis Akrual)",M+27,21.6,{z:POT?8.5:9.5,b:1,c:[232,206,128]});
+   Tx(info.scope,M+27,27,{z:POT?8:8.5,m:1,c:[205,217,238]});
    Tx("Data per "+info.tgl,R,10,{z:9,b:1,c:WHITE,a:"right"});
    Tx("Dicetak "+info.cetak,R,16.5,{z:7,c:[190,203,226],a:"right"});
    Tx("Satuan: Rupiah (Rp)",R,22.5,{z:7,c:[190,203,226],a:"right"});
   };
   const headSmall=()=>{
    RC(0,0,W,13,NAVY);RC(0,13,W,.7,GOLD);logoAt(M+4.5,6.5,4.6);
-   Tx("Realisasi Akrual",M+12,5.2,{z:9,b:1,c:WHITE});
+   Tx("Ringkasan Eksekutif Realisasi Anggaran (Berbasis Akrual)",M+12,5.2,{z:9,b:1,c:WHITE});
    Tx(fit(info.scope,150,7,0,1),M+12,9.6,{z:7,m:1,c:[205,217,238]});
    Tx("Data per "+info.tgl,R,6.5,{z:7.5,b:1,c:WHITE,a:"right"});
   };
@@ -6568,16 +6570,18 @@ async function ekPdf(){
   function logoAt(cx,cy,r){RC(cx-r,cy-r,2*r,2*r,WHITE,r);if(logo){try{d.addImage(logo,"PNG",cx-r+.9,cy-r+.9,2*r-1.8,2*r-1.8)}catch(e){}}}
   function headFirst(){
    RC(0,0,W,30,NAVY);RC(0,30,W,1.2,GOLD);logoAt(M+11,15,11);
-   T("KEMENTERIAN AGRARIA DAN TATA RUANG / BADAN PERTANAHAN NASIONAL",M+27,8,{z:6.8,m:1,c:[232,206,128]});
-   T("Ringkasan Eksekutif Realisasi Anggaran",M+27,16,{z:port?14.5:17,b:1,c:WHITE});
-   T(info.scope,M+27,24,{z:9.5,m:1,c:[205,217,238]});
+   T("KEMENTERIAN AGRARIA DAN TATA RUANG / BADAN PERTANAHAN NASIONAL",M+27,6,{z:6.8,m:1,c:[232,206,128]});
+   T("PROVINSI SULAWESI SELATAN",M+27,10.2,{z:6.8,m:1,c:[232,206,128]});
+   T("Ringkasan Eksekutif Realisasi Anggaran",M+27,16.8,{z:port?14:16,b:1,c:WHITE});
+   T("(Berbasis SP2D)",M+27,21.6,{z:port?8.5:9.5,b:1,c:[232,206,128]});
+   T(info.scope,M+27,27,{z:port?8:8.5,m:1,c:[205,217,238]});
    T("Data per "+info.tgl,R,10,{z:9,b:1,c:WHITE,a:"right"});
    T("Dicetak "+info.cetak,R,16.5,{z:7,c:[190,203,226],a:"right"});
    T("Satuan: Rupiah (Rp)",R,22.5,{z:7,c:[190,203,226],a:"right"});
   }
   function headSmall(){
    RC(0,0,W,13,NAVY);RC(0,13,W,.7,GOLD);logoAt(M+4.5,6.5,4.6);
-   T("Ringkasan Eksekutif Realisasi Anggaran",M+12,5.2,{z:9,b:1,c:WHITE});
+   T("Ringkasan Eksekutif Realisasi Anggaran (Berbasis SP2D)",M+12,5.2,{z:9,b:1,c:WHITE});
    T(fit(info.scope,150,7,0,1),M+12,9.6,{z:7,m:1,c:[205,217,238]});
    T("Data per "+info.tgl,R,6.5,{z:7.5,b:1,c:WHITE,a:"right"});
   }
