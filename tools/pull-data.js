@@ -63,6 +63,8 @@ async function tarikTahun(tahun, dir) {
   /* Realisasi Akrual: hanya server per tahun yang punya (ver.akrual); '0' = belum pernah diunggah, berkas situs dibiarkan. */
   const adaAkrual = v0.ver.akrual != null && String(v0.ver.akrual) !== '0';
   if (adaAkrual) out.akrual = await get({ action: 'live', name: 'akrual', v: v0.ver.akrual, ...q });
+  const adaKontrak = v0.ver.kontrak != null && String(v0.ver.kontrak) !== '0';
+  if (adaKontrak) out.kontrak = await get({ action: 'live', name: 'kontrak', v: v0.ver.kontrak, ...q });
   const v1 = await get({ action: 'ver', ...q });
   if (JSON.stringify(v1.ver) !== JSON.stringify(v0.ver)) { console.log('Data berubah saat ditarik; ulangi satu kali.'); v0 = v1; for (const n of Object.keys(out)) out[n] = await get({ action: 'live', name: n, v: v0.ver[n], ...q }); }
 
@@ -86,6 +88,14 @@ async function tarikTahun(tahun, dir) {
     let lama = null; try { lama = JSON.parse(fs.readFileSync(D(dir + 'akrual-sulsel.json'), 'utf8')); } catch (e) {}
     if (lama && tsAk(lama.waktu_unduh) > tsAk(ak.waktu_unduh)) console.log('Akrual server (' + ak.waktu_unduh + ') lebih lama dari berkas situs (' + lama.waktu_unduh + '): tidak menimpa.');
     else if (writeIfChanged(dir + 'akrual-sulsel.json', JSON.stringify(ak))) changed.push(dir + 'akrual-sulsel.json');
+  }
+
+  const ko = out.kontrak && out.kontrak.kontrak;
+  if (ko && Array.isArray(ko.rows) && ko.rows.length) {
+    const tsK = w => { const m = /(\d{2})-(\d{2})-(\d{4})\s+(\d{2}):(\d{2})/.exec(String(w || '')); return m ? m[3] + m[2] + m[1] + m[4] + m[5] : ''; };
+    let lama = null; try { lama = JSON.parse(fs.readFileSync(D(dir + 'kontrak.json'), 'utf8')); } catch (e) {}
+    if (lama && tsK(lama.waktu_unduh) > tsK(ko.waktu_unduh)) console.log('Kontrak server (' + ko.waktu_unduh + ') lebih lama dari berkas situs (' + lama.waktu_unduh + '): tidak menimpa.');
+    else if (writeIfChanged(dir + 'kontrak.json', JSON.stringify(ko))) changed.push(dir + 'kontrak.json');
   }
 
   /* berkas bawaan: folder tahun memakai salinan milik data/ */

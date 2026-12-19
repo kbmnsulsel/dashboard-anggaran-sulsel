@@ -46,7 +46,7 @@
   var LS_VCHK = 'dsb_vchk_v1';
   var LS_MAIN = 'dsb_sulsel_v3';          // sama dengan konstanta LS di JavaScript.html
   var VCHK_MS = (C.VER_CHECK_SEC != null ? C.VER_CHECK_SEC : 120) * 1000;
-  var NAMES = ['dataset', 'adk', 'shat3', 'monthly', 'pnbp', 'history', 'akrual'];
+  var NAMES = ['dataset', 'adk', 'shat3', 'monthly', 'pnbp', 'history', 'akrual', 'kontrak'];
   var FILE = { dataset: 'dataset.json', adk: 'adk.json', shat3: 'shat3.json', monthly: 'monthly.json', pnbp: 'pnbp.json' };
   var SEC_PUBLIK = { authEnabled: true, authConfigured: true, authorized: false, authMethod: '', hasAllowedEmails: false, activeEmailMasked: '' };
 
@@ -291,6 +291,18 @@
             function (e) { if (/HTTP 404/.test(String(e && e.message))) return okEnv({ akrual: null, live: false }); throw e; });
       };
       subscribe('akrual', ok, build);
+      return build();
+    },
+    /* Monitoring Kontrak: data server (live) → berkas situs data[/tahun]/kontrak.json → null. */
+    getKontrak: function (args, ok) {
+      var build = function () {
+        var l = live.kontrak && live.kontrak.kontrak;
+        if (l) return Promise.resolve(okEnv({ kontrak: l, live: true }));
+        return jfetch(DATA + 'kontrak.json', { cache: 'no-cache' }).then(function (r) { return r.json(); })
+          .then(function (d) { return okEnv({ kontrak: d, live: false }); },
+            function (e) { if (/HTTP 404/.test(String(e && e.message))) return okEnv({ kontrak: null, live: false }); throw e; });
+      };
+      subscribe('kontrak', ok, build);
       return build();
     },
     getPnbp: function (args, ok) {

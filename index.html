@@ -1019,6 +1019,10 @@ td.tot-start,th.tot-start{border-left:2px solid rgba(21,92,181,.35)}
       <span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17V9M8 17V4M13 17v-6M18 17V7"/></svg></span>
       <span>Realisasi Akrual</span>
     </button>
+    <button class="nav-btn" data-view="kontrak" type="button">
+      <span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg></span>
+      <span>Monitoring Kontrak</span>
+    </button>
     <button class="nav-btn" data-view="hist" type="button">
       <span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></span>
       <span>Riwayat Pembaruan</span>
@@ -1263,6 +1267,61 @@ td.tot-start,th.tot-start{border-left:2px solid rgba(21,92,181,.35)}
       </div>
       <div class="ek-w"><div class="ek-in" id="ak_tree"></div></div>
       <div class="sub" id="ak_cat" style="margin-top:10px"></div>
+    </section>
+  </div>
+  <!-- Module View: Monitoring Kontrak (MyIntress, tanpa nama/nomor register penyedia) -->
+  <div class="view" data-view="kontrak" hidden>
+    <section class="card" id="kontrak">
+      <style>
+#kontrak .ko-kpi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:12px 0}
+#kontrak .ko-k{background:var(--k-card2,var(--raised));border:1px solid var(--k-line,var(--line));border-radius:12px;padding:12px 14px;min-width:0}
+#kontrak .ko-k span{display:block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--k-sub,var(--muted))}
+#kontrak .ko-k b{display:block;font-size:19px;margin:6px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#kontrak .ko-k small{font-size:11.5px;color:var(--k-sub,var(--muted))}
+#kontrak .ko-dua{display:grid;grid-template-columns:1.1fr .9fr;gap:12px;margin:12px 0}
+#kontrak .ko-pnl{border:1px solid var(--k-line,var(--line));border-radius:12px;padding:12px 14px;background:var(--k-card,var(--surface));min-width:0}
+#kontrak .ko-pnl h4{margin:0 0 10px;font-size:13.5px}
+#kontrak .ko-st{display:grid;grid-template-columns:200px 1fr 120px;gap:10px;align-items:center;font-size:12.5px;margin:7px 0;cursor:pointer}
+#kontrak .ko-st .trk{height:10px;border-radius:6px;background:var(--k-line2,var(--line));overflow:hidden}
+#kontrak .ko-st .trk i{display:block;height:100%;border-radius:6px}
+#kontrak .ko-st.on{font-weight:700}
+#kontrak .ko-al{list-style:none;margin:0;padding:0;font-size:12.5px}
+#kontrak .ko-al li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--k-line,var(--line));cursor:pointer}
+#kontrak .ko-al li:first-child{border-top:0}
+#kontrak .ko-al li b{white-space:nowrap}
+#kontrak .ko-bdg{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+#kontrak table{width:100%;border-collapse:collapse;font-size:12.5px}
+#kontrak th,#kontrak td{padding:7px 9px;border-bottom:1px solid var(--k-line,var(--line));text-align:left;vertical-align:top}
+#kontrak th{position:sticky;top:0;background:var(--k-card2,var(--raised));font-size:11px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+#kontrak td.n,#kontrak th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#kontrak tr[data-kosat]{cursor:pointer}
+#kontrak td.ko-ur{min-width:260px;max-width:380px;white-space:normal;word-break:break-word}
+#kontrak td.ko-ur div{word-break:break-all}
+#kontrak .ko-fb{display:grid;grid-template-columns:1.3fr 1fr 1.4fr auto;gap:12px;align-items:end;margin:12px 0}
+#kontrak .ko-fb input{width:100%;height:40px;background:var(--k-card2,var(--raised));border:1px solid var(--k-line,var(--line));border-radius:10px;color:inherit;font:600 13.5px inherit;padding:0 10px}
+@media (max-width:1100px){#kontrak .ko-kpi{grid-template-columns:repeat(3,minmax(0,1fr))}#kontrak .ko-dua{grid-template-columns:1fr}}
+@media (max-width:640px){#kontrak .ko-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}#kontrak .ko-fb{grid-template-columns:1fr}#kontrak .ko-st{grid-template-columns:130px 1fr 90px}}
+      </style>
+      <div class="rb-h"><h3>Monitoring Kontrak</h3><span class="ek-path">Sumber: Monitoring Data Kontrak MyIntress</span></div>
+      <div class="sub" id="ko_ket" style="font-size:13px;color:var(--text);margin-bottom:6px"></div>
+      <div class="ek-bar">
+        <span class="ek-hint">Klik baris satker atau status untuk menyaring. Klik header kolom untuk mengurutkan.</span>
+        <span class="ek-note" id="ko_note" hidden></span>
+        <span class="ek-acts">
+          <input type="file" id="ko_file" accept=".xlsx" hidden>
+          <button type="button" class="ek-b" data-ko-rst="1" hidden title="Buang data unggahan dan pakai data situs"><span>Data situs</span></button>
+          <button type="button" class="ek-b ek-pri" data-ko-srv="1" hidden title="Simpan data kontrak hasil unggahan ke server (Operator) agar terlihat semua pengguna"><span>Simpan ke server</span></button>
+          <button type="button" class="ek-b" data-ko-upd="1" title="Unggah berkas Monitoring Data Kontrak (.xlsx) dari MyIntress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Update data</span></button>
+          <button type="button" class="ek-b" data-ko-xls="1" title="Export daftar kontrak sesuai filter ke Excel (.xlsx)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Export</span></button>
+        </span>
+      </div>
+      <div class="ko-fb">
+        <label class="rb-f"><span>Satuan kerja</span><select id="ko_sat" aria-label="Satuan kerja"></select></label>
+        <label class="rb-f"><span>Status progres</span><select id="ko_st" aria-label="Status progres"></select></label>
+        <label class="rb-f"><span>Cari uraian / nomor</span><input type="search" id="ko_q" placeholder="Ketik kata kunci…"></label>
+        <button type="button" class="rb-rs" id="ko_rs">↺ Atur ulang</button>
+      </div>
+      <div id="ko_body"></div>
     </section>
   </div>
   <!-- Module View: Early Warning (audit kualitas data + rincian temuan) -->
@@ -2719,7 +2778,7 @@ async function expXlsx(cols,rows,fname,withCoa){
   }
   XLSX.writeFile(wb,fname);
 }
-const VIEWS=["dash","adk","audit","akrual","hist"],MTABS_MOB=["ringkas","peta","peringkat","rincian","filter"];
+const VIEWS=["dash","adk","audit","akrual","kontrak","hist"],MTABS_MOB=["ringkas","peta","peringkat","rincian","filter"];
 function showView(v){
   if(MTABS_MOB.includes(v)){bukaTab(v);v="dash"}
   if(v==="over"){st.ewSel=6;v="audit"}
@@ -2732,7 +2791,141 @@ function showView(v){
   if(v==="adk"&&window.adkRender)adkRender();
   if(v==="audit")auditView();
   if(v==="akrual")akrualView();
+  if(v==="kontrak")koView();
 }
+/* ===== Monitoring Kontrak (Monitoring Data Kontrak MyIntress) =====
+   Disimpan per tahun di server (saveKontrak, Operator) atau berkas situs data[/tahun]/kontrak.json.
+   Nama & nomor register penyedia sengaja TIDAK dibaca/disimpan (situs publik; sebagian penyedia perorangan). */
+let KOD=null,KOB=0;const KO={sat:"",st:"",q:"",al:"",sk:"sisa",sd:-1,busyU:0,busyS:0},KO_LS="dsb_kontrak_"+(window.DSB_TAHUN?DSB_TAHUN.tahun:"");
+const KO_ST=[["SELESAI TEPAT WAKTU","var(--k-good,#16a34a)"],["SELESAI TERLAMBAT","var(--k-mid,#2563eb)"],["BELUM SELESAI","var(--k-warn,#d97706)"],["BELUM SELESAI TERLAMBAT","var(--k-bad,#dc2626)"],["BELUM SELESAI TERLAMBAT TERMIN","var(--k-bad,#dc2626)"]];
+const koHariIni=()=>{const t=new Date();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")};
+const KO_AL={lewat:["Lewat tanggal selesai, masih bersisa",r=>r.sisa>0&&r.selesai&&r.selesai<koHariIni()],dekat:["Jatuh tempo ≤ 7 hari, belum selesai",r=>koBelum(r.status)&&r.sisa>0&&r.selesai>=koHariIni()&&koHari(r.selesai)<=7],
+  nrk:["NRK SPAN dan SAKTI tidak sesuai",r=>r.stNrk&&!/^SESUAI$/i.test(r.stNrk)],kecil:["Sisa < Rp 1.000 tetapi belum selesai",r=>koBelum(r.status)&&r.sisa>0&&r.sisa<1000]};
+const koWarna=s=>(KO_ST.find(x=>x[0]===s)||[0,"var(--k-sub,#64748b)"])[1],koBelum=s=>/^BELUM/.test(String(s||""));
+const koBln={januari:1,februari:2,maret:3,april:4,mei:5,juni:6,juli:7,agustus:8,september:9,oktober:10,november:11,desember:12};
+function koTgl(v){if(v instanceof Date&&!isNaN(v))return v.toISOString().slice(0,10);const t=String(v==null?"":v).trim();let m=/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/.exec(t);
+  if(m&&koBln[m[2].toLowerCase()])return m[3]+"-"+String(koBln[m[2].toLowerCase()]).padStart(2,"0")+"-"+m[1].padStart(2,"0");
+  m=/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/.exec(t);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");m=/^(\d{4})-(\d{2})-(\d{2})/.exec(t);return m?m[0]:""}
+const koTxt=iso=>{if(!iso)return"–";const[y,m,d]=iso.split("-");return(+d)+" "+["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][+m-1]+" "+y};
+const koNum=v=>typeof v==="number"?v:(+String(v==null?"":v).replace(/[^\d.-]/g,"")||0);
+const koTs=w=>{const m=/(\d{2})-(\d{2})-(\d{4})\s+(\d{2}):(\d{2})/.exec(String(w||""));return m?+(m[3]+m[2]+m[1]+m[4]+m[5]):0};
+function koParse(A,fname){
+  let hi=-1,waktu="";
+  for(let i=0;i<Math.min(A.length,30);i++){const r=(A[i]||[]).map(x=>String(x==null?"":x).trim());
+    const w=r.join(" ").match(/waktu\s*unduh[^:]*:\s*(\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2}(?::\d{2})?)/i);if(w)waktu=w[1];
+    if(r.some(x=>/^nomor kontrak$/i.test(x))&&r.some(x=>/^nilai kontrak$/i.test(x))){hi=i;break}}
+  if(hi<0)throw Error("Kolom NOMOR KONTRAK / NILAI KONTRAK tidak ditemukan. Pastikan berkas Monitoring Data Kontrak dari MyIntress.");
+  const h=(A[hi]||[]).map(x=>String(x==null?"":x).trim().toUpperCase()),ix=n=>h.indexOf(n);
+  const C={sat:ix("KODE SATKER"),kppn:ix("KODE KPPN"),no:ix("NOMOR KONTRAK"),nrk:ix("NRK SPAN"),nrkS:ix("NRK SAKTI"),stNrk:ix("STATUS NRK"),tgl:ix("TANGGAL KONTRAK"),mulai:ix("TANGGAL MULAI"),selesai:ix("TANGGAL SELESAI"),uraian:ix("URAIAN KONTRAK"),nilai:ix("NILAI KONTRAK"),bayar:ix("NILAI PEMBAYARAN"),sisa:ix("SISA KONTRAK"),status:ix("STATUS PROGRESS KONTRAK"),akun:ix("KODE COA")};
+  ["sat","no","nilai","bayar","sisa","status"].forEach(k=>{if(C[k]<0)throw Error("Kolom wajib tidak ada: "+k)});
+  const g=(r,k)=>C[k]>=0?r[C[k]]:"",rows=[];
+  for(let i=hi+1;i<A.length;i++){const r=A[i]||[],sat=String(g(r,"sat")||"").trim();if(!/^\d{6}$/.test(sat))continue;
+    rows.push({sat,kppn:String(g(r,"kppn")||"").trim(),no:String(g(r,"no")||"").trim(),nrk:String(g(r,"nrk")||"").trim(),nrkS:String(g(r,"nrkS")||"").trim(),stNrk:String(g(r,"stNrk")||"").trim(),
+      tgl:koTgl(g(r,"tgl")),mulai:koTgl(g(r,"mulai")),selesai:koTgl(g(r,"selesai")),uraian:String(g(r,"uraian")||"").trim().slice(0,300),
+      nilai:koNum(g(r,"nilai")),bayar:koNum(g(r,"bayar")),sisa:koNum(g(r,"sisa")),status:String(g(r,"status")||"").trim().toUpperCase(),akun:String(g(r,"akun")||"").replace(/\s+/g,"")})}
+  if(!rows.length)throw Error("Tidak ada baris kontrak yang terbaca.");
+  if(!waktu){const m=String(fname||"").match(/(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})/);if(m)waktu=m[3]+"-"+m[2]+"-"+m[1]+" "+m[4]+":"+m[5]}
+  return{sumber:"Monitoring Data Kontrak (MyIntress)",berkas:String(fname||""),waktu_unduh:waktu,rows}}
+function koCatat(t,err){const n=$("#ko_note");if(!n)return;n.hidden=!t;n.textContent=t||"";n.style.color=err?"var(--k-bad,#dc2626)":""}
+function koTombol(sel,on,lbl){const b=document.querySelector(sel);if(!b)return;b.disabled=!!on;const sp=b.querySelector("span");if(sp)sp.textContent=on?"Memproses…":lbl}
+function koAmbil(){return new Promise((res,rej)=>{let awal=1;
+  google.script.run.withSuccessHandler(r=>{if(awal){awal=0;res(r);return}
+      const n=r&&r.success&&r.data&&r.data.live?r.data.kontrak:null;if(n&&n.rows&&KOD&&!KOD.diunggah&&(KOD.vacant||koTs(n.waktu_unduh)>koTs(KOD.waktu_unduh))){KOD=n;koView(true)}})
+    .withFailureHandler(e=>{if(awal){awal=0;rej(e)}}).getKontrak()})}
+async function koView(){
+  const ket=$("#ko_ket");if(!ket)return;
+  if(!KOD){try{const rs=await koAmbil(),dt=rs&&rs.success&&rs.data?rs.data:{},lv=!!dt.live;
+      KOD=dt.kontrak&&Array.isArray(dt.kontrak.rows)&&!(!lv&&window.DSB_TAHUN&&DSB_TAHUN.kosong)?dt.kontrak:{vacant:1,rows:[]};
+      if(!KOD.vacant&&!lv){const T=window.DSB_TAHUN&&DSB_TAHUN.tahun,ty=(String(KOD.waktu_unduh||"").match(/(20\d{2})/)||[])[1];if(T&&ty&&+ty!==T&&!(+ty===T+1&&/-0[1-3]-/.test(KOD.waktu_unduh)))KOD={vacant:1,rows:[]}}
+      try{const o=JSON.parse(localStorage.getItem(KO_LS)||"null");if(o&&o.diunggah&&o.rows&&koTs(o.waktu_unduh)>koTs(KOD.waktu_unduh))KOD=o}catch(e){}}
+    catch(e){ket.textContent="Data kontrak belum dapat dimuat.";return}}
+  if(!KOB){KOB=1;const sec=$("#kontrak");
+    sec.addEventListener("click",e=>{const t=e.target;
+      if(t.closest("[data-ko-upd]")){$("#ko_file").click();return}
+      if(t.closest("[data-ko-srv]")){koSimpan();return}
+      if(t.closest("[data-ko-rst]")){try{localStorage.removeItem(KO_LS)}catch(x){}KOD=null;koView().then(()=>koCatat("Kembali memakai data situs."));return}
+      if(t.closest("[data-ko-xls]")){koExport();return}
+      if(t.closest("#ko_rs")){KO.sat="";KO.st="";KO.q="";KO.al="";$("#ko_q").value="";koGambar();return}
+      const s=t.closest("[data-kosat]");if(s){KO.sat=KO.sat===s.dataset.kosat?"":s.dataset.kosat;koGambar();return}
+      const st2=t.closest("[data-kost]");if(st2){KO.st=KO.st===st2.dataset.kost?"":st2.dataset.kost;koGambar();return}
+      const al=t.closest("[data-koal]");if(al){KO.al=KO.al===al.dataset.koal?"":al.dataset.koal;koGambar();return}
+      const h=t.closest("[data-kosk]");if(h){const k=h.dataset.kosk;if(KO.sk===k)KO.sd=-KO.sd;else{KO.sk=k;KO.sd=/^(sat|uraian|status|selesai|tgl)$/.test(k)?1:-1}koGambar()}});
+    $("#ko_sat").addEventListener("change",e=>{KO.sat=e.target.value;koGambar()});
+    $("#ko_st").addEventListener("change",e=>{KO.st=e.target.value;koGambar()});
+    let tq=0;$("#ko_q").addEventListener("input",e=>{clearTimeout(tq);tq=setTimeout(()=>{KO.q=e.target.value.trim();koGambar()},200)});
+    $("#ko_file").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];if(f)koUnggah(f)})}
+  const rb=document.querySelector("[data-ko-rst]"),sb=document.querySelector("[data-ko-srv]");if(rb)rb.hidden=!KOD.diunggah;if(sb)sb.hidden=!KOD.diunggah;
+  koGambar()}
+function koHari(iso){if(!iso)return null;const d=new Date(iso+"T00:00:00"),t=new Date();t.setHours(0,0,0,0);return Math.round((d-t)/864e5)}
+function koSisaHariTA(){const T=window.DSB_TAHUN&&DSB_TAHUN.tahun||new Date().getFullYear(),h=koHari(T+"-12-31");return h==null?null:Math.max(0,h)}
+function koRows(skipSt){const q=KO.q.toLowerCase();return KOD.rows.filter(r=>(!KO.sat||r.sat===KO.sat)&&(skipSt||!KO.al||KO_AL[KO.al][1](r))&&(skipSt||!KO.st||r.status===KO.st)&&(!q||(r.uraian+" "+r.no+" "+r.nrk+" "+r.akun+" "+r.sat+" "+satName(r.sat)).toLowerCase().includes(q)))}
+function koIsiFilter(){
+  const ss=$("#ko_sat"),cnt=new Map();KOD.rows.forEach(r=>cnt.set(r.sat,(cnt.get(r.sat)||0)+1));
+  const opsS=[["","Semua satuan kerja"]].concat([...cnt.keys()].map(k=>[k,satName(k)]).sort((a,b)=>String(a[1]).localeCompare(String(b[1]),"id")));
+  const sig=opsS.map(o=>o.join("|")).join(";");if(ss.dataset.h!==sig){ss.textContent="";opsS.forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;ss.appendChild(o)});ss.dataset.h=sig}ss.value=KO.sat;
+  const sl=$("#ko_st");if(!sl.dataset.h){sl.textContent="";[["","Semua status"]].concat(KO_ST.map(x=>[x[0],x[0].charAt(0)+x[0].slice(1).toLowerCase()])).forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;sl.appendChild(o)});sl.dataset.h="1"}sl.value=KO.st}
+function koGambar(){
+  const ket=$("#ko_ket"),body=$("#ko_body");if(!ket||!KOD)return;
+  if(KOD.vacant||!KOD.rows.length){ket.innerHTML=`Belum ada data kontrak tahun ${window.DSB_TAHUN?DSB_TAHUN.tahun:""}. Operator dapat mengunggah berkas <b>Monitoring Data Kontrak</b> (.xlsx) dari MyIntress lewat tombol <b>Update data</b>.`;body.innerHTML="";koIsiFilter();return}
+  koIsiFilter();
+  ket.innerHTML=`Data unduhan MyIntress <b>${esc(KOD.waktu_unduh||"-")}</b> · ${nf.format(KOD.rows.length)} kontrak${KOD.diunggah?' · <b style="color:var(--k-warn,#d97706)">unggahan lokal (belum di server)</b>':""}. Nama penyedia tidak ditampilkan.`;
+  const R=koRows(false),RS=koRows(true),sum=(a,k)=>a.reduce((t,r)=>t+r[k],0);
+  const nk=sum(R,"nilai"),by=sum(R,"bayar"),ss=sum(R,"sisa"),bl=R.filter(r=>koBelum(r.status)),hTA=koSisaHariTA();
+  /* proyeksi realisasi (SP2D + sisa kontrak), per satker terpilih */
+  const XS=KO.sat?X.filter(x=>x.code===KO.sat):X,P=XS.reduce((t,x)=>t+x.p,0),Rl=XS.reduce((t,x)=>t+x.r,0),sb=sum(bl,"sisa");
+  const k=(l,v,n,c)=>`<div class="ko-k"><span>${l}</span><b style="color:${c||"inherit"}">${v}</b><small>${n}</small></div>`;
+  let h=`<div class="ko-kpi">`+k("Jumlah kontrak",nf.format(R.length),KO.sat?esc(satName(KO.sat)):nf.format(new Set(R.map(r=>r.sat)).size)+" satker")
+    +k("Nilai kontrak",cp(nk),"Rp "+rp(nk))+k("Sudah dibayar",cp(by),pf(pc(by,nk))+" dari nilai kontrak","var(--k-good,#16a34a)")
+    +k("Sisa kontrak",cp(ss),"Rp "+rp(ss),"var(--k-warn,#d97706)")+k("Belum selesai",nf.format(bl.length)+" kontrak","sisa "+cp(sb),bl.length?"var(--k-bad,#dc2626)":"")
+    +k("Menuju 31 Desember",hTA==null?"–":nf.format(hTA)+" hari",P?"Proyeksi serapan "+pf(pc(Rl+sb,P)):"")+`</div>`;
+  /* status */
+  const stc=KO_ST.map(([s,c])=>{const a=RS.filter(r=>r.status===s);return{s,c,n:a.length,v:sum(a,"nilai"),sisa:sum(a,"sisa")}}).filter(o=>o.n),mx=Math.max(1,...stc.map(o=>o.n));
+  let ps=stc.map(o=>`<div class="ko-st${KO.st===o.s?" on":""}" data-kost="${esc(o.s)}" role="button" tabindex="0" title="Klik untuk menyaring"><span><i class="ko-bdg" style="background:${o.c};color:#fff">${nf.format(o.n)}</i> ${esc(o.s.charAt(0)+o.s.slice(1).toLowerCase())}</span><span class="trk"><i style="width:${o.n/mx*100}%;background:${o.c}"></i></span><b style="text-align:right">${o.sisa?"sisa "+cp(o.sisa):cp(o.v)}</b></div>`).join("");
+  ps+=`<p class="sub" style="margin:10px 0 0;font-size:12px">Proyeksi serapan = (realisasi SP2D ${cp(Rl)} + sisa kontrak belum selesai ${cp(sb)}) / pagu efektif ${cp(P)}, dengan anggapan seluruh sisa kontrak dibayar sebelum akhir tahun.</p>`;
+  /* perlu perhatian */
+  const RA=KOD.rows.filter(r=>(!KO.sat||r.sat===KO.sat));
+  let pa=Object.entries(KO_AL).map(([kk,[lbl,fn]])=>{const arr=RA.filter(fn);return arr.length?`<li data-koal="${kk}" role="button" tabindex="0" title="Klik untuk menampilkan kontraknya di tabel" style="${KO.al===kk?"font-weight:700;color:var(--k-ac2,#4f46e5)":""}"><span>${KO.al===kk?"▸ ":""}${lbl}</span><b>${nf.format(arr.length)} · ${cp(arr.reduce((t,r)=>t+r.sisa,0))}</b></li>`:""}).join("");
+  pa=pa?`<ul class="ko-al">${pa}</ul><p class="sub" style="margin:8px 0 0;font-size:12px">Klik salah satu untuk menampilkan kontraknya di tabel; klik lagi untuk melepas.</p>`:`<p class="sub">Tidak ada kontrak yang perlu perhatian khusus.</p>`;
+  h+=`<div class="ko-dua"><div class="ko-pnl"><h4>Status progres kontrak</h4>${ps}</div><div class="ko-pnl"><h4>Perlu perhatian</h4>${pa}</div></div>`;
+  /* per satker */
+  if(!KO.sat){const m=new Map();for(const r of R){const o=m.get(r.sat)||{sat:r.sat,n:0,nilai:0,bayar:0,sisa:0,bl:0};o.n++;o.nilai+=r.nilai;o.bayar+=r.bayar;o.sisa+=r.sisa;if(koBelum(r.status))o.bl++;m.set(r.sat,o)}
+    const L=[...m.values()].sort((a,b)=>b.sisa-a.sisa||b.nilai-a.nilai);
+    h+=`<div class="ko-pnl" style="margin-bottom:12px"><h4>Ringkasan per satuan kerja</h4><div class="tw" style="max-height:420px"><table><thead><tr><th>Satuan kerja</th><th class="n">Kontrak</th><th class="n">Nilai</th><th class="n">Dibayar</th><th class="n">%</th><th class="n">Sisa</th><th class="n">Belum selesai</th></tr></thead><tbody>`
+     +L.map(o=>`<tr data-kosat="${esc(o.sat)}" title="Klik untuk melihat kontrak satker ini"><td>${esc(satName(o.sat))}</td><td class="n">${nf.format(o.n)}</td><td class="n">${rp(o.nilai)}</td><td class="n">${rp(o.bayar)}</td><td class="n">${pf(pc(o.bayar,o.nilai))}</td><td class="n" style="color:${o.sisa?"var(--k-warn,#d97706)":"inherit"}">${rp(o.sisa)}</td><td class="n">${o.bl||"–"}</td></tr>`).join("")+`</tbody></table></div></div>`}
+  /* tabel kontrak */
+  const key=KO.sk,d=KO.sd,val=r=>key==="hari"?(koBelum(r.status)&&r.selesai?koHari(r.selesai):1e9):key==="sat"?satName(r.sat):r[key];
+  const L2=R.slice().sort((a,b)=>{const va=val(a),vb=val(b);return(typeof va==="string"?String(va).localeCompare(String(vb),"id"):(va-vb))*d||b.nilai-a.nilai});
+  const th=(k2,l,n)=>`<th class="${n?"n":""}" data-kosk="${k2}">${l}${KO.sk===k2?(KO.sd<0?" ▼":" ▲"):""}</th>`;
+  h+=`<div class="ko-pnl"><h4>Daftar kontrak (${nf.format(L2.length)})${KO.al?" · "+esc(KO_AL[KO.al][0]):""}${KO.st?" · "+esc(KO.st.charAt(0)+KO.st.slice(1).toLowerCase()):""}</h4><div class="tw" style="max-height:600px"><table><thead><tr>${th("sat","Satker")}${th("uraian","Uraian kontrak")}${th("akun","Akun")}${th("tgl","Tgl kontrak")}${th("selesai","Tgl selesai")}${th("nilai","Nilai",1)}${th("bayar","Dibayar",1)}${th("sisa","Sisa",1)}${th("status","Status")}${th("hari","Sisa hari",1)}</tr></thead><tbody>`
+   +L2.map(r=>{const hr=koBelum(r.status)&&r.selesai?koHari(r.selesai):null,c=koWarna(r.status);
+     return`<tr><td>${esc(satName(r.sat))}</td><td class="ko-ur">${esc(r.uraian)}<div class="sub" style="font-size:11px">${esc(r.no)} · NRK ${esc(r.nrk||"-")}${r.stNrk&&!/^SESUAI$/i.test(r.stNrk)?' · <b style="color:var(--k-bad,#dc2626)">'+esc(r.stNrk)+"</b>":""}</div></td><td>${esc(r.akun.replace(/,/g,", "))}</td><td>${koTxt(r.tgl)}</td><td>${koTxt(r.selesai)}</td><td class="n">${rp(r.nilai)}</td><td class="n">${rp(r.bayar)}</td><td class="n" style="color:${r.sisa?"var(--k-warn,#d97706)":"inherit"}">${rp(r.sisa)}</td><td><span class="ko-bdg" style="background:${c};color:#fff">${esc(r.status.charAt(0)+r.status.slice(1).toLowerCase())}</span></td><td class="n" style="color:${hr!=null&&hr<0?"var(--k-bad,#dc2626)":"inherit"}">${hr==null?"–":hr<0?"lewat "+(-hr)+" hari":hr+" hari"}</td></tr>`}).join("")
+   +`</tbody></table></div></div>`;
+  body.innerHTML=h}
+async function koUnggah(f){
+  if(KO.busyU)return;KO.busyU=1;koTombol("[data-ko-upd]",1,"Update data");koCatat("");
+  try{await siapXlsx();const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:"array",cellDates:true});
+    const A=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""});const N=koParse(A,f.name);
+    const T=window.DSB_TAHUN&&DSB_TAHUN.tahun,ty=(String(N.waktu_unduh).match(/(20\d{2})/)||[])[1];
+    if(T&&ty&&+ty!==T&&!(+ty===T+1&&/-0[1-3]-/.test(N.waktu_unduh)))throw Error("Berkas ini unduhan tahun "+ty+", sedangkan dashboard menampilkan tahun "+T+". Pilih tahun yang sesuai.");
+    if(KOD&&!KOD.vacant&&koTs(N.waktu_unduh)&&koTs(N.waktu_unduh)<koTs(KOD.waktu_unduh)&&!confirm("Berkas yang dipilih lebih LAMA ("+N.waktu_unduh+") daripada data yang tampil ("+KOD.waktu_unduh+"). Tetap gunakan?"))return;
+    N.diunggah=1;KOD=N;try{localStorage.setItem(KO_LS,JSON.stringify(N))}catch(e){}
+    koView();koCatat("Data kontrak diperbarui ("+N.rows.length+" kontrak, unduh "+(N.waktu_unduh||"-")+").");
+    if(typeof secState!=="undefined"&&secState.authorized)koSimpan();else koCatat("Data kontrak diperbarui ("+N.rows.length+" kontrak). Baru tersimpan di browser ini. Klik \"Simpan ke server\" (masuk sebagai Operator) agar terlihat semua pengguna.")}
+  catch(e){koCatat("Gagal membaca berkas: "+(e&&e.message?e.message:e),1)}
+  finally{KO.busyU=0;koTombol("[data-ko-upd]",0,"Update data");const fi=$("#ko_file");if(fi)fi.value=""}}
+function koSimpan(){
+  if(!KOD||!KOD.diunggah||KO.busyS)return;const S={...KOD};delete S.diunggah;const L="Menyimpan data kontrak ke server";
+  const go=tok=>{KO.busyS=1;koTombol("[data-ko-srv]",1,"Simpan ke server");
+    google.script.run.withSuccessHandler(res=>{KO.busyS=0;koTombol("[data-ko-srv]",0,"Simpan ke server");
+        if(res&&res.success){KOD=S;try{localStorage.removeItem(KO_LS)}catch(e){}koView();koCatat("Data kontrak tersimpan di server (unduh "+(S.waktu_unduh||"-")+"). Pengguna lain melihatnya saat memuat ulang halaman.")}
+        else if(!window.handleAuthRejection(res,L,go)){const m=String(res&&res.message||"");koCatat(/Fungsi tidak dikenal/.test(m)?"Server belum diperbarui ke versi yang menyimpan data kontrak. Data tetap tersimpan di browser ini.":"Gagal menyimpan ke server: "+m,1)}})
+      .withFailureHandler(err=>{KO.busyS=0;koTombol("[data-ko-srv]",0,"Simpan ke server");koCatat("Error server: "+errTxt(err),1)}).saveKontrak(S,tok)};
+  window.requireOperatorAuth(L,go)}
+async function koExport(){
+  if(!KOD||!KOD.rows.length)return;try{await siapXlsx()}catch(e){koCatat(errTxt(e),1);return}
+  const R=koRows(false),aoa=[["Monitoring Kontrak · unduh MyIntress "+(KOD.waktu_unduh||"-")],[],["Kode satker","Satuan kerja","Nomor kontrak","NRK SPAN","NRK SAKTI","Status NRK","Tanggal kontrak","Tanggal mulai","Tanggal selesai","Uraian","Akun","Nilai kontrak","Nilai pembayaran","Sisa kontrak","Status progres"]];
+  R.forEach(r=>aoa.push([r.sat,satName(r.sat),r.no,r.nrk,r.nrkS,r.stNrk,r.tgl,r.mulai,r.selesai,r.uraian,r.akun,r.nilai,r.bayar,r.sisa,r.status]));
+  const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(aoa);XLSX.utils.book_append_sheet(wb,ws,"Kontrak");XLSX.writeFile(wb,"Monitoring-Kontrak-"+(window.DSB_TAHUN?DSB_TAHUN.tahun:"")+".xlsx")}
 let AKR=null,AKB=0;
 const AK={sk:"p",sd:-1,open:{},note:""};
 const akSc=v=>v>=90?"var(--k-good)":v>=70?"var(--k-mid)":v>=50?"var(--k-warn)":"var(--k-bad)",akPv=(p,a)=>p>0?a/p*100:null;
