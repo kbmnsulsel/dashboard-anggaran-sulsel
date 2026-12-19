@@ -3318,7 +3318,7 @@ function buildShat3Data(F){
       const ft=fis?Number(fis.tf||0):null;
       const fd=fis&&ck!=="oth"?Number(fis["d"+ck.slice(1)]||0):null;
       const _cUp=v=>Math.ceil(v-1e-9)||0;
-      const fk=(kr!==null&&ft!==null&&ck!=="oth")?Math.min(ft,_cUp((kp>0?Math.min(kr/kp,1):(kr>0?1:0))*ft)):null;
+      const fk=(kr!==null&&ft!==null&&ck!=="oth")?Math.min(ft,Math.round((kp>0?Math.min(kr/kp,1):(kr>0?1:0))*ft)):null;
       const fs=(fd!==null&&fk!==null)?_cUp(fd-fk):null;
       const pot=(fs!==null&&SHAT3_TARIF[ck])?Math.max(0,Math.round(fs*SHAT3_TARIF[ck])):null;
       row[px2+"ft"]=ft;row[px2+"fd"]=fd;row[px2+"fk"]=fk;row[px2+"fs"]=fs;row[px2+"pot"]=pot;
