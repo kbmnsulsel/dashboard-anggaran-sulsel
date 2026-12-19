@@ -3113,8 +3113,34 @@ function numFisik(v){
   if(!s||s==="-"||s==="–"||/rumus/i.test(s))return null;
   try{return pn(s)}catch(e){return null}
 }
+/* Format ringkas per Kantah: kolom Kantah, Puldadis (target), Pemberkasan=051, Pengumuman=052, Pengesahan/SK=053, Sertipikat=054 */
+function parseShat3FisikKantah(A,fname){
+  let hi=-1;
+  for(let i=0;i<A.length;i++){const r=(A[i]||[]).map(x=>String(x==null?"":x).trim());if(r.some(x=>/^kantah$/i.test(x))&&r.some(x=>/^pemberkasan$/i.test(x))){hi=i;break}}
+  if(hi<0)return null;
+  const h=(A[hi]||[]).map(x=>String(x==null?"":x).trim().toLowerCase());
+  const ix=re=>h.findIndex(x=>re.test(x));
+  const iN=ix(/^kantah$/),iT=ix(/^puldadis$/),I={51:ix(/^pemberkasan$/),52:ix(/^pengumuman$/),53:ix(/^pengesahan/),54:ix(/^sertipikat$/)};
+  if(iT<0||Object.values(I).some(v=>v<0))throw Error("Kolom Puldadis/Pemberkasan/Pengumuman/Pengesahan/Sertipikat tidak lengkap.");
+  const nz=t=>String(t||"").toLowerCase().replace(/kantor\s+pertanahan/g,"").replace(/\bkantah\b/g,"").replace(/\bkabupaten\b/g,"kab").replace(/[^a-z0-9]+/g," ").replace(/\bdan\b/g," ").replace(/\btana toraja\b/,"tanah toraja").replace(/\bparepare\b/,"pare pare").replace(/\bsidenreng rappang\b/,"sidrap").replace(/\s+/g," ").trim();
+  const byName=new Map();for(const x of SAT)byName.set(nz(x[1]),String(x[0]));
+  const rows={},miss=[];let cnt=0;
+  for(let i=hi+1;i<A.length;i++){
+    const r=A[i]||[],nm=String(r[iN]==null?"":r[iN]).trim();
+    if(!nm||/^(total|jumlah)$/i.test(nm))continue;
+    const code=byName.get(nz(nm));
+    if(!code){miss.push(nm);continue}
+    const g=c=>numFisik(r[c])??0;
+    rows[code]={tf:g(iT),d51:g(I[51]),d52:g(I[52]),d53:g(I[53]),d54:g(I[54]),pctF:null};cnt++;
+  }
+  if(miss.length)throw Error("Nama Kantah tidak dikenali: "+miss.join(", "));
+  if(!cnt)throw Error("Data satker fisik tidak terbaca.");
+  const tgl=(String(fname||"").match(/(\d{1,2}[-\/]\d{1,2}[-\/]\d{2,4})/)||[])[1]||new Date().toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"});
+  return{rows,meta:{src:fname,ts:tgl,count:cnt}};
+}
 function parseShat3Fisik(A,fname){
   if(!Array.isArray(A)||!A.length)throw Error("Berkas Data Fisik kosong.");
+  const rk=parseShat3FisikKantah(A,fname);if(rk)return rk;
   let dataStart=-1,hi=-1;
   for(let i=0;i<A.length;i++){
     const r=A[i]||[],c0=String(r[0]||"").trim();
