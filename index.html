@@ -3089,7 +3089,7 @@ window.__DSB_S3_OK=1;
 window.__DSB_S5=1;
 let _shat3NoteKey="",_shat3NoteTm=0;
 const SHAT3_SO="7971.QAA.U03";
-/* Tarif per bidang (sesuai berkas Data Fisik): Realisasi Sesuai Keuangan = Realisasi Keuangan komponen (Rp) / tarif */
+/* Tarif per bidang (dipakai untuk Potensi Realisasi). Realisasi Sesuai Keuangan = % Keuangan komponen x Target Fisik, maksimum Target */
 const SHAT3_TARIF={"051":59000,"052":119000,"053":3000,"054":13000};
 const SHAT3_COMPS=[
   ["051","Pengumpulan Data (alat bukti hak/alas hak)","051 Pengumpulan Data (alat bukti hak/alas hak)",""],
@@ -3318,7 +3318,7 @@ function buildShat3Data(F){
       const ft=fis?Number(fis.tf||0):null;
       const fd=fis&&ck!=="oth"?Number(fis["d"+ck.slice(1)]||0):null;
       const _cUp=v=>Math.ceil(v-1e-9)||0;
-      const fk=(kr!==null&&SHAT3_TARIF[ck])?_cUp(kr/SHAT3_TARIF[ck]):null;
+      const fk=(kr!==null&&ft!==null&&ck!=="oth")?Math.min(ft,_cUp((kp>0?Math.min(kr/kp,1):(kr>0?1:0))*ft)):null;
       const fs=(fd!==null&&fk!==null)?_cUp(fd-fk):null;
       const pot=(fs!==null&&SHAT3_TARIF[ck])?Math.max(0,Math.round(fs*SHAT3_TARIF[ck])):null;
       row[px2+"ft"]=ft;row[px2+"fd"]=fd;row[px2+"fk"]=fk;row[px2+"fs"]=fs;row[px2+"pot"]=pot;
