@@ -408,13 +408,13 @@ var SITUS_FN = {
     delete d.diunggah;
     return sit_kunci_(function () { sit_tulis_(t, 'akrual', d); sit_naikVersi_(t, 'akrual'); return sit_ok_({ akrual: true, waktu_unduh: d.waktu_unduh || '' }); });
   },
-  /* Monitoring Data Kontrak (MyIntress). Situs publik: nama & nomor register penyedia TIDAK disimpan. */
+  /* Monitoring Data Kontrak (MyIntress). Nama penyedia disimpan (kolom 'pny'); nomor register penyedia TIDAK disimpan. */
   saveKontrak: function (t, a) {
     var d = a[0]; sit_wajibOperator_(a[1]);
     if (!d || !Array.isArray(d.rows) || !d.rows.length) return sit_gagal_('Data kontrak kosong.', 'VALIDATION');
     if (JSON.stringify(d).length > 4 * 1024 * 1024) return sit_gagal_('Data kontrak terlalu besar (maks 4 MB).', 'VALIDATION');
     sit_cekTahunData_(d.waktu_unduh, t, 'Data kontrak');
-    var KOLOM = ['sat', 'kppn', 'no', 'nrk', 'nrkS', 'stNrk', 'tgl', 'mulai', 'selesai', 'uraian', 'nilai', 'bayar', 'sisa', 'status', 'akun'];
+    var KOLOM = ['sat', 'kppn', 'no', 'nrk', 'nrkS', 'stNrk', 'tgl', 'mulai', 'selesai', 'uraian', 'nilai', 'bayar', 'sisa', 'status', 'akun', 'pny'];
     d.rows = d.rows.map(function (r) { var o = {}; KOLOM.forEach(function (k) { if (r[k] != null) o[k] = r[k]; }); return o; });
     delete d.diunggah;
     return sit_kunci_(function () { sit_tulis_(t, 'kontrak', d); sit_naikVersi_(t, 'kontrak'); return sit_ok_({ kontrak: true, waktu_unduh: d.waktu_unduh || '' }); });
