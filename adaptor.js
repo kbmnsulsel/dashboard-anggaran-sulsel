@@ -46,7 +46,7 @@
   var LS_VCHK = 'dsb_vchk_v1';
   var LS_MAIN = 'dsb_sulsel_v3';          // sama dengan konstanta LS di JavaScript.html
   var VCHK_MS = (C.VER_CHECK_SEC != null ? C.VER_CHECK_SEC : 120) * 1000;
-  var NAMES = ['dataset', 'adk', 'shat3', 'monthly', 'pnbp', 'history', 'akrual', 'kontrak'];
+  var NAMES = ['dataset', 'adk', 'shat3', 'monthly', 'pnbp', 'history', 'akrual', 'kontrak', 'pok'];
   var FILE = { dataset: 'dataset.json', adk: 'adk.json', shat3: 'shat3.json', monthly: 'monthly.json', pnbp: 'pnbp.json' };
   var SEC_PUBLIK = { authEnabled: true, authConfigured: true, authorized: false, authMethod: '', hasAllowedEmails: false, activeEmailMasked: '' };
 
@@ -291,6 +291,18 @@
             function (e) { if (/HTTP 404/.test(String(e && e.message))) return okEnv({ akrual: null, live: false }); throw e; });
       };
       subscribe('akrual', ok, build);
+      return build();
+    },
+    /* POK (Data Detail Penganggaran): data server (live) → berkas situs data[/tahun]/pok.json → null. */
+    getPok: function (args, ok) {
+      var build = function () {
+        var l = live.pok && live.pok.pok;
+        if (l) return Promise.resolve(okEnv({ pok: l, live: true }));
+        return jfetch(DATA + 'pok.json', { cache: 'no-cache' }).then(function (r) { return r.json(); })
+          .then(function (d) { return okEnv({ pok: d, live: false }); },
+            function (e) { if (/HTTP 404/.test(String(e && e.message))) return okEnv({ pok: null, live: false }); throw e; });
+      };
+      subscribe('pok', ok, build);
       return build();
     },
     /* Monitoring Kontrak: data server (live) → berkas situs data[/tahun]/kontrak.json → null. */

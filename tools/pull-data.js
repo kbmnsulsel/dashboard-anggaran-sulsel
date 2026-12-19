@@ -65,6 +65,8 @@ async function tarikTahun(tahun, dir) {
   if (adaAkrual) out.akrual = await get({ action: 'live', name: 'akrual', v: v0.ver.akrual, ...q });
   const adaKontrak = v0.ver.kontrak != null && String(v0.ver.kontrak) !== '0';
   if (adaKontrak) out.kontrak = await get({ action: 'live', name: 'kontrak', v: v0.ver.kontrak, ...q });
+  const adaPok = v0.ver.pok != null && String(v0.ver.pok) !== '0';
+  if (adaPok) out.pok = await get({ action: 'live', name: 'pok', v: v0.ver.pok, ...q });
   const v1 = await get({ action: 'ver', ...q });
   if (JSON.stringify(v1.ver) !== JSON.stringify(v0.ver)) { console.log('Data berubah saat ditarik; ulangi satu kali.'); v0 = v1; for (const n of Object.keys(out)) out[n] = await get({ action: 'live', name: n, v: v0.ver[n], ...q }); }
 
@@ -96,6 +98,14 @@ async function tarikTahun(tahun, dir) {
     let lama = null; try { lama = JSON.parse(fs.readFileSync(D(dir + 'kontrak.json'), 'utf8')); } catch (e) {}
     if (lama && tsK(lama.waktu_unduh) > tsK(ko.waktu_unduh)) console.log('Kontrak server (' + ko.waktu_unduh + ') lebih lama dari berkas situs (' + lama.waktu_unduh + '): tidak menimpa.');
     else if (writeIfChanged(dir + 'kontrak.json', JSON.stringify(ko))) changed.push(dir + 'kontrak.json');
+  }
+
+  const pk = out.pok && out.pok.pok;
+  if (pk && pk.sat && Object.keys(pk.sat).length) {
+    const tsP = w => { const m = /(\d{2})-(\d{2})-(\d{4})\s+(\d{2}):(\d{2})/.exec(String(w || '')); return m ? m[3] + m[2] + m[1] + m[4] + m[5] : ''; };
+    let lama = null; try { lama = JSON.parse(fs.readFileSync(D(dir + 'pok.json'), 'utf8')); } catch (e) {}
+    if (lama && tsP(lama.waktu) > tsP(pk.waktu)) console.log('POK server (' + pk.waktu + ') lebih lama dari berkas situs (' + lama.waktu + '): tidak menimpa.');
+    else if (writeIfChanged(dir + 'pok.json', JSON.stringify(pk))) changed.push(dir + 'pok.json');
   }
 
   /* berkas bawaan: folder tahun memakai salinan milik data/ */

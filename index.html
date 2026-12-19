@@ -995,6 +995,7 @@ td.tot-start,th.tot-start{border-left:2px solid rgba(21,92,181,.35)}
       <input type="file" id="fi" accept=".xlsx,.xls" hidden>
       <input type="file" id="adk-fi" multiple hidden>
       <input type="file" id="adk-mon-fi" accept=".xlsx,.xls,.csv" hidden>
+      <input type="file" id="adk-pok-fi" accept=".csv,.zip" multiple hidden>
     </div>
   </div>
 </header>
@@ -5664,7 +5665,7 @@ function vRpd(){const m=cur(),D=dash(),tot=Array(12).fill(0);["51","52","53"].fo
   mainTbl=tbl("rpd",[["Bulan",(v,r)=>r[7]===m-1?`<b>${v}</b>`:v],["RPD bulanan",v=>RP(v),1],["RPD kumulatif",v=>RP(v),1],["Kumulatif (%)",v=>pf(v),1],["Realisasi",realCell,1],["Realisasi vs RPD",vsCell,1],["Porsi RPD Bulanan",barCell]],mRows,["Total (12 bulan)",RP(totAll),RP(cum[11]||0),totAll?"100,00%":"–",RP(R),vsFoot,tot[mxIdx]>0?`100,00% · Puncak ${BL[mxIdx]} (${pf(pc(mx,totAll))})`:""]);
   noteMsg=`<div class="nt"><b>Cara membaca grafik:</b> panjang batang membandingkan RPD antarbulan (skala penuh = <b>${BL[mxIdx]}</b>: ${RP(mx)}). Unggah berkas melalui tombol <b>Upload Realisasi per Bulan</b> di atas untuk mengisi realisasi Jan–Des per bulan.</div>`;
  }
- return `<div class="ak">${kp("Total RPD (Hal. III DIPA)",RP(totAll),"belanja, ADK "+A.kode)}${kp("RPD kumulatif s.d. "+BL[effM-1],RP(rk),pf(pc(rk,totAll))+" dari total")}${kp("Realisasi kumulatif s.d. "+BL[effM-1],RP(R),hasMon?"Realisasi per Bulan":("SP2D "+esc(String(meta.ts).slice(0,10))))}${kp("Deviasi vs RPD",`<span class="${dv<-10?"wa":""}">${dv>=0?"+":""}${pf(dv)}</span>`,dv<0?"di bawah rencana":"di atas rencana")}</div>`
+ return `<div class="ak">${kp(A._pok?"Total RPD belanja (POK)":"Total RPD (Hal. III DIPA)",RP(totAll),(A._pok?"rencana bulanan POK ":"belanja, ADK ")+A.kode)}${kp("RPD kumulatif s.d. "+BL[effM-1],RP(rk),pf(pc(rk,totAll))+" dari total")}${kp("Realisasi kumulatif s.d. "+BL[effM-1],RP(R),hasMon?"Realisasi per Bulan":("SP2D "+esc(String(meta.ts).slice(0,10))))}${kp("Deviasi vs RPD",`<span class="${dv<-10?"wa":""}">${dv>=0?"+":""}${pf(dv)}</span>`,dv<0?"di bawah rencana":"di atas rencana")}</div>`
  +vsBox
  +mainTbl
  +noteMsg
@@ -5674,28 +5675,34 @@ function vRpd(){const m=cur(),D=dash(),tot=Array(12).fill(0);["51","52","53"].fo
 function vOut(){const g=new Map();dash().forEach(x=>{const o=g.get(x.so)||{p:0,r:0};o.p+=x.p;o.r+=x.r;g.set(x.so,o)});
  const rows=[...g].map(([k,o])=>{const s=A.so[k]||["(tidak ada di ADK)",0,""];return[k,s[0],s[1],s[2],o.p,o.r,pc(o.r,o.p)]});
  const tp=sum(rows.map(r=>r[4])),tr=sum(rows.map(r=>r[5]));
- return `<div class="nt">Target fisik dari ADK (d_soutput) disandingkan dengan serapan keuangan dashboard. Serapan &lt; 50% atau &gt; 100% ditandai.</div>`
+ return `<div class="nt">${A._pok?"Target fisik (volume RO) dari POK, nama RO &amp; satuan "+esc(perAdk(A.kode))+",":"Target fisik dari ADK (d_soutput)"} disandingkan dengan serapan keuangan dashboard. Serapan &lt; 50% atau &gt; 100% ditandai.</div>`
  +tbl("out",[["RO",v=>v,0,"col-code"],["Uraian",v=>esc(v),0,"col-wrap"],["Target",v=>v?rp(v):"–",1],["Sat.",v=>esc(v||""),0,"col-sm"],["Pagu",v=>rp(v),1],["Realisasi",v=>rp(v),1],["% Keu.",v=>`<span class="${v<50||v>100?"wa":""}">${pf(v)}</span>`,1]],rows,[`Total (${rows.length} RO)`,"","","",rp(tp),rp(tr),pf(pc(tr,tp))])}
+
+function blkPok(){const g=new Map();A.items.forEach(i=>{if(!i[10])return;const c=String(i[12]||"–"),o=g.get(c)||{v:0,n:0};o.v+=i[10];o.n++;g.set(c,o)});
+ const ket=new Map();(A.blokir||[]).forEach(b=>{const c=String(b[0]),t=String(b[1]||"").replace(/Adjutment/i,"Adjustment");const l=ket.get(c)||[];if(t&&!l.includes(t))l.push(t);ket.set(c,l)});
+ const ls=[...g].sort((a,b)=>b[1].v-a[1].v).map(([c,o])=>`kode <b>${esc(c)}</b> ${RP(o.v)} (${o.n} item)${ket.get(c)&&ket.get(c).length?" — "+esc(ket.get(c).join("; ")):""}`);
+ return `<div class="nt">Blokir per kode (POK): ${ls.join(" · ")||"tidak ada"}. Keterangan alasan ${esc(perAdk(A.kode))}. Selisih pagu per RO yang tidak sama dengan blokir (kolom “Tak terjelaskan”) perlu ditelaah.</div>`}
 
 function vBlk(){const aw=sum(A.items.map(i=>i[9])),bl=sum(A.items.map(i=>i[10])),D=dash(),dp=sum(D.map(x=>x.p)),bm=new Map();
  A.items.forEach(i=>{const k=roOf(i),o=bm.get(k)||{a:0,b:0};o.a+=i[9];o.b+=i[10];bm.set(k,o)});const dm=new Map();D.forEach(x=>dm.set(x.so,(dm.get(x.so)||0)+x.p));
  const rows=[...bm].map(([k,o])=>{const d=dm.get(k)||0;return[k,o.a,d,o.a-d,o.b,Math.round(o.a-d-o.b)]}).filter(r=>r[3]||r[4]);
  const s1=sum(rows.map(r=>r[1])),s2=sum(rows.map(r=>r[2])),s3=sum(rows.map(r=>r[3])),s4=sum(rows.map(r=>r[4])),s5=sum(rows.map(r=>r[5]));
- return `<div class="ak">${kp("Pagu awal (ADK)",RP(aw))}${kp("Pagu terblokir (*)",`<span class="wa">${RP(bl)}</span>`,pf(pc(bl,aw))+" dari pagu")}${kp("Pagu efektif",RP(aw-bl))}${kp("Pagu di dashboard",RP(dp),Math.abs(aw-dp-bl)<1?"= pagu awal − blokir ✓":"selisih tidak sama dengan blokir")}</div>`
- +`<div class="nt">Alasan blokir (d_akun): ${A.blokir.map(b=>esc(b[1])+" ("+b[2]+" akun)").join("; ")||"tidak ada"}. Selisih pagu per RO yang tidak sama dengan blokir (kolom “Tak terjelaskan”) perlu ditelaah.</div>`
- +tbl("blk",[["RO",v=>v,0,"col-code"],["Pagu ADK",v=>rp(v),1],["Pagu dashboard",v=>rp(v),1],["Selisih",v=>rp(v),1],["Terblokir",v=>rp(v),1],["Tak terjelaskan",v=>`<span class="${v?"wa":""}">${rp(v)}</span>`,1]],rows,[`Total (${rows.length} RO)`,rp(s1),rp(s2),rp(s3),rp(s4),`<span class="${s5?"wa":""}">${rp(s5)}</span>`])
- +(()=>{const plnIt=A.items.filter(i=>ADK_F.itemSd(A.kode,i).sd==="B"),plnTot=sum(plnIt.map(i=>Number(i[9]||0))),phTot=A.phln.paguphln||plnTot;return phTot>0?`<div class="nt">PHLN/PLN: ADK ini memuat pagu PLN/PHLN sebesar <b>${RP(phTot)}</b> (${plnIt.length?plnIt.length+" item berkode B · ":""}${A.phln.valas} baris d_valas, ${A.phln.ln} baris d_ln).</div>`:`<div class="nt">PHLN/valas: ADK ini memuat ${A.phln.valas} baris d_valas, ${A.phln.ln} baris d_ln, dan pagu PHLN Rp ${rp(A.phln.paguphln)}, sehingga tidak ada pinjaman luar negeri yang dapat dipantau.</div>`})()}
+ const SRC=A._pok?"POK":"ADK";
+ return `<div class="ak">${kp("Pagu awal ("+SRC+")",RP(aw))}${kp("Pagu terblokir (*)",`<span class="wa">${RP(bl)}</span>`,pf(pc(bl,aw))+" dari pagu")}${kp("Pagu efektif",RP(aw-bl))}${kp("Pagu di dashboard",RP(dp),Math.abs(aw-dp-bl)<1?"= pagu awal − blokir ✓":"selisih tidak sama dengan blokir")}</div>`
+ +(A._pok?blkPok():`<div class="nt">Alasan blokir (d_akun): ${A.blokir.map(b=>esc(b[1])+" ("+b[2]+" akun)").join("; ")||"tidak ada"}. Selisih pagu per RO yang tidak sama dengan blokir (kolom “Tak terjelaskan”) perlu ditelaah.</div>`)
+ +tbl("blk",[["RO",v=>v,0,"col-code"],["Pagu "+SRC,v=>rp(v),1],["Pagu dashboard",v=>rp(v),1],["Selisih",v=>rp(v),1],["Terblokir",v=>rp(v),1],["Tak terjelaskan",v=>`<span class="${v?"wa":""}">${rp(v)}</span>`,1]],rows,[`Total (${rows.length} RO)`,rp(s1),rp(s2),rp(s3),rp(s4),`<span class="${s5?"wa":""}">${rp(s5)}</span>`])
+ +(()=>{const plnIt=A.items.filter(i=>ADK_F.itemSd(A.kode,i).sd==="B"),plnTot=sum(plnIt.map(i=>Number(i[9]||0))),phTot=A.phln.paguphln||plnTot;return phTot>0?`<div class="nt">PHLN/PLN: ${A._pok?"POK":"ADK"} ini memuat pagu PLN/PHLN sebesar <b>${RP(phTot)}</b> (${plnIt.length?plnIt.length+" item berkode B · ":""}${A.phln.valas} baris d_valas, ${A.phln.ln} baris d_ln).</div>`:`<div class="nt">PHLN/valas: ADK ini memuat ${A.phln.valas} baris d_valas, ${A.phln.ln} baris d_ln, dan pagu PHLN Rp ${rp(A.phln.paguphln)}, sehingga tidak ada pinjaman luar negeri yang dapat dipantau.</div>`})()}
 
 function vPn(){const p=A.pnbp,r=A.rpd.PNBP||Array(12).fill(0);
  return `<div class="ak">${kp("Target PNBP "+p.akun,RP(p.tahun),"≈ "+RP(p.tahun/12)+"/bulan")}${kp("Proyeksi tahun+1",RP(p.p1))}${kp("Proyeksi tahun+2",RP(p.p2))}${kp("Proyeksi tahun+3",RP(p.p3))}</div>`
  +tbl("pn",[["Bulan",v=>v],["Target",v=>RP(v),1]],r.map((v,i)=>[BL[i],v]),["Total (12 bulan)",RP(sum(r))])
- +`<div class="nt">Realisasi penerimaan PNBP tidak ada di dashboard maupun ADK; panel ini baru menampilkan target.</div>`}
+ +`<div class="nt">Target &amp; rencana penerimaan PNBP ${esc(perAdk(A.kode))} (POK tidak memuat PNBP). Realisasi penerimaan PNBP tidak ada di dashboard maupun ADK; panel ini baru menampilkan target.</div>`}
 
 function vPg(){const k=A.kpa,pg=A.pgj,b51=sum(A.items.filter(i=>i[5].slice(0,2)==="51").map(i=>i[9])),tot=sum(A.items.map(i=>i[9]));
  const rows=Object.entries(pg.gol).map(([g,v])=>[g,v[0],v[1]]);
  return `${k.kpa?"":"<p>🔒 Nama pejabat dan NPWP hanya tampil setelah login Operator.</p>"}<div class="ak">${kp("KPA",esc(k.kpa))}${kp("Bendahara",esc(k.bendahara))}${kp("PPSPM",esc(k.ppspm))}${kp("KPPN / NPWP",esc(A.kppn)+" / "+esc(k.npwp))}</div><div class="ak">${kp("Jumlah pegawai",pg.n)}${kp("Gaji pokok/bulan",RP(pg.gapok))}${kp("Belanja pegawai (51)",RP(b51),pf(pc(b51,tot))+" dari pagu")}</div>`
  +tbl("pg",[["Golongan",v=>"Gol. "+v],["Pegawai",v=>v,1],["Gaji pokok/bulan",v=>RP(v),1]],rows,["Total",pg.n,RP(pg.gapok)])
- +`<div class="nt">Hanya agregat yang disimpan; NIP dan nama pegawai tidak dimuat. Tunjangan tidak termasuk estimasi.</div>`}
+ +`<div class="nt">Data pegawai, KPPN, dan pejabat ${esc(perAdk(A.kode))}${A._pok?"; belanja pegawai (51) dari POK":""}. Hanya agregat yang disimpan; NIP dan nama pegawai tidak dimuat. Tunjangan tidak termasuk estimasi.</div>`}
 
 function vIt(){const ros=[...new Set(A.items.map(roOf))].sort(),q=iq.toLowerCase();
  const sdSet=new Set();A.items.forEach(i=>{const r=ADK_F.itemSd(A.kode,i);if(r.sd)sdSet.add(r.sd);else if(r.weights)Object.keys(r.weights).forEach(k=>sdSet.add(k))});
@@ -5709,19 +5716,19 @@ function vIt(){const ros=[...new Set(A.items.map(roOf))].sort(),q=iq.toLowerCase
  const totJ=sum(L.map(i=>i[9])),totB=sum(L.map(i=>i[10]));
  const rows=L.slice(0,150).map(i=>[roOf(i),(A.K[i[0]+"."+i[1]+"."+i[2]+"."+i[3]]||i[3]),(A.SK[i[0]+"."+i[1]+"."+i[2]+"."+i[3]+"."+i[4]]||i[4]),i[5],ADK_F.sdLabel(A.kode,i)||"–",i[6],i[7],i[8],i[9],i[10]]);
  const sdOpts=`<option value="">Semua Sumber Dana</option>`+sds.map(k=>`<option value="${esc(k)}"${k===isd?" selected":""}>${esc(ADK_F.sdCodeName(k))}${typeof M!=="undefined"&&M.SD&&M.SD[k]?" · "+esc(M.SD[k][1]):""}</option>`).join("");
- return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><input id="adk-q" type="search" placeholder="Cari item / akun…" value="${esc(iq)}" style="max-width:280px"><select id="adk-ro" style="max-width:200px"><option value="">Semua RO</option>${ros.map(r=>`<option${r===iro?" selected":""}>${r}</option>`).join("")}</select><select id="adk-sd" style="max-width:200px">${sdOpts}</select></div><div class="nt">${nf.format(n)} item${n>150?" (menampilkan 150 pertama, persempit pencarian)":""} · Jumlah: <b>${RP(totJ)}</b> · Blokir: <b class="${totB?"wa":""}">${RP(totB)}</b></div>`
+ return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><input id="adk-q" type="search" placeholder="Cari item / akun…" value="${esc(iq)}" style="max-width:280px"><select id="adk-ro" style="max-width:200px"><option value="">Semua RO</option>${ros.map(r=>`<option${r===iro?" selected":""}>${r}</option>`).join("")}</select><select id="adk-sd" style="max-width:200px">${sdOpts}</select></div><div class="nt">${A._pok?"Sumber: POK "+esc(A._pok.waktu||"")+" · nama komponen "+esc(perAdk(A.kode))+" · ":""}${nf.format(n)} item${n>150?" (menampilkan 150 pertama, persempit pencarian)":""} · Jumlah: <b>${RP(totJ)}</b> · Blokir: <b class="${totB?"wa":""}">${RP(totB)}</b></div>`
  +tbl("it",[["RO",v=>v,0,"col-code"],["Komponen",v=>esc(v),0,"col-sm"],["Subkomp.",v=>esc(v),0,"col-sm"],["Akun",v=>v,0,"col-code"],["SD",v=>`<span class="st-pill ${v==="PLN"?"pri":v==="PNBP"?"warn":v==="RM"?"ok":"mut"}">${esc(v)}</span>`,0,"col-sm"],["Item",v=>esc(v),0,"col-wrap"],["Volume",v=>esc(v),0,"col-sm"],["Harga sat.",v=>rp(v),1],["Jumlah",v=>rp(v),1],["Blokir",v=>v?`<span class="wa">${rp(v)}</span>`:"–",1]],rows)}
 
 function vAll(){const m=cur(),monM=ADK_MON.maxMonth(),effM=monM||m,rows=SATL().map(([k,n])=>{const a=ADKS[k],d=X.filter(x=>x.code===k),dp=sum(d.map(x=>x.p)),spR=sum(d.map(x=>x.r)),ms=ADK_MON.summary(k),R=ms?ms.total:spR;
  if(!a)return[k,n,0,0,0,dp,0,R,0,"",!!ms];
  const mRef=ms?(ms.lastIdx+1):effM;
  const t=sum(a.items.map(i=>i[9])),b=sum(a.items.map(i=>i[10])),rc=sum(["51","52","53"].map(j=>sum((a.rpd[j]||[]).slice(0,mRef))));
- return[k,n,1,t,b,dp,rc,R,pc(R,rc),(a._up&&a._up.at)||"",!!ms]});
+ return[k,n,1,t,b,dp,rc,R,pc(R,rc),a._pok?"POK "+(a._pok.waktu||""):((a._up&&a._up.at)||""),!!ms]});
  const n1=rows.filter(r=>r[2]).length,nMon=rows.filter(r=>r[10]).length,totAdk=sum(rows.map(r=>r[3])),totBlk=sum(rows.map(r=>r[4])),totDp=sum(rows.map(r=>r[5])),totRc=sum(rows.map(r=>r[6])),totR=sum(rows.map(r=>r[7]));
- const rLbl=monM?`Realisasi s.d. ${BL[effM-1]}`:"Realisasi";
- return `<div class="ak">${kp("ADK terunggah",n1+" / "+rows.length+" satker",rows.length-n1?(rows.length-n1)+" satker belum ada ADK":"lengkap ✓")}${kp("Total pagu ADK",RP(totAdk))}${kp("Total pagu terblokir",`<span class="wa">${RP(totBlk)}</span>`)}${kp("Total pagu dashboard",RP(totDp))}</div>`
- +tbl("all",[["Kode",v=>v,0,"col-code"],["Satuan kerja",(v,r)=>`<a class="pk" data-pick="${r[0]}">${esc(v)}</a>`,0,"col-sm"],["ADK",v=>v?'<span class="st-pill ok">✓ ada</span>':'<span class="st-pill mut">belum</span>'],["Pagu ADK",(v,r)=>r[2]?rp(v):"–",1],["Blokir",(v,r)=>r[2]&&v?`<span class="wa">${rp(v)}</span>`:"–",1],["Pagu dashboard",v=>rp(v),1],["RPD s.d. "+BL[effM-1],(v,r)=>r[2]?rp(v):"–",1],[rLbl,(v,r)=>`<span title="${r[10]?"Sumber: Realisasi per Bulan":"Sumber: SP2D dashboard"}">${rp(v)}</span>`,1],["% thd RPD",(v,r)=>r[2]?`<span class="${v<90?"wa":""}">${pf(v)}</span>`:"–",1],["Diunggah",v=>esc(v||"–"),0,"col-sm"]],rows,[`Total (${rows.length})`,"",`${n1}/${rows.length}`,rp(totAdk),rp(totBlk),rp(totDp),totRc?rp(totRc):"–",rp(totR),totRc?pf(pc(totR,totRc)):"–",""])
- +`<div class="nt">Klik nama satker untuk membuka analisis rinci. RPD s.d. bulan = RPD kumulatif belanja 51+52+53 hingga ${BL[effM-1]}${nMon?` (${nMon} satker memakai data <b>Realisasi per Bulan</b>)`:""}.</div>`}
+ const rLbl=monM?`Realisasi s.d. ${BL[effM-1]}`:"Realisasi",nPk=SATL().filter(([k])=>ADKS[k]&&ADKS[k]._pok).length;
+ return `<div class="ak">${kp("ADK terunggah",n1+" / "+rows.length+" satker",rows.length-n1?(rows.length-n1)+" satker belum ada ADK":"lengkap ✓")}${kp(nPk?"Total pagu rincian (POK/ADK)":"Total pagu ADK",RP(totAdk),nPk?nPk+" satker memakai POK":"")}${kp("Total pagu terblokir",`<span class="wa">${RP(totBlk)}</span>`)}${kp("Total pagu dashboard",RP(totDp))}</div>`
+ +tbl("all",[["Kode",v=>v,0,"col-code"],["Satuan kerja",(v,r)=>`<a class="pk" data-pick="${r[0]}">${esc(v)}</a>`,0,"col-sm"],["ADK",v=>v?'<span class="st-pill ok">✓ ada</span>':'<span class="st-pill mut">belum</span>'],[nPk?"Pagu rincian":"Pagu ADK",(v,r)=>r[2]?rp(v):"–",1],["Blokir",(v,r)=>r[2]&&v?`<span class="wa">${rp(v)}</span>`:"–",1],["Pagu dashboard",v=>rp(v),1],["RPD s.d. "+BL[effM-1],(v,r)=>r[2]?rp(v):"–",1],[rLbl,(v,r)=>`<span title="${r[10]?"Sumber: Realisasi per Bulan":"Sumber: SP2D dashboard"}">${rp(v)}</span>`,1],["% thd RPD",(v,r)=>r[2]?`<span class="${v<90?"wa":""}">${pf(v)}</span>`:"–",1],["Diunggah",v=>esc(v||"–"),0,"col-sm"]],rows,[`Total (${rows.length})`,"",`${n1}/${rows.length}`,rp(totAdk),rp(totBlk),rp(totDp),totRc?rp(totRc):"–",rp(totR),totRc?pf(pc(totR,totRc)):"–",""])
+ +`<div class="nt">Klik nama satker untuk membuka analisis rinci. ${nPk?`Pagu rincian &amp; RPD memakai POK untuk ${nPk} satker (selebihnya ADK). `:""}RPD s.d. bulan = RPD kumulatif belanja 51+52+53 hingga ${BL[effM-1]}${nMon?` (${nMon} satker memakai data <b>Realisasi per Bulan</b>)`:""}.</div>`}
 
 const V={all:vAll,rpd:vRpd,out:vOut,blk:vBlk,pn:vPn,pg:vPg,it:vIt};
 const SATL=()=>SAT.map(s=>[String(s[0]),s[1]]);let amsg="";
@@ -5752,12 +5759,15 @@ function adkTop(){const e=$("#adk-top");if(!e)return;
  const covPill=$("#adk-cov-pill");
  if(covPill){const nAdk=SAT.filter(s=>ADKS[String(s[0])]).length;covPill.textContent=`${nAdk}/${SAT.length} ADK`}
  const mm=ADK_MON.meta();
+ const nPok=POKD&&POKD.sat?Object.keys(POKD.sat).filter(k=>ADKS[k]&&ADKS[k]._pok).length:0,tAdk=(()=>{const t=new Set(Object.keys(ADKS).map(k=>pokTglAdk(adkMentah(k))).filter(Boolean));return t.size===1?[...t][0]:""})();
+ const pokBadge=nPok?`<span class="adk-mon-pill" title="Angka rincian (item, pagu, blokir, RPD belanja, PLN) mengikuti POK unggahan ${esc(POKD.waktu||"")}. Nama RO/komponen, satuan target, alasan blokir, PNBP, dan pegawai ${tAdk?"per ADK "+esc(tAdk):"dari ADK"}.${POK_BEDA.length?" Pagu POK berbeda dengan pagu dashboard: "+esc(POK_BEDA.join(", "))+" (perbarui POK).":""}">POK ${nPok}/${SAT.length} · ${esc(String(POKD.waktu||"").slice(0,10))}${POK_BEDA.length?" ⚠":""}</span>`:"";
  const mmBadge=mm?`<span class="adk-mon-pill" title="Berkas aktif: ${esc(mm.src)} (${nf.format(mm.count)} satker · ${esc(mm.ts)})">${mm.maxMonth?`Realisasi s.d. ${BL[mm.maxMonth-1]}`:"Realisasi per Bulan siap"}</span>`:"";
  const satOpts=`<option value=""${!ak?" selected":""}>Semua Satker (${SAT.length} satuan kerja)</option>`+SATL().map(([k,n])=>`<option value="${k}"${k===ak?" selected":""}>${ADKS[k]?"✓":"○"} ${k} · ${esc(n)}</option>`).join("");
  const icUp='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>';
  const icMon='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
  const icRst='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>';
- e.innerHTML=`<div class="adk-top-left"><select id="adk-sat" aria-label="Pilih Satuan Kerja ADK">${satOpts}</select>${mmBadge}${amsg?`<span class="adk-st">${esc(amsg)}</span>`:""}</div><div class="adk-actions"><button class="btn sm btn-fisik-soft" id="adk-up" type="button" title="Unggah ADK SatuDJA (.s26xx / .zip / .json, bisa 25 berkas sekaligus)">${icUp}<span>ADK SatuDJA</span></button><button class="btn sm btn-mon-soft" id="adk-mon-up" type="button" title="Unggah Realisasi per Bulan Jan–Des (.xlsx / .xls / .csv sesuai format lampiran)">${icMon}<span>Upload Realisasi per Bulan</span></button><button class="btn sm btn-reset-soft" id="adk-reset" type="button" title="Reset pilihan satker &amp; filter ADK">${icRst}<span>Reset Filter</span></button></div>`;
+ e.innerHTML=`<div class="adk-top-left"><select id="adk-sat" aria-label="Pilih Satuan Kerja ADK">${satOpts}</select>${pokBadge}${mmBadge}${amsg?`<span class="adk-st">${esc(amsg)}</span>`:""}</div><div class="adk-actions"><button class="btn sm btn-fisik-soft" id="adk-pok-up" type="button" title="Unggah Data Detail Penganggaran (POK) dari SAKTI: .csv per satker atau satu .zip berisi 25 berkas. Sumber semua angka rincian.">${icUp}<span>POK</span></button><button class="btn sm btn-fisik-soft" id="adk-up" type="button" title="Unggah ADK SatuDJA (.s26xx / .zip / .json, bisa 25 berkas sekaligus)">${icUp}<span>ADK SatuDJA</span></button><button class="btn sm btn-mon-soft" id="adk-mon-up" type="button" title="Unggah Realisasi per Bulan Jan–Des (.xlsx / .xls / .csv sesuai format lampiran)">${icMon}<span>Upload Realisasi per Bulan</span></button><button class="btn sm btn-reset-soft" id="adk-reset" type="button" title="Reset pilihan satker &amp; filter ADK">${icRst}<span>Reset Filter</span></button></div>`;
+ const pup=$("#adk-pok-up");if(pup)pup.onclick=()=>{const fi=$("#adk-pok-fi");if(fi)fi.click()};
  const up=$("#adk-up");if(up)up.onclick=()=>{const fi=$("#adk-fi");if(fi)fi.click()};
  const mup=$("#adk-mon-up");if(mup)mup.onclick=()=>{const mfi=$("#adk-mon-fi");if(mfi)mfi.click()};
  const rst=$("#adk-reset");if(rst)rst.onclick=resetAdkFilter;
@@ -5789,6 +5799,133 @@ if(adkEl){
  });
 }
 
+/* ===== POK (Data Detail Penganggaran): sumber SEMUA angka rincian (item, pagu, blokir, RPD belanja, PLN).
+   ADK hanya pelengkap nama & keterangan (nama RO/komponen/subkomponen, satuan target, teks alasan blokir,
+   PNBP, pegawai, PHLN/valas, KPPN). ADKS[k] berisi gabungan; ADK asli disimpan di ADK_ASLI. ===== */
+let POKD=null,POK_BEDA=[];const ADK_ASLI={};
+const POK_SUMBER="Data Detail Penganggaran (POK)";
+const pokTglAdk=a=>{const m=/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(String((a&&a._up&&a._up.at)||""));return m?m[1]+"-"+m[2]+"-"+m[3]:""};
+function adkMentah(k){const a=ADKS[k];return a&&a._pok?(ADK_ASLI[k]||null):(a||null)}
+const perAdk=k=>{const t=pokTglAdk(adkMentah(k));return t?"per ADK "+t:"per ADK"};
+function adkAsli(){const o={};Object.keys(ADKS).forEach(k=>{const a=adkMentah(k);if(a)o[k]=a});return o}
+function pokGabung(raw,p,k){
+ const it=p.i,items=new Array(it.length),z=()=>Array(12).fill(0);
+ const rpd={"51":z(),"52":z(),"53":z(),PNBP:raw&&raw.rpd&&Array.isArray(raw.rpd.PNBP)?raw.rpd.PNBP.slice():z()};
+ let pln=0;
+ for(let n=0;n<it.length;n++){const r=it[n];
+  /* POK: [prog,keg,out,subout,komp,subkomp,akun,sd,uraian,volume,harga,jumlah,blokir,kodeBlokir,[12 bulan]] → bentuk item ADK (+kode blokir) */
+  items[n]=[r[1],r[2],r[3],r[4],r[5],r[6],r[8],r[9],Number(r[10])||0,Number(r[11])||0,Number(r[12])||0,r[7],r[13]||""];
+  const j=String(r[6]).slice(0,2),b=r[14];if(rpd[j]&&Array.isArray(b))for(let m=0;m<12;m++)rpd[j][m]+=Number(b[m])||0;
+  if(r[7]==="B")pln+=Number(r[11])||0;
+ }
+ const base=raw||{kode:k,thang:p.t||0,kppn:"",kpa:{kpa:"",bendahara:"",ppspm:"",npwp:"",email:""},pnbp:{akun:"",tahun:0,p1:0,p2:0,p3:0},pgj:{n:0,gol:{},gapok:0},blokir:[],phln:{valas:0,ln:0,paguphln:0},K:{},SK:{},so:{}};
+ const soA=base.so||{},vo=p.vo||{},so=Object.assign({},soA);
+ new Set(items.map(i=>i[0]+"."+i[1]+"."+i[2])).forEach(key=>{const s=soA[key],nm=s&&s[0]?s[0]:((typeof M!=="undefined"&&M.SO&&M.SO[key]||[])[0]||"(nama RO belum ada di ADK)");
+  so[key]=[nm,vo[key]!=null?Number(vo[key])||0:(s?s[1]:0),s?s[2]:""]});
+ return Object.assign({},base,{kode:k,items,rpd,so,SK:Object.assign({},p.sk||{},base.SK||{}),K:Object.assign({},base.K||{}),phln:Object.assign({},base.phln||{valas:0,ln:0},{paguphln:pln}),_pok:{waktu:p.w||(POKD&&POKD.waktu)||"",berkas:p.f||""},_adkAda:!!raw});
+}
+function pokTerap(){
+ Object.keys(ADKS).forEach(k=>{const a=ADKS[k];if(a&&!a._pok)ADK_ASLI[k]=a});
+ const S=POKD&&POKD.sat?POKD.sat:{};
+ Object.keys(ADKS).forEach(k=>{if(ADKS[k]&&ADKS[k]._pok&&!S[k]){if(ADK_ASLI[k])ADKS[k]=ADK_ASLI[k];else delete ADKS[k]}});
+ POK_BEDA=[];
+ const dp=new Map();(typeof X!=="undefined"&&Array.isArray(X)?X:[]).forEach(x=>dp.set(x.code,(dp.get(x.code)||0)+Number(x.p||0)));
+ Object.keys(S).forEach(k=>{const p=S[k];if(!p||!Array.isArray(p.i)||!p.i.length||!SAT.some(s=>String(s[0])===k))return;
+  ADKS[k]=pokGabung(ADK_ASLI[k]||null,p,k);
+  const ef=p.i.reduce((s,r)=>s+(Number(r[11])||0)-(Number(r[12])||0),0);
+  if(dp.has(k)&&Math.abs(ef-dp.get(k))>=1)POK_BEDA.push(k);
+ });
+}
+function pokCsv(s){if(s.charCodeAt(0)===0xFEFF)s=s.slice(1);const R=[];let row=[],f="",q=false;
+ for(let i=0,L=s.length;i<L;i++){const c=s[i];
+  if(q){if(c==='"'){if(s[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===","){row.push(f);f=""}else if(c==="\n"){row.push(f);R.push(row);row=[];f=""}else if(c!=="\r")f+=c}
+ if(f!==""||row.length){row.push(f);R.push(row)}return R}
+const POK_KOL=["KDSATKER","KODE_PROGRAM","KODE_KEGIATAN","KODE_OUTPUT","KODE_SUBOUTPUT","VOLUME_SUBOUTPUT","KODE_KOMPONEN","KODE_SUBKOMPONEN","URAIAN_SUBKOMPONEN","KODE_AKUN","URAIAN_ITEM","SUMBER_DANA","VOLKEG","SATKEG","HARGASAT","TOTAL","KODE_BLOKIR","NILAI_BLOKIR"];
+/* satu CSV → {kode:{i,sk,vo}}; melempar galat bila kolom tidak lengkap atau ada baris yang rencana bulanannya ≠ jumlah. */
+function pokUrai(teks,nama){
+ const R=pokCsv(teks);if(R.length<2)throw Error(nama+": berkas kosong");
+ const H=R[0].map(h=>h.trim().toUpperCase()),ix=h=>H.indexOf(h);
+ const kurang=POK_KOL.filter(h=>ix(h)<0);for(let m=1;m<=12;m++)if(ix("POK_NILAI_"+m)<0)kurang.push("POK_NILAI_"+m);
+ if(kurang.length)throw Error(nama+": bukan berkas Data Detail Penganggaran (kolom tidak ada: "+kurang.slice(0,4).join(", ")+(kurang.length>4?", …":"")+")");
+ const c={};POK_KOL.forEach(h=>c[h]=ix(h));const cb=[],vk=[],sk=[];for(let m=1;m<=12;m++)cb.push(ix("POK_NILAI_"+m));for(let n=1;n<=4;n++){vk.push(ix("VOL_KEG_"+n));sk.push(ix("SAT_KEG_"+n))}
+ const num=v=>{const x=parseFloat(v);return isFinite(x)?x:0},tx=v=>String(v==null?"":v).replace(/\s+/g," ").trim(),out={};let salah=0,contoh="";
+ for(let r=1;r<R.length;r++){const w=R[r];if(w.length<2&&!tx(w[0]))continue;
+  const k=tx(w[c.KDSATKER]);if(!/^\d{6}$/.test(k))throw Error(nama+": kode satker tidak valid di baris "+(r+1));
+  const o=out[k]||(out[k]={i:[],sk:{},vo:{}});
+  const keg=tx(w[c.KODE_KEGIATAN]),opt=tx(w[c.KODE_OUTPUT]),so=tx(w[c.KODE_SUBOUTPUT]),kp=tx(w[c.KODE_KOMPONEN]),sb=tx(w[c.KODE_SUBKOMPONEN]);
+  const vp=[];for(let n=0;n<4;n++){const v=vk[n]>=0?num(w[vk[n]]):0,s=sk[n]>=0?tx(w[sk[n]]):"";if(v)vp.push(v+(s?" "+s:""))}
+  if(!vp.length){const v=num(w[c.VOLKEG]),s=tx(w[c.SATKEG]);if(v)vp.push(v+(s?" "+s:""))}
+  const bl=cb.map(i=>num(w[i])),tot=num(w[c.TOTAL]),bsum=bl.reduce((a,b)=>a+b,0);
+  if(Math.abs(bsum-tot)>=1){salah++;if(!contoh)contoh="baris "+(r+1)+" ("+tx(w[c.URAIAN_ITEM]).slice(0,40)+")"}
+  o.i.push([tx(w[c.KODE_PROGRAM]),keg,opt,so,kp,sb,tx(w[c.KODE_AKUN]),tx(w[c.SUMBER_DANA]),tx(w[c.URAIAN_ITEM]),vp.join(" x "),num(w[c.HARGASAT]),tot,num(w[c.NILAI_BLOKIR]),tx(w[c.KODE_BLOKIR]),bl.some(Boolean)?bl:0]);
+  const ks=keg+"."+opt+"."+so;if(!(ks in o.vo))o.vo[ks]=num(w[c.VOLUME_SUBOUTPUT]);
+  const nm=tx(w[c.URAIAN_SUBKOMPONEN]);if(nm)o.sk[ks+"."+kp+"."+sb]=nm;
+ }
+ if(salah)throw Error(nama+": "+salah+" baris rencana bulanan (POK_NILAI_1–12) tidak sama dengan TOTAL, mis. "+contoh+". Berkas tidak diterapkan.");
+ return out;
+}
+async function pokBacaBerkas(fs){
+ const td=new TextDecoder("utf-8"),T=[];
+ for(const f of fs){const u8=new Uint8Array(await f.arrayBuffer());
+  if(u8.length>=4&&u8[0]===0x50&&u8[1]===0x4b&&u8[2]===0x03&&u8[3]===0x04){const ent=await ZIP.extract(u8,n=>/\.csv$/i.test(n));const ns=Object.keys(ent);if(!ns.length)throw Error(f.name+": ZIP tidak berisi berkas .csv");ns.forEach(n=>T.push([n.split(/[\\/]/).pop(),td.decode(ent[n])]))}
+  else T.push([f.name,td.decode(u8)]);
+ }
+ return T;
+}
+function pokSimpan(){
+ if(!isGAS||!POKD)return;
+ const n=Object.keys(POKD.sat).length,L="Menyimpan POK "+n+" satker ke server";
+ const go=tok=>{setSync(true,L+"…");
+  google.script.run.withSuccessHandler(r=>{setSync(false);
+   if(r&&r.success){toast("☁ POK tersimpan ke server ("+n+" satker).");return}
+   if(!window.handleAuthRejection(r,L,go)){const m=String(r&&r.message||"");toast(/Fungsi tidak dikenal/.test(m)?"Server belum diperbarui ke versi yang menyimpan POK. Perbarui Situs.gs, lalu unggah ulang POK. Data POK hanya aktif di sesi ini.":"Gagal menyimpan POK: "+esc(m),true)}
+  }).withFailureHandler(x=>{setSync(false);toast("Error server: "+esc((x&&x.message)||x||""),true)}).savePok(POKD,tok)};
+ window.requireOperatorAuth(L,go);
+}
+async function pokUnggah(fs){
+ const er=[],baru={},asal={};
+ try{
+  setSync(true,"Membaca berkas POK…");await new Promise(r=>setTimeout(r,0));
+  const T=await pokBacaBerkas(fs);
+  for(let n=0;n<T.length;n++){
+   if(T.length>3){setSync(true,`Membaca POK ${n+1}/${T.length}: ${T[n][0]}…`);await new Promise(r=>setTimeout(r,0))}
+   try{const o=pokUrai(T[n][1],T[n][0]);Object.keys(o).forEach(k=>{if(baru[k])er.push(k+": muncul di dua berkas ("+asal[k]+" & "+T[n][0]+"), dipakai yang terakhir");baru[k]=o[k];asal[k]=T[n][0]})}
+   catch(x){er.push((x&&x.message)||String(x))}
+  }
+ }catch(x){er.push((x&&x.message)||String(x))}
+ setSync(false);
+ /* Penjaga tahun & data: pagu efektif POK (jumlah − blokir) harus sama dengan pagu dashboard tahun terpilih. Yang berbeda tidak diterapkan. */
+ const th=window.DSB_TAHUN&&DSB_TAHUN.tahun,dp=new Map();X.forEach(x=>dp.set(x.code,(dp.get(x.code)||0)+Number(x.p||0)));
+ const ok=[];
+ Object.keys(baru).forEach(k=>{
+  if(!SAT.some(s=>String(s[0])===k)){er.push(k+": bukan satker dashboard");return}
+  const p=baru[k],tot=p.i.reduce((s,r)=>s+r[11],0),bl=p.i.reduce((s,r)=>s+r[12],0),ef=tot-bl;
+  if(!dp.has(k)){er.push(k+": belum ada data SP2D tahun "+(th||"")+" untuk dicocokkan; unggah SP2D dulu");return}
+  if(Math.abs(ef-dp.get(k))>=1){er.push(k+": pagu efektif POK Rp "+rp(ef)+" ≠ pagu dashboard Rp "+rp(dp.get(k))+" (beda tahun/revisi); tidak diterapkan");return}
+  ok.push(k);
+ });
+ if(ok.length){
+  const w=new Date(),pd=v=>String(v).padStart(2,"0"),wk=pd(w.getDate())+"-"+pd(w.getMonth()+1)+"-"+w.getFullYear()+" "+pd(w.getHours())+":"+pd(w.getMinutes());
+  const sat=Object.assign({},POKD&&POKD.sat||{});ok.forEach(k=>{sat[k]=Object.assign(baru[k],{w:wk,f:asal[k]})});
+  POKD={sumber:POK_SUMBER,tahun:th||0,waktu:wk,sat};
+  pokTerap();ak=ak&&ADKS[ak]?ak:ok[0];
+  amsg=ok.length+" POK satker diterapkan"+(er.length?", "+er.length+" catatan":"");
+  adkRender();adkKpis();if(typeof render==="function")render();
+  pokSimpan();
+ }
+ if(er.length)toast((ok.length?"POK: ":"POK tidak diterapkan: ")+esc(er.slice(0,3).join(" | "))+(er.length>3?" (+"+(er.length-3)+" lagi)":""),true);
+}
+function muatPok(){
+ if(!isGAS)return;
+ google.script.run.withSuccessHandler(r=>{
+  const d=r&&r.success&&r.data?r.data.pok:null;
+  if(r&&r.success&&!(r.data&&r.data.live)&&window.DSB_TAHUN&&DSB_TAHUN.kosong)return;
+  POKD=d&&d.sat&&typeof d.sat==="object"?d:null;
+  pokTerap();adkRender();adkKpis();if(typeof render==="function")render();
+ }).withFailureHandler(()=>{}).getPok();
+}
+
 /* ===== Unggah ADK banyak satker (RAR / ZIP / JSON) + Batch Chunking ===== */
 const REQ=["kode","rpd","so","items","kpa","pnbp","pgj","blokir","phln","K","SK"],LSA="dsb_adk_v1";
 function chk(o){if(!o||typeof o!=="object")throw Error("isi berkas bukan objek ADK");const m=REQ.filter(k=>o[k]==null);if(m.length)throw Error("field tidak lengkap ("+m.join(", ")+")");o.kode=String(o.kode);
@@ -5818,7 +5955,7 @@ async function parseAdkBytes(u8,fname,depth){
 async function readAdk(f){return parseAdkBytes(new Uint8Array(await f.arrayBuffer()),f.name,0)}
 
 function saveAdkLocal(){
- try{localStorage.setItem(LSA,JSON.stringify(ADKS,(k,v)=>k==="kpa"&&v&&typeof v==="object"?{kpa:"",bendahara:"",ppspm:"",npwp:"",email:""}:v));return true}catch(e){return false}
+ try{localStorage.setItem(LSA,JSON.stringify(adkAsli(),(k,v)=>k==="kpa"&&v&&typeof v==="object"?{kpa:"",bendahara:"",ppspm:"",npwp:"",email:""}:v));return true}catch(e){return false}
 }
 
 function syncAdk(list){
@@ -5866,7 +6003,7 @@ if(adkFi)adkFi.onchange=async e=>{
   catch(x){er.push(f.name+": "+((x&&x.message)||x))}
  }
  setSync(false);
- ok.forEach(o=>{ADKS[o.kode]=o});
+ ok.forEach(o=>{ADKS[o.kode]=o});pokTerap();
  let localOk=true;
  if(ok.length){ak=ok[0].kode;localOk=saveAdkLocal();syncAdk(ok)}
  amsg=ok.length?(ok.length+" ADK satker dimuat ("+(ok.length>5?ok.slice(0,4).map(o=>o.kode).join(", ")+", …":ok.map(o=>o.kode).join(", "))+")"+(er.length?", "+er.length+" gagal":"")):"";
@@ -5877,14 +6014,18 @@ if(adkFi)adkFi.onchange=async e=>{
  if(er.length)toast("Gagal ("+er.length+" berkas): "+esc(er.slice(0,3).join(" | "))+(er.length>3?"…":""),true);
 };
 
+const pokFi=$("#adk-pok-fi");
+if(pokFi)pokFi.onchange=e=>{const fs=[...e.target.files];e.target.value="";if(fs.length)pokUnggah(fs)};
+
 const monFi=$("#adk-mon-fi");
 if(monFi)monFi.onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)ADK_MON.upload(f)};
 
-try{const l=JSON.parse(localStorage.getItem(LSA)||"null");if(l&&typeof l==="object")Object.keys(l).forEach(k=>{if(l[k]&&l[k].items)ADKS[k]=l[k]})}catch(e){}
+try{const l=JSON.parse(localStorage.getItem(LSA)||"null");if(l&&typeof l==="object")Object.keys(l).forEach(k=>{if(l[k]&&l[k].items&&!l[k]._pok)ADKS[k]=l[k]})}catch(e){}
+pokTerap();
 if(isGAS){
  window.muatAdk=()=>google.script.run.withSuccessHandler(r=>{
   if(r&&r.success&&r.data&&r.data.adk){
-   Object.keys(r.data.adk).forEach(k=>{ADKS[k]=r.data.adk[k]});
+   Object.keys(r.data.adk).forEach(k=>{ADKS[k]=r.data.adk[k]});pokTerap();
    saveAdkLocal();adkRender();adkKpis();
    if(typeof render==="function")render();
    if(typeof st!=="undefined"&&st.tab==="shat3"&&typeof table==="function"&&typeof curF==="function")table(curF());
@@ -5896,6 +6037,7 @@ if(isGAS){
    adkRender();
   }
  }).withFailureHandler(()=>{}).getMonthlyRealisasi();
+ muatPok();
 }
 
 document.querySelectorAll("#adk [data-at]").forEach(b=>b.onclick=()=>{tab=b.dataset.at;if(tab==="all")ak="";sk="";adkRender()});
