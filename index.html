@@ -3199,15 +3199,45 @@ function uploadShat3Fisik(f){
     }catch(e){msg("<b>Gagal membaca Data Fisik.</b> "+esc(errTxt(e)),1)}
   },30);
 }
+/* Realisasi keuangan SHAT = Realisasi Akrual (komitmen + SPM nonkontraktual), dialokasikan proporsional pagu ke baris SP2D (komponen 051-054). Estimasi per komponen; total per prefiks COA tetap = akrual. */
+let SHAK={st:0,al:null,key:null};
+function shatAkAktif(){return !!(AKR&&!AKR.vacant&&Array.isArray(AKR.coa)&&AKR.coa.length)}
+function shatAkMuat(){
+  if(AKR||SHAK.st)return;
+  SHAK.st=1;
+  akAmbilServer().then(rs=>{
+    const dt=rs&&rs.success&&rs.data?rs.data:{},lv=!!dt.live;
+    if(!AKR){
+      if(!dt.akrual||(!lv&&window.DSB_TAHUN&&DSB_TAHUN.kosong))AKR=akKosong();
+      else{AKR=dt.akrual;if(!lv){const T=window.DSB_TAHUN&&DSB_TAHUN.tahun,ty=(String(AKR.tgl_data||AKR.waktu_unduh||"").match(/(20\d{2})/)||[])[1];if(T&&ty&&+ty!==T&&!(+ty===T+1&&/jan|feb|mar|-0[1-3]-/i.test(String(AKR.tgl_data||AKR.waktu_unduh))))AKR=akKosong()}}
+      try{const o=JSON.parse(localStorage.getItem(AK_LS)||"null");if(o&&o.diunggah&&o.coa&&akTs(o.waktu_unduh)>akTs(AKR.waktu_unduh))AKR=o}catch(e){}
+    }
+    SHAK.st=2;if(st.tab==="shat3"&&typeof render==="function")render()
+  }).catch(()=>{SHAK.st=2})
+}
+function shatAkAlok(){
+  if(!shatAkAktif())return null;
+  if(SHAK.al&&SHAK.key===AKR&&SHAK.xr===X)return SHAK.al;
+  const ak=new Map();for(const c of AKR.coa)ak.set(c[0],(Number(c[2])||0)+(Number(c[3])||0));
+  const grp=new Map();
+  for(const x of X){if(!Array.isArray(x.det))continue;for(const d of x.det){const pre=String(d[0]).split(".").slice(0,12).join(".");if(!ak.has(pre))continue;let g=grp.get(pre);if(!g){g={p:0,l:[]};grp.set(pre,g)}g.p+=Number(d[2])||0;g.l.push(d)}}
+  const al=new Map();
+  for(const[pre,g]of grp){const A=ak.get(pre);for(const d of g.l)al.set(d,g.p>0?A*(Number(d[2])||0)/g.p:A/g.l.length)}
+  SHAK.al=al;SHAK.key=AKR;SHAK.xr=X;return al;
+}
 function buildShat3Data(F){
   const F3=F.filter(x=>x.so===SHAT3_SO);
   const bySat=new Map();
+  shatAkMuat();
+  const ALOK=shatAkAlok();
   for(const x of F3){
+    let xr=x.r;
+    if(ALOK&&Array.isArray(x.det)){xr=0;for(const d of x.det)xr+=ALOK.get(d)||0}
     let o=bySat.get(x.code);
     if(!o){o={code:x.code,a:x.sn,srcRows:[],akMap:new Map(),coaComps:new Map(),hasCoaComp:false,p:0,r:0};bySat.set(x.code,o)}
-    o.srcRows.push(x);o.p+=x.p;o.r+=x.r;
+    o.srcRows.push(x);o.p+=x.p;o.r+=xr;
     const ao=o.akMap.get(x.ak)||{ak:x.ak,akNm:x.akNm||M.AK[x.ak]||"",p:0,r:0};
-    ao.p+=x.p;ao.r+=x.r;o.akMap.set(x.ak,ao);
+    ao.p+=x.p;ao.r+=xr;o.akMap.set(x.ak,ao);
     if(Array.isArray(x.det)&&x.det.length){
       for(const d of x.det){
         const cmp=pickShat3Comp(String(d[0]||"").split("."));
@@ -3215,7 +3245,7 @@ function buildShat3Data(F){
         o.hasCoaComp=true;
         const k=["051","052","053","054"].includes(cmp)?cmp:"oth";
         const co=o.coaComps.get(k)||{p:0,r:0};
-        co.p+=Number(d[2]||0);co.r+=Number(d[3]||0);
+        co.p+=Number(d[2]||0);co.r+=ALOK?(ALOK.get(d)||0):Number(d[3]||0);
         o.coaComps.set(k,co);
       }
     }
@@ -3275,7 +3305,7 @@ function buildShat3Data(F){
     row.potPct=(row.potTot!==null&&row.p>0)?(row.potTot/row.p*100):null;
     rows.push(row);
   }
-  return{rows,hasAnyOth,coaSatCnt,adkSatCnt,fisSatCnt};
+  return{rows,hasAnyOth,coaSatCnt,adkSatCnt,fisSatCnt,akOn:!!ALOK};
 }
 function summarizeShat3(rows,comps){
   const tp=rows.reduce((a,x)=>a+x.p,0),tr=rows.reduce((a,x)=>a+x.r,0),ts=tp-tr,tv=pc(tr,tp);
@@ -3322,7 +3352,7 @@ function openShat3Det(row){
   const srcDesc=row.compSrc==="coa"?"Segmen KODE COA (Excel SP2D)":row.compSrc==="adk"?"Pagu RKA-KL ADK DIPA":"Belum ada rincian komponen";
   const kpiHtml=`<div class="det-kpis">
     <div class="det-kpi"><small>Total Pagu (SP2D)</small><b>Rp ${rp(row.p)}</b><span>${row.akList.length} akun aktif · ${row.hasFis?"Target Fisik "+nf.format(row.ft):"Fisik belum diunggah"}</span></div>
-    <div class="det-kpi"><small>Total Realisasi (SP2D)</small><b style="color:var(--g)">Rp ${rp(row.r)}</b><span>Keuangan ${row.p?pf(row.v):"–"}${row.fv!==null?" · Fisik "+pf(row.fv):""}</span></div>
+    <div class="det-kpi"><small>Total Realisasi (${shatAkAktif()?"Akrual":"SP2D"})</small><b style="color:var(--g)">Rp ${rp(row.r)}</b><span>Keuangan ${row.p?pf(row.v):"–"}${row.fv!==null?" · Fisik "+pf(row.fv):""}</span></div>
     <div class="det-kpi"><small>Sisa Pagu &amp; Potensi</small><b class="${row.s<0?"neg":""}">Rp ${rp(row.s)}</b><span>${row.potTot!==null?"Potensi Realisasi: Rp "+rp(row.potTot)+" ("+pf(row.potPct||0)+")":"GAP: "+(row.gap!==null?pf(row.gap):"–")}</span></div>
     <div class="det-kpi"><small>Status &amp; Sumber</small><b><span class="st-pill ${row.stCls}">${esc(row.stLbl)}</span></b><span>${esc(srcDesc)}</span></div>
   </div>`;
@@ -3374,7 +3404,7 @@ function renderShat3(F){
     const px2="c"+ck;
     expCols.push([px2+"ft",ck+" "+nm+" - Fisik Target"],[px2+"fd",ck+" "+nm+" - Fisik Realisasi Dashboard"],[px2+"fk",ck+" "+nm+" - Fisik Realisasi Keuangan"],[px2+"fs",ck+" "+nm+" - Fisik Selisih"],[px2+"p",ck+" "+nm+" - Keuangan Target"],[px2+"r",ck+" "+nm+" - Keuangan Realisasi"],[px2+"v",ck+" "+nm+" - Keuangan (%)"],[px2+"pot",ck+" "+nm+" - Potensi Realisasi"]);
   }
-  expCols.push(["p","Total Target ("+tglSp2d+")"],["r","Total Realisasi ("+tglSp2d+")"],["v","Total Keuangan (%)"],["fv","Realisasi Fisik (%) ("+tglFisik+")"],["gap","GAP (%)"],["potTot","Potensi Realisasi Total (Rp)"],["potPct","Potensi Realisasi Total (%)"]);
+  expCols.push(["p","Total Target ("+tglSp2d+")"],["r","Total Realisasi "+(shatAkAktif()?"Akrual":"SP2D")+" ("+tglSp2d+")"],["v","Total Keuangan (%)"],["fv","Realisasi Fisik (%) ("+tglFisik+")"],["gap","GAP (%)"],["potTot","Potensi Realisasi Total (Rp)"],["potPct","Potensi Realisasi Total (%)"]);
   lastTbl={cols:[],rows,all:expCols,expCols};
   _visRows=rows;
 
@@ -3386,6 +3416,7 @@ function renderShat3(F){
     s3.hidden=false;
     const dsKey=String(meta.src||"")+"|"+String(meta.ts||"")+"|"+String(meta.raw||"")+"|"+String(fisSatCnt);
     let noteHtml="",isFadeOk=false;
+    const akNote=shatAkAktif()?`<div class="shat3-note info"><span><b>ℹ Realisasi Keuangan = Realisasi Akrual</b> (komitmen + SPM nonkontraktual, data ${esc(AKR.tgl_data||"-")}). Kode COA akrual tidak memuat komponen, sehingga pembagian 051–054 dialokasikan <b>proporsional menurut pagu</b> (estimasi). Total per satker tetap sama dengan akrual.</span></div>`:`<div class="shat3-note info"><span><b>ℹ Data Realisasi Akrual belum tersedia</b> untuk tahun ini, realisasi keuangan sementara memakai data SP2D.</span></div>`;
     if(coaSatCnt>0&&coaSatCnt===rawRows.length&&fisSatCnt>0){
       if(_shat3NoteKey!==dsKey){
         isFadeOk=true;
@@ -3404,8 +3435,8 @@ function renderShat3(F){
       return `<div class="shat3-card"><div class="shat3-card-h"><span>${esc(nm)}</span><span class="shat3-card-code">${ck}</span></div><div class="shat3-card-vals"><span>Keu: <b>${cs.r!==null?cp(cs.r):"–"}</b> / ${cs.p!==null?cp(cs.p):"–"}</span><b class="${v!==null?c:""}">${v!==null?pf(v):"–"}</b></div><div class="shat3-card-vals"><span>${fTxt}</span><span>${cs.pot!=null?"Pot: <b>"+cp(cs.pot)+"</b>":""}</span></div><div class="mb"><i class="${c}" style="width:${w}%"></i></div></div>`;
     }).join("");
     const pills=[["all","Semua 40 Kolom"],["051","051 · Pengumpulan Data"],["052","052 · Pemeriksaan Tanah"],["053","053 · SK Hak & Pengesahan"],["054","054 · Sertipikat"],["tot","Ringkasan Total"]];
-    const ctrlHtml=`<div class="shat3-ctrl"><div class="shat3-pills">${pills.map(([id,lb])=>`<button type="button" class="shat3-pill${vw===id?" on":""}" data-s3view="${id}">${lb}</button>`).join("")}</div><span class="sub">SP2D: <b>${esc(tglSp2d)}</b> · Fisik: <b>${esc(tglFisik)}</b></span></div>`;
-    s3.innerHTML=noteHtml+`<div class="shat3-cards">${cards}</div>`+ctrlHtml;
+    const ctrlHtml=`<div class="shat3-ctrl"><div class="shat3-pills">${pills.map(([id,lb])=>`<button type="button" class="shat3-pill${vw===id?" on":""}" data-s3view="${id}">${lb}</button>`).join("")}</div><span class="sub">${shatAkAktif()?"Akrual":"SP2D"}: <b>${esc(shatAkAktif()?(AKR.tgl_data||tglSp2d):tglSp2d)}</b> · Fisik: <b>${esc(tglFisik)}</b></span></div>`;
+    s3.innerHTML=akNote+noteHtml+`<div class="shat3-cards">${cards}</div>`+ctrlHtml;
     clearTimeout(_shat3NoteTm);
     if(isFadeOk){
       _shat3NoteTm=setTimeout(()=>{
@@ -3427,7 +3458,7 @@ function renderShat3(F){
     thEl.className="shat3-head";
     const r1=`<tr class="th-grp1-row"><th rowspan="3" data-s="code" class="col-code">Kode${ar("code")}</th><th rowspan="3" data-s="a" class="sticky-sat">SATKER${ar("a")}</th>`
       +visComps.map(([ck,nm,fullNm])=>`<th colspan="8" class="th-grp-c">${esc(fullNm)}</th>`).join("")
-      +(showTot?`<th colspan="3" rowspan="2" class="th-grp-tot">Total Realisasi<br>${esc(tglSp2d)}</th><th rowspan="2" class="th-grp-c">Realisasi Fisik<br>${esc(tglFisik)}</th><th rowspan="2" class="th-grp-c">GAP</th><th colspan="2" rowspan="2" class="th-grp-tot">POTENSI REALISASI</th>`:"")
+      +(showTot?`<th colspan="3" rowspan="2" class="th-grp-tot">Total Realisasi ${shatAkAktif()?"Akrual":"SP2D"}<br>${esc(tglSp2d)}</th><th rowspan="2" class="th-grp-c">Realisasi Fisik<br>${esc(tglFisik)}</th><th rowspan="2" class="th-grp-c">GAP</th><th colspan="2" rowspan="2" class="th-grp-tot">POTENSI REALISASI</th>`:"")
       +`</tr>`;
     const r2=`<tr class="th-grp2-row">`
       +visComps.map(()=>`<th colspan="4" class="th-fisik grp-start">Fisik</th><th colspan="4" class="th-keu subgrp-start">Keuangan</th>`).join("")
@@ -3486,7 +3517,7 @@ window.__DSB_S6=1;
 async function mkShat3PDF(){
   await lib(JSPDF,hasPdf);
   const F=curF(),q=st.q.trim().toLowerCase(),k=st.ts,dr=st.td;
-  const{rows:rawRows,hasAnyOth,coaSatCnt,fisSatCnt}=buildShat3Data(F);
+  const{rows:rawRows,hasAnyOth,coaSatCnt,fisSatCnt,akOn:akOnP}=buildShat3Data(F);
   let rows=rawRows;
   if(q)rows=rows.filter(r=>(r.code+" "+r.a+" "+r.stLbl).toLowerCase().includes(q));
   if(!rows.length)throw Error("Tidak ada data SHAT ASN Kategori 3 pada filter saat ini.");
@@ -3513,14 +3544,14 @@ async function mkShat3PDF(){
   d.setFillColor(...GO);d.rect(0,27,W,1,"F");
   T(8,1,GO);d.text("KEMENTERIAN ATR/BPN · PROVINSI SULAWESI SELATAN",M0,8.5);
   T(15,1,[255,255,255]);d.text(san("Laporan Progres Fisik & Keuangan SHAT PTSL ASN Kategori 3 (7971.QAA.U03)"),M0,16);
-  const subTxt=san(`Data SP2D: ${tglSp2d} | Data Fisik: ${tglFisik} | ${fl.length?"Filter: "+fl.join(" | "):rows.length+" Satuan Kerja"}`);
+  const subTxt=san(`${shatAkAktif()?"Realisasi: Akrual "+(AKR.tgl_data||"-")+" (komponen 051-054 = alokasi proporsional pagu, estimasi)":"Data SP2D: "+tglSp2d} | Data Fisik: ${tglFisik} | ${fl.length?"Filter: "+fl.join(" | "):rows.length+" Satuan Kerja"}`);
   T(8,0,[216,230,225]);d.text(d.splitTextToSize(subTxt,CW)[0],M0,22.5);
 
   /* 5 Kartu KPI Ringkas */
   y=31.5;
   const kList=[
     ["TOTAL TARGET (PAGU)",cp(tp),"Rp "+rp(tp)],
-    ["TOTAL REALISASI (SP2D)",cp(tr),"Serapan: "+pf(tv)],
+    ["TOTAL REALISASI ("+(akOnP?"AKRUAL":"SP2D")+")",cp(tr),"Serapan: "+pf(tv)],
     ["REALISASI FISIK (054)",tfv!==null?pf(tfv):"-",fisSatCnt?nf.format(fd54Tot)+" / "+nf.format(ftTot)+" bid.":"Data fisik belum diunggah"],
     ["GAP (KEUANGAN - FISIK)",tgap!==null?pf(tgap):"-",ts<0?"Sisa minus Rp "+rp(ts):"Sisa pagu "+cp(ts)],
     ["POTENSI REALISASI",tpot!==null?cp(tpot):"-",tpotPct!==null?pf(tpotPct)+" dari Total Target":"Perlu COA & Data Fisik"]
@@ -3689,7 +3720,7 @@ async function mkShat3PDF(){
     d.setFillColor(82,66,44);d.rect(xP2[6],y,cW2[6],T1,"F");
     d.setFillColor(15,118,110);d.rect(xP2[7],y,cW2[7]+cW2[8],T1,"F");
     T(6.8,1,[255,255,255]);
-    d.text(san("Total Realisasi "+tglSp2d),xP2[2]+(cW2[2]+cW2[3]+cW2[4])/2,y+4.5,{align:"center"});
+    d.text(san("Total Realisasi "+(shatAkAktif()?"Akrual ":"")+tglSp2d),xP2[2]+(cW2[2]+cW2[3]+cW2[4])/2,y+4.5,{align:"center"});
     const fisHdrLns=d.splitTextToSize(san("Realisasi Fisik "+tglFisik),cW2[5]-2);
     if(fisHdrLns.length>1)fisHdrLns.slice(0,2).forEach((ln,j)=>d.text(ln,xP2[5]+cW2[5]/2,y+2.8+j*2.7,{align:"center"}));
     else d.text(fisHdrLns[0],xP2[5]+cW2[5]/2,y+4.5,{align:"center"});
