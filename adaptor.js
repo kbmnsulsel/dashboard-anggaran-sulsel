@@ -46,7 +46,7 @@
   var LS_VCHK = 'dsb_vchk_v1';
   var LS_MAIN = 'dsb_sulsel_v3';          // sama dengan konstanta LS di JavaScript.html
   var VCHK_MS = (C.VER_CHECK_SEC != null ? C.VER_CHECK_SEC : 120) * 1000;
-  var NAMES = ['dataset', 'adk', 'shat3', 'monthly', 'pnbp', 'history'];
+  var NAMES = ['dataset', 'adk', 'shat3', 'monthly', 'pnbp', 'history', 'akrual'];
   var FILE = { dataset: 'dataset.json', adk: 'adk.json', shat3: 'shat3.json', monthly: 'monthly.json', pnbp: 'pnbp.json' };
   var SEC_PUBLIK = { authEnabled: true, authConfigured: true, authorized: false, authMethod: '', hasAllowedEmails: false, activeEmailMasked: '' };
 
@@ -279,6 +279,18 @@
     getShat3Fisik: function (args, ok) {
       var build = function () { return dataOf('shat3').then(function (d) { return okEnv({ fisik: d.fisik || null }); }); };
       subscribe('shat3', ok, build);
+      return build();
+    },
+    /* Realisasi Akrual: data server (live, bila lebih baru dari berkas situs) → berkas situs data[/tahun]/akrual-sulsel.json → null. */
+    getAkrual: function (args, ok) {
+      var build = function () {
+        var l = live.akrual && live.akrual.akrual;
+        if (l) return Promise.resolve(okEnv({ akrual: l, live: true }));
+        return jfetch(DATA + 'akrual-sulsel.json', { cache: 'no-cache' }).then(function (r) { return r.json(); })
+          .then(function (d) { return okEnv({ akrual: d, live: false }); },
+            function (e) { if (/HTTP 404/.test(String(e && e.message))) return okEnv({ akrual: null, live: false }); throw e; });
+      };
+      subscribe('akrual', ok, build);
       return build();
     },
     getPnbp: function (args, ok) {

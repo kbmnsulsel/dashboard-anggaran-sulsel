@@ -1221,7 +1221,8 @@ td.tot-start,th.tot-start{border-left:2px solid rgba(21,92,181,.35)}
         <span class="ek-acts">
           <input type="file" id="ak_file" accept=".xlsx,.zip" multiple hidden>
           <button type="button" class="ek-b" data-ak-rst="1" hidden title="Buang data unggahan dan pakai data situs"><span>Data situs</span></button>
-          <button type="button" class="ek-b" data-ak-json="1" hidden title="Unduh data akrual hasil unggahan (akrual-sulsel.json) untuk dipasang di repositori"><span>Unduh JSON</span></button>
+          <button type="button" class="ek-b ek-pri" data-ak-srv="1" hidden title="Simpan data akrual hasil unggahan ke server (Operator) agar terlihat semua pengguna"><span>Simpan ke server</span></button>
+          <button type="button" class="ek-b" data-ak-json="1" hidden title="Cadangan: unduh data akrual hasil unggahan sebagai akrual-sulsel.json"><span>Unduh JSON</span></button>
           <button type="button" class="ek-b" data-ak-upd="1" title="Unggah berkas Ketersediaan Dana (.xlsx, boleh banyak, atau .zip) untuk memperbarui data akrual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Update data</span></button>
           <button type="button" class="ek-b ek-pri" data-ak-pdf="1" title="Cetak PDF kertas F4 lanskap sesuai tampilan saat ini (Buka Semua / Tutup Semua), format sama dengan Ringkasan Eksekutif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Cetak</span></button>
           <button type="button" class="ek-b" data-ak-xls="1" title="Export ke Excel (.xlsx): hierarki lengkap, rincian akun, dan rekonsiliasi pagu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Export</span></button>
@@ -2756,6 +2757,7 @@ function akAktif(t){const k=t.closest("[data-ak]");if(k){const key=k.dataset.ak;
   if(t.closest("[data-ak-xls]")){akExport();return}
   if(t.closest("[data-ak-upd]")){const f=$("#ak_file");if(f)f.click();return}
   if(t.closest("[data-ak-rst]")){akKembali();return}
+  if(t.closest("[data-ak-srv]")){akSimpanServer();return}
   if(t.closest("[data-ak-json]")){akUnduhJson()}}
 /* Cetak: tata letak cetak browser (F4 lanskap), warna terang khusus cetak */
 function akCetak(){document.body.setAttribute("data-print","akrual");
@@ -3018,10 +3020,34 @@ async function akUnggah(files){
     AKR=N;try{localStorage.setItem(AK_LS,JSON.stringify(N))}catch(e){}
     akrualView(true);
     const nb=N.satker_diperbarui.length,sm=N.satker.length;
-    akCatat("Data diperbarui dari "+R.nBerkas+" berkas ("+nb+" satker, unduh "+N.waktu_unduh+"). "+(nb<sm?"Satker lain tetap memakai data sebelumnya. ":"")+"Tersimpan di browser ini; klik \"Unduh JSON\" bila ingin dipasang untuk semua pengguna.");
+    akCatat("Data diperbarui dari "+R.nBerkas+" berkas ("+nb+" satker, unduh "+N.waktu_unduh+"). "+(nb<sm?"Satker lain tetap memakai data sebelumnya. ":"")+"Tersimpan di browser ini.");
+    if(typeof secState!=="undefined"&&secState.authorized)akSimpanServer();
+    else akCatat("Data diperbarui dari "+R.nBerkas+" berkas ("+nb+" satker, unduh "+N.waktu_unduh+"). "+(nb<sm?"Satker lain tetap memakai data sebelumnya. ":"")+"Baru tersimpan di browser ini. Klik \"Simpan ke server\" (perlu masuk sebagai Operator) agar terlihat semua pengguna.");
   }catch(e){akCatat("Gagal memperbarui data: "+(e&&e.message?e.message:e),1)}
   finally{AK.busyU=0;akTombol("[data-ak-upd]",0,"Update data");const f=$("#ak_file");if(f)f.value=""}
 }
+/* Data akrual: server (per tahun) atau berkas situs. Balasan susulan (data server yang lebih baru) memperbarui tampilan bila belum ada unggahan lokal. */
+function akAmbilServer(){return new Promise((res,rej)=>{let awal=1;
+  google.script.run.withSuccessHandler(r=>{if(awal){awal=0;res(r);return}akLive(r)}).withFailureHandler(e=>{if(awal){awal=0;rej(e)}}).getAkrual()})}
+function akLive(r){const n=r&&r.success&&r.data&&r.data.live?r.data.akrual:null;
+  if(!n||!n.coa||!AKR||AKR.diunggah)return;
+  if(!AKR.vacant&&akTs(n.waktu_unduh)&&akTs(n.waktu_unduh)<=akTs(AKR.waktu_unduh))return;
+  AKR=n;if($("#ak_ket"))akrualView(true)}
+/* Simpan hasil unggahan ke server (hanya Operator) agar terlihat semua pengguna. */
+function akSimpanServer(){
+  if(!AKR||!AKR.diunggah||AK.busyS)return;
+  const S={...AKR};delete S.diunggah;S.sumber=String(S.sumber||"").replace("(diunggah pengguna)","(diunggah Operator)");
+  const L="Menyimpan data akrual ke server";
+  const go=tok=>{AK.busyS=1;akTombol("[data-ak-srv]",1,"Simpan ke server");
+    google.script.run
+      .withSuccessHandler(res=>{AK.busyS=0;akTombol("[data-ak-srv]",0,"Simpan ke server");
+        if(res&&res.success){AKR=S;try{localStorage.removeItem(AK_LS)}catch(e){}akrualView(true);
+          akCatat("Data akrual tersimpan di server (unduh "+S.waktu_unduh+"). Pengguna lain melihatnya saat membuka atau memuat ulang halaman.",0)}
+        else if(!window.handleAuthRejection(res,L,go)){const m=String(res&&res.message||"");
+          akCatat(/Fungsi tidak dikenal/.test(m)?"Server belum diperbarui ke versi yang menyimpan data akrual. Data tetap tersimpan di browser ini.":"Gagal menyimpan ke server: "+m,1)}})
+      .withFailureHandler(err=>{AK.busyS=0;akTombol("[data-ak-srv]",0,"Simpan ke server");akCatat("Error server: "+errTxt(err),1)})
+      .saveAkrual(S,tok)};
+  window.requireOperatorAuth(L,go)}
 function akKembali(){try{localStorage.removeItem(AK_LS)}catch(e){}AKR=null;akrualView().then(()=>akCatat("Kembali memakai data situs.",0))}
 function akUnduhJson(){const b=new Blob([JSON.stringify(AKR)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="akrual-sulsel.json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 async function akExport(){const T=akBuild();if(!T)return;const b=document.querySelector("[data-ak-xls]");const sp=b&&b.querySelector("span");if(b){b.disabled=true;if(sp)sp.textContent="Menyiapkan…"}
@@ -3037,13 +3063,15 @@ async function akExport(){const T=akBuild();if(!T)return;const b=document.queryS
 const akKosong=()=>({vacant:1,sumber:"",total:{pagu_span:0,blokir_span:0,pagu_efektif:0,komitmen:0,spm_nonkontraktual:0,akrual:0,sisa:0,selisih_pagu_sakti:0,lock:0},satker:[],coa:[],lock:[]});
 async function akrualView(){
   const ket=$("#ak_ket"),cat=$("#ak_cat");if(!ket)return;
-  if(!AKR){try{const r=await fetch((window.DSB_TAHUN?DSB_TAHUN.data:"data/")+"akrual-sulsel.json",{cache:"no-cache"});if(r.status===404||(window.DSB_TAHUN&&DSB_TAHUN.kosong)){AKR=akKosong()}else{if(!r.ok)throw Error("HTTP "+r.status);AKR=await r.json();const T=window.DSB_TAHUN&&DSB_TAHUN.tahun,ty=(String(AKR.tgl_data||AKR.waktu_unduh||"").match(/(20\d{2})/)||[])[1];if(T&&ty&&+ty!==T&&!(+ty===T+1&&/jan|feb|mar|-0[1-3]-/i.test(String(AKR.tgl_data||AKR.waktu_unduh))))AKR=akKosong()}try{const o=JSON.parse(localStorage.getItem(AK_LS)||"null");if(o&&o.diunggah&&o.coa&&akTs(o.waktu_unduh)>akTs(AKR.waktu_unduh))AKR=o}catch(e){}}
+  if(!AKR){try{const rs=await akAmbilServer(),dt=rs&&rs.success&&rs.data?rs.data:{},lv=!!dt.live;
+      if(!dt.akrual||(!lv&&window.DSB_TAHUN&&DSB_TAHUN.kosong)){AKR=akKosong()}else{AKR=dt.akrual;if(!lv){const T=window.DSB_TAHUN&&DSB_TAHUN.tahun,ty=(String(AKR.tgl_data||AKR.waktu_unduh||"").match(/(20\d{2})/)||[])[1];if(T&&ty&&+ty!==T&&!(+ty===T+1&&/jan|feb|mar|-0[1-3]-/i.test(String(AKR.tgl_data||AKR.waktu_unduh))))AKR=akKosong()}}
+      try{const o=JSON.parse(localStorage.getItem(AK_LS)||"null");if(o&&o.diunggah&&o.coa&&akTs(o.waktu_unduh)>akTs(AKR.waktu_unduh))AKR=o}catch(e){}}
     catch(e){ket.textContent="Data realisasi akrual belum dapat dimuat.";return}}
   if(!AKB){AKB=1;const sec=$("#akrual");sec.addEventListener("click",e=>akAktif(e.target));const fi=$("#ak_file");if(fi)fi.addEventListener("change",()=>akUnggah(fi.files));sec.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest("[data-ak],[data-aks]")){e.preventDefault();akAktif(e.target)}})}
   const T=AKR.total,pct=pc(T.akrual,T.pagu_efektif);
   if(AKR.vacant){ket.innerHTML=`Belum ada data akrual tahun ${window.DSB_TAHUN?DSB_TAHUN.tahun:""}. Klik <b>Update data</b> lalu pilih berkas Ketersediaan Dana (.xlsx atau .zip) dari MyIntress tahun ini.`}
   else ket.innerHTML=`Pagu efektif <b>Rp ${rp(T.pagu_efektif)}</b> · Realisasi akrual <b>Rp ${rp(T.akrual)}</b> (<b>${pf(pct)}</b>) · Sisa <b>Rp ${rp(T.sisa)}</b> · Lock pagu <b>Rp ${rp(T.lock||0)}</b> · Sisa dapat digunakan <b>Rp ${rp(T.sisa-(T.lock||0))}</b><br><span style="color:var(--muted)">Komitmen Rp ${rp(T.komitmen)} + SPM nonkontraktual Rp ${rp(T.spm_nonkontraktual)}</span>`;
-  const rb=document.querySelector("[data-ak-rst]"),jb=document.querySelector("[data-ak-json]");if(rb)rb.hidden=!AKR.diunggah;if(jb)jb.hidden=!AKR.diunggah;
+  const rb=document.querySelector("[data-ak-rst]"),jb=document.querySelector("[data-ak-json]"),sb=document.querySelector("[data-ak-srv]");if(rb)rb.hidden=!AKR.diunggah;if(jb)jb.hidden=!AKR.diunggah;if(sb)sb.hidden=!AKR.diunggah;
   const t=akGambar();
   cat.innerHTML=`Pagu efektif sama dengan Ringkasan Eksekutif (pagu SPAN/ADK dikurangi blokir). Realisasi akrual = komitmen + SPM nonkontraktual dari MyIntress (Ketersediaan Dana, unduh ${AKR.waktu_unduh||"-"}); angka tidak dibulatkan atau dibagi ulang. Pagu SAKTI lebih tinggi <b>Rp ${rp(T.selisih_pagu_sakti)}</b> (belum ada di SPAN/DIPA dan belum direalisasikan), tidak ikut dihitung. Lock pagu (bagian pagu yang masih dalam proses revisi sehingga belum dapat digunakan, termasuk di dalam sisa pagu) tidak ada pada berkas Ketersediaan Dana; angkanya diambil dari data publik KAWAL ATR/BPN (data 16-12-2026, dibulatkan ribuan rupiah), dicocokkan per satker, RO, akun, dan sumber dana. Sisa dapat digunakan = sisa pagu dikurangi lock pagu. MyIntress mencatat akrual per kode COA tanpa nomor RO, sehingga kode COA yang dipakai beberapa RO ditampilkan sebagai satu baris "gabungan n RO" dengan akrual tidak dibagi per RO.`}
 function navBadges(){
