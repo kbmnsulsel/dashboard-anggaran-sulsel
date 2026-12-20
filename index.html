@@ -3135,12 +3135,21 @@ function akFiltIsi(){
     sel.value=cur}}
 function akFiltUbah(sel){const dim=sel.dataset.akf,set=st.f[dim];if(!set)return;set.clear();if(sel.value)sel.value.split("|").forEach(k=>set.add(k));if(dim==="sat"&&st.f.unit)st.f.unit.clear();st.pg=0;render();akGambar()}
 function akFiltReset(){resetAllFilters();akGambar()}
+/* Lock pagu per kode COA: satker yang punya POK revisi memakai lock hasil POK revisi (menu Analisis ADK DIPA → Lock Pagu);
+   satker lain tetap memakai data KAWAL ATR/BPN (AKR.lock). Lock POK yang kode COA-nya tidak ada di data akrual dicatat sebagai "lepas". */
+function akLockMap(){const m=new Map((AKR&&AKR.lock||[]).map(a=>[a[0],a[1]])),P=typeof window.pokLockK5==="function"?window.pokLockK5():null;
+  if(!P||!P.sats.length)return{m,pok:[],lepas:0};
+  const S=new Set(P.sats);for(const k of [...m.keys()])if(S.has(k.slice(0,6)))m.delete(k);
+  const pakai=new Set();for(const c of (AKR&&AKR.coa||[])){const s=String(c[0]).split("."),q=[s[0],s[2],String(s[3]||"").slice(5),s[4],String(s[5]||"").charAt(0)].join("|");if(P.m.has(q)&&!pakai.has(q)){pakai.add(q);m.set(c[0],(m.get(c[0])||0)+P.m.get(q))}}
+  let lepas=0;P.m.forEach((v,q)=>{if(!pakai.has(q))lepas+=v});return{m,pok:P.sats,lepas}}
+function akLockTot(){const L=akLockMap();let t=L.lepas;L.m.forEach(v=>{t+=v});return{t,L}}
+window.akSegar=function(){const v=$("#akrual"),w=v&&v.closest(".view");if(AKR&&v&&!(w&&w.hidden))akrualView()};
 /* Pohon Satker > Seksi/Bidang > RO > Akun. Pagu mengikuti Ringkasan Eksekutif (data SP2D/ADK); akrual dari MyIntress per kode COA. */
 function akBuild(){
   const pm=new Map(),fa=hasAnyFilter();
   for(const x of X){if(!Array.isArray(x.det)||(fa&&!ok(x)))continue;for(const d of x.det){const pre=String(d[0]).split(".").slice(0,12).join(".");let e=pm.get(pre);if(!e){e={ros:new Map(),u:x.u,sd:x.sdCode||x.sd};pm.set(pre,e)}e.ros.set(x.so,(e.ros.get(x.so)||0)+d[2])}}
   if(!pm.size&&!fa)return null;
-  const lm=new Map((AKR.lock||[]).map(a=>[a[0],a[1]])),mk=(k,n)=>({k,n,p:0,km:0,sp:0,r:0,lk:0,c:new Map(),d:[]}),S=new Map();let miss=0;
+  const lm=akLockMap().m,mk=(k,n)=>({k,n,p:0,km:0,sp:0,r:0,lk:0,c:new Map(),d:[]}),S=new Map();let miss=0;
   for(const c of AKR.coa){
     const pre=c[0],km=c[2],sp=c[3],lk=lm.get(pre)||0,code=pre.slice(0,6),ak=pre.split(".")[2],e=pm.get(pre);
     let unit,roK,roN,p,chip="",tip="",cd="",tx="";
@@ -3502,12 +3511,12 @@ async function akrualView(){
       try{const o=JSON.parse(localStorage.getItem(AK_LS)||"null");if(o&&o.diunggah&&o.coa&&akTs(o.waktu_unduh)>akTs(AKR.waktu_unduh))AKR=o}catch(e){}}
     catch(e){ket.textContent="Data realisasi akrual belum dapat dimuat.";return}}
   if(!AKB){AKB=1;const sec=$("#akrual");sec.addEventListener("click",e=>akAktif(e.target));sec.addEventListener("change",e=>{const t=e.target.closest&&e.target.closest("select[data-akf]");if(t)akFiltUbah(t)});const rs=$("#ak-rs");if(rs)rs.addEventListener("click",akFiltReset);const fi=$("#ak_file");if(fi)fi.addEventListener("change",()=>akUnggah(fi.files));sec.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest("[data-ak],[data-aks]")){e.preventDefault();akAktif(e.target)}})}
-  const T=AKR.total,pct=pc(T.akrual,T.pagu_efektif);
+  const T=AKR.total,pct=pc(T.akrual,T.pagu_efektif),LKT=akLockTot();
   if(AKR.vacant){ket.innerHTML=`Belum ada data akrual tahun ${window.DSB_TAHUN?DSB_TAHUN.tahun:""}. Klik <b>Update data</b> lalu pilih berkas Ketersediaan Dana (.xlsx atau .zip) dari MyIntress tahun ini.`}
-  else ket.innerHTML=`Pagu efektif <b>Rp ${rp(T.pagu_efektif)}</b> · Realisasi akrual <b>Rp ${rp(T.akrual)}</b> (<b>${pf(pct)}</b>) · Sisa <b>Rp ${rp(T.sisa)}</b> · Lock pagu <b>Rp ${rp(T.lock||0)}</b> · Sisa dapat digunakan <b>Rp ${rp(T.sisa-(T.lock||0))}</b><br><span style="color:var(--muted)">Komitmen Rp ${rp(T.komitmen)} + SPM nonkontraktual Rp ${rp(T.spm_nonkontraktual)}</span>`;
+  else ket.innerHTML=`Pagu efektif <b>Rp ${rp(T.pagu_efektif)}</b> · Realisasi akrual <b>Rp ${rp(T.akrual)}</b> (<b>${pf(pct)}</b>) · Sisa <b>Rp ${rp(T.sisa)}</b> · Lock pagu <b>Rp ${rp(LKT.t)}</b> · Sisa dapat digunakan <b>Rp ${rp(T.sisa-LKT.t)}</b><br><span style="color:var(--muted)">Komitmen Rp ${rp(T.komitmen)} + SPM nonkontraktual Rp ${rp(T.spm_nonkontraktual)}</span>`;
   const rb=document.querySelector("[data-ak-rst]"),jb=document.querySelector("[data-ak-json]"),sb=document.querySelector("[data-ak-srv]");if(rb)rb.hidden=!AKR.diunggah;if(jb)jb.hidden=!AKR.diunggah;if(sb)sb.hidden=!AKR.diunggah;
   const t=akGambar();
-  cat.innerHTML=`Pagu efektif sama dengan Ringkasan Eksekutif (pagu SPAN/ADK dikurangi blokir). Realisasi akrual = komitmen + SPM nonkontraktual dari MyIntress (Ketersediaan Dana, unduh ${AKR.waktu_unduh||"-"}); angka tidak dibulatkan atau dibagi ulang. Pagu SAKTI lebih tinggi <b>Rp ${rp(T.selisih_pagu_sakti)}</b> (belum ada di SPAN/DIPA dan belum direalisasikan), tidak ikut dihitung. Lock pagu (bagian pagu yang masih dalam proses revisi sehingga belum dapat digunakan, termasuk di dalam sisa pagu) tidak ada pada berkas Ketersediaan Dana; angkanya diambil dari data publik KAWAL ATR/BPN (data 16-12-2026, dibulatkan ribuan rupiah), dicocokkan per satker, RO, akun, dan sumber dana. Sisa dapat digunakan = sisa pagu dikurangi lock pagu. MyIntress mencatat akrual per kode COA tanpa nomor RO, sehingga kode COA yang dipakai beberapa RO ditampilkan sebagai satu baris "gabungan n RO" dengan akrual tidak dibagi per RO.`}
+  cat.innerHTML=`Pagu efektif sama dengan Ringkasan Eksekutif (pagu SPAN/ADK dikurangi blokir). Realisasi akrual = komitmen + SPM nonkontraktual dari MyIntress (Ketersediaan Dana, unduh ${AKR.waktu_unduh||"-"}); angka tidak dibulatkan atau dibagi ulang. Pagu SAKTI lebih tinggi <b>Rp ${rp(T.selisih_pagu_sakti)}</b> (belum ada di SPAN/DIPA dan belum direalisasikan), tidak ikut dihitung. Lock pagu (bagian pagu yang masih dalam proses revisi sehingga belum dapat digunakan, termasuk di dalam sisa pagu) tidak ada pada berkas Ketersediaan Dana. ${LKT.L.pok.length?`Untuk <b>${LKT.L.pok.length} satker</b> (${LKT.L.pok.map(esc).join(", ")}) angkanya dari <b>POK revisi</b> yang diunggah di menu Analisis ADK DIPA (penurunan pagu efektif item belanja non-pegawai dibanding POK berlaku)${LKT.L.lepas?`, termasuk Rp ${rp(LKT.L.lepas)} yang kode COA-nya belum ada di data akrual`:""}; satker lain`:"Angkanya"} diambil dari data publik KAWAL ATR/BPN (data 16-12-2026, dibulatkan ribuan rupiah), dicocokkan per satker, RO, akun, dan sumber dana. Sisa dapat digunakan = sisa pagu dikurangi lock pagu. MyIntress mencatat akrual per kode COA tanpa nomor RO, sehingga kode COA yang dipakai beberapa RO ditampilkan sebagai satu baris "gabungan n RO" dengan akrual tidak dibagi per RO.`}
 function navBadges(){
   const a=auditStat(),ba=$("#nb-audit");
   if(ba){ba.hidden=!(a&&a.w>0);ba.textContent=a?a.w:""}
@@ -5932,7 +5941,7 @@ async function pokUnggah(fs){
   POKD={sumber:POK_SUMBER,tahun:th||0,waktu:wk,sat};
   ok.forEach(k=>{if(!rev[k])return;const c=pokKunci(k,rev[k]);if(c&&(c.sama||(c.h1&&c.h1===sat[k].h))){delete rev[k];er.push(k+": POK revisi sama dengan POK berlaku baru, lock pagu dihapus")}});
   if(Object.keys(rev).length)POKD.rev=rev;
-  pokTerap();ak=ak&&ADKS[ak]?ak:ok[0];
+  pokTerap();akSegarLock();ak=ak&&ADKS[ak]?ak:ok[0];
   amsg=ok.length+" POK satker diterapkan"+(er.length?", "+er.length+" catatan":"");
   adkRender();adkKpis();if(typeof render==="function")render();
   pokSimpan();
@@ -5969,9 +5978,12 @@ async function pokUnggahRev(fs){
   if(c.cocok<nB*0.5){er.push(k+": isi POK revisi terlalu berbeda dari POK berlaku (beda tahun/satker?); tidak diterapkan");return}
   ok.push(k);POKD.rev=Object.assign({},POKD.rev||{},{[k]:o});
  });
- if(ok.length){ak=ok[0];tab="lk";amsg=ok.length+" POK revisi diterapkan"+(er.length?", "+er.length+" catatan":"");adkRender();adkKpis();pokSimpan()}
+ if(ok.length){ak=ok[0];tab="lk";amsg=ok.length+" POK revisi diterapkan"+(er.length?", "+er.length+" catatan":"");adkRender();adkKpis();akSegarLock();pokSimpan()}
  if(er.length)toast((ok.length?"POK revisi: ":"POK revisi tidak diterapkan: ")+esc(er.slice(0,3).join(" | "))+(er.length>3?" (+"+(er.length-3)+" lagi)":""),true);
 }
+/* Untuk menu Realisasi Akrual: lock POK revisi per kunci COA (satker|akun|program|kegiatan+output|huruf sumber dana). */
+window.pokLockK5=function(){const m=new Map(),sats=[];SATL().forEach(([k])=>{const c=pokKunci(k);if(!c)return;sats.push(k);c.L.forEach(([r,,,d])=>{const q=[k,r[6],r[0],r[1]+r[2],String(r[7]||"").charAt(0)].join("|");m.set(q,(m.get(q)||0)+d)})});return{m,sats}};
+const akSegarLock=()=>{if(typeof window.akSegar==="function")window.akSegar()};
 function lockRingkas(){const R=[];SATL().forEach(([k,n])=>{const c=pokKunci(k);if(c)R.push([k,n,c])});return R}
 
 function muatPok(){
@@ -5980,7 +5992,7 @@ function muatPok(){
   const d=r&&r.success&&r.data?r.data.pok:null;
   if(r&&r.success&&!(r.data&&r.data.live)&&window.DSB_TAHUN&&DSB_TAHUN.kosong)return;
   POKD=d&&d.sat&&typeof d.sat==="object"?d:null;
-  pokTerap();adkRender();adkKpis();if(typeof render==="function")render();
+  pokTerap();adkRender();adkKpis();if(typeof render==="function")render();akSegarLock();
  }).withFailureHandler(()=>{}).getPok();
 }
 
