@@ -951,8 +951,25 @@ td.tot-start,th.tot-start{border-left:2px solid rgba(21,92,181,.35)}
  #nav:not(:hover):not(:focus-within) .nav-btn{justify-content:center;padding:11px 0;gap:0}
  #nav .nav-btn{white-space:nowrap}
  #nav .nav-btn>span:not(.nav-ic):not(.nb){overflow:hidden;text-overflow:ellipsis}
+ /* Konten ikut menyesuaikan lebar sidebar: tidak tertutup saat sidebar melebar */
+ body{transition:padding-left .18s ease}
+ .kpi-sticky{transition:left .18s ease}
+ #nav:hover,#nav:focus-within{box-shadow:none}
+ body.sb-lebar{padding-left:240px!important}
+ body.sb-lebar .kpi-sticky{left:240px!important}
+}
+@media (min-width:901px){
+ body:has(#nav:hover),body:has(#nav:focus-within){padding-left:240px!important}
+ body:has(#nav:hover) .kpi-sticky,body:has(#nav:focus-within) .kpi-sticky{left:240px!important}
 }
 </style>
+<script>
+(function(){function pasang(){var n=document.getElementById("nav");if(!n)return;var b=document.body,t=function(){b.classList.toggle("sb-lebar",n.matches(":hover")||n.contains(document.activeElement))};
+n.addEventListener("mouseenter",t);n.addEventListener("mouseleave",t);n.addEventListener("focusin",t);n.addEventListener("focusout",function(){setTimeout(t,0)});
+n.addEventListener("click",function(e){if(e.detail>0){var a=document.activeElement;if(a&&n.contains(a)&&a.blur)setTimeout(function(){a.blur();t()},0)}});
+var r;b.addEventListener("transitionend",function(e){if(e.target===b&&e.propertyName==="padding-left"){clearTimeout(r);r=setTimeout(function(){window.dispatchEvent(new Event("resize"))},30)}})}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",pasang);else pasang()})();
+</script>
 </head>
 <body data-tampil="ringkas">
 
