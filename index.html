@@ -3460,8 +3460,10 @@ async function akBacaBerkas(files){
     const wb=XLSX.read(buf,{type:"array"}),ws=wb.Sheets[wb.SheetNames[0]],A=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
     const hi=A.findIndex(r=>r&&String(r[0]).trim()==="NO"&&/Kode COA/i.test(String(r[1])));
     if(hi<0)throw Error("Berkas \""+nm+"\" bukan ekspor Ketersediaan Dana (baris judul tidak ditemukan).");
-    const nz=x=>String(x==null?"":x).replace(/[\s\u00a0_]+/g," ").trim().toLowerCase(),H=A[hi].map(nz),
-      ix=n=>{const i=H.indexOf(nz(n));if(i<0)throw Error("Kolom \""+n+"\" tidak ada pada berkas \""+nm+"\". Kolom yang ditemukan: "+A[hi].map(x=>String(x==null?"":x).replace(/\s+/g," ").trim()).filter(Boolean).join(", ")+".");return i};
+    /* Judul kolom bisa satu baris (format lama) atau dua baris: grup "SAKTI"/"SPAN" di atas, nama kolom di bawah (format sejak 21-12-2026). */
+    const nz=x=>String(x==null?"":x).replace(/[\s\u00a0_]+/g," ").trim().toLowerCase(),HT=A[hi],HS=A[hi+1]&&!/^\d{6}\./.test(String(A[hi+1][1]||"").trim())?A[hi+1]:[],
+      HJ=HT.map((t,i)=>HS[i]!=null&&String(HS[i]).trim()!==""?HS[i]:t),H=HJ.map(nz),
+      ix=n=>{const i=H.indexOf(nz(n));if(i<0)throw Error("Kolom \""+n+"\" tidak ada pada berkas \""+nm+"\". Kolom yang ditemukan: "+HJ.map(x=>String(x==null?"":x).replace(/\s+/g," ").trim()).filter(Boolean).join(", ")+".");return i};
     const c={k:1,ps:ix("Pagu Sakti"),bs:ix("Blokir Sakti"),km:ix("Realisasi Kom Sakti"),sp:ix("Realisasi SPM Sakti"),pp:ix("Pagu SPAN"),bp:ix("Blokir SPAN")};
     const mw=/(\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2})/.exec(String((A[1]||[])[0]||""));if(mw){const t=akTs(mw[1]);if(t>ts){ts=t;waktu=mw[1]+" WITA"}}
     const sat=new Set();
