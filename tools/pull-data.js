@@ -67,6 +67,8 @@ async function tarikTahun(tahun, dir) {
   if (adaKontrak) out.kontrak = await get({ action: 'live', name: 'kontrak', v: v0.ver.kontrak, ...q });
   const adaPok = v0.ver.pok != null && String(v0.ver.pok) !== '0';
   if (adaPok) out.pok = await get({ action: 'live', name: 'pok', v: v0.ver.pok, ...q });
+  const adaBulan = v0.ver.bulan != null && String(v0.ver.bulan) !== '0';
+  if (adaBulan) out.bulan = await get({ action: 'live', name: 'bulan', v: v0.ver.bulan, ...q });
   const v1 = await get({ action: 'ver', ...q });
   if (JSON.stringify(v1.ver) !== JSON.stringify(v0.ver)) { console.log('Data berubah saat ditarik; ulangi satu kali.'); v0 = v1; for (const n of Object.keys(out)) out[n] = await get({ action: 'live', name: n, v: v0.ver[n], ...q }); }
 
@@ -106,6 +108,17 @@ async function tarikTahun(tahun, dir) {
     let lama = null; try { lama = JSON.parse(fs.readFileSync(D(dir + 'pok.json'), 'utf8')); } catch (e) {}
     if (lama && tsP(lama.waktu) > tsP(pk.waktu)) console.log('POK server (' + pk.waktu + ') lebih lama dari berkas situs (' + lama.waktu + '): tidak menimpa.');
     else if (writeIfChanged(dir + 'pok.json', JSON.stringify(pk))) changed.push(dir + 'pok.json');
+  }
+
+  /* Snapshot bulanan: gabung per bulan; bulan yang sudah ada di situs hanya ditimpa oleh data yang tidak lebih lama. */
+  const bl = out.bulan && out.bulan.bulan;
+  if (bl && typeof bl === 'object' && Object.keys(bl).length) {
+    const tsB = w => { const m = /(\d{2})-(\d{2})-(\d{4})\s+(\d{2}):(\d{2})/.exec(String(w || '')); return m ? m[3] + m[2] + m[1] + m[4] + m[5] : ''; };
+    let lama = {}; try { lama = JSON.parse(fs.readFileSync(D(dir + 'bulan.json'), 'utf8')) || {}; } catch (e) {}
+    const gab = { ...lama };
+    for (const [ym, v] of Object.entries(bl)) { if (!gab[ym] || tsB(gab[ym].ts) <= tsB(v.ts)) gab[ym] = v; else console.log('Bulan ' + ym + ' di server lebih lama dari berkas situs: tidak menimpa.'); }
+    const urut = {}; Object.keys(gab).sort().forEach(k => { urut[k] = gab[k]; });
+    if (writeIfChanged(dir + 'bulan.json', JSON.stringify(urut))) changed.push(dir + 'bulan.json');
   }
 
   /* berkas bawaan: folder tahun memakai salinan milik data/ */
