@@ -1237,7 +1237,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         <table><thead id="th"></thead><tbody id="tb"></tbody><tfoot id="tf"></tfoot></table>
       </div>
       <div class="pg" id="pg"></div>
-      <div class="rinci-foot-note">Pagu Revisi &amp; realisasi: data SP2D MyIntress per COA (sampai Sub Komponen) · Lock Pagu: POK revisi yang diunggah di menu Analisis ADK DIPA · Periode Lalu: realisasi SP2D kumulatif akhir bulan sebelumnya; Periode Ini = s.d. Periode − Periode Lalu · Realisasi Akrual: KAWAL ATR/BPN per COA 12 segmen (tanda “–” bila kodenya dipakai bersama baris lain; lihat tingkat di atasnya). Realisasi pada Laporan Ketersediaan Dana SAKTI dapat lebih besar karena juga menghitung SPM yang belum terbit SP2D. Nama Komponen/Sub Komponen dari ADK DIPA.</div>
+      <div class="rinci-foot-note">Pagu Revisi &amp; realisasi: data SP2D MyIntress per COA (sampai Sub Komponen) · Lock Pagu: POK revisi yang diunggah di menu Analisis ADK DIPA · Periode Lalu: realisasi SP2D kumulatif akhir bulan sebelumnya; Periode Ini = s.d. Periode − Periode Lalu · Realisasi Akrual: komitmen + SPM nonkontraktual MyIntress (Ketersediaan Dana) per COA 12 segmen (tanda “–” bila kodenya dipakai bersama baris lain; lihat tingkat di atasnya). Realisasi pada Laporan Ketersediaan Dana SAKTI dapat lebih besar karena juga menghitung SPM yang belum terbit SP2D. Nama Komponen/Sub Komponen dari ADK DIPA.</div>
     </section>
 
     <!-- 5. Sorotan & Temuan Otomatis (visible inside Ringkasan) -->
@@ -3171,7 +3171,7 @@ function akFiltIsi(){
 function akFiltUbah(sel){const dim=sel.dataset.akf,set=st.f[dim];if(!set)return;set.clear();if(sel.value)sel.value.split("|").forEach(k=>set.add(k));if(dim==="sat"&&st.f.unit)st.f.unit.clear();st.pg=0;render();akGambar()}
 function akFiltReset(){resetAllFilters();akGambar()}
 /* Lock pagu per kode COA: satker yang punya POK revisi memakai lock hasil POK revisi (menu Analisis ADK DIPA → Lock Pagu);
-   satker lain tetap memakai data KAWAL ATR/BPN (AKR.lock). Lock POK yang kode COA-nya tidak ada di data akrual dicatat sebagai "lepas". */
+   satker lain tetap memakai data lock pagu per COA 16-12-2026 (AKR.lock). Lock POK yang kode COA-nya tidak ada di data akrual dicatat sebagai "lepas". */
 function akLockMap(){const m=new Map((AKR&&AKR.lock||[]).map(a=>[a[0],a[1]])),P=typeof window.pokLockK5==="function"?window.pokLockK5():null;
   if(!P||!P.sats.length)return{m,pok:[],lepas:0};
   const S=new Set(P.sats);for(const k of [...m.keys()])if(S.has(k.slice(0,6)))m.delete(k);
@@ -3425,7 +3425,7 @@ async function akPdf(){
   need(POT?24:16);
   Tx("Catatan:",M,y+1,{z:6.8,b:1,c:MUT});
   const cat1="Pagu efektif: ADK SatuDJA (Pagu DIPA - Blokir), sama dengan Ringkasan Eksekutif \u00b7 Akrual = Komitmen + SPM nonkontraktual (MyIntress, Ketersediaan Dana). % Akrual terhadap Pagu Efektif.";
-  const cat2="Lock pagu: data publik KAWAL ATR/BPN per 16-12-2026 (dibulatkan ribuan); Sisa dapat digunakan = Sisa pagu - Lock pagu. Kode COA yang dipakai beberapa RO ditampilkan sebagai \"gabungan n RO\".";
+  const cat2="Lock pagu: POK revisi (menu Analisis ADK DIPA); satker tanpa POK revisi memakai data lock pagu per 16-12-2026 (dibulatkan ribuan); Sisa dapat digunakan = Sisa pagu - Lock pagu. Kode COA yang dipakai beberapa RO ditampilkan sebagai \"gabungan n RO\".";
   {let yy=y+1;[cat1,cat2].forEach(t=>wrap(t,CW-13,6.8,0,0,3).forEach(l=>{Tx(l,M+13,yy,{z:6.8,c:MUT});yy+=3.5}))}
   const N=d.getNumberOfPages();
   for(let i=1;i<=N;i++){
@@ -3512,9 +3512,10 @@ function akLive(r){const n=r&&r.success&&r.data&&r.data.live?r.data.akrual:null;
   if(!AKR.vacant&&akTs(n.waktu_unduh)&&akTs(n.waktu_unduh)<=akTs(AKR.waktu_unduh))return;
   AKR=n;if($("#ak_ket"))akrualView(true)}
 /* Simpan hasil unggahan ke server (hanya Operator) agar terlihat semua pengguna. */
+const AK_LOCK_SUMBER={nama:"Data lock pagu per COA",tgl_data:"2026-12-16",catatan:"Lock pagu per satker x RO x akun x sumber dana, dibulatkan ribuan rupiah. Dicocokkan ke kode COA 12 segmen lewat data SP2D dashboard."};
 function akSimpanServer(){
   if(!AKR||!AKR.diunggah||AK.busyS)return;
-  const S={...AKR};delete S.diunggah;S.sumber=String(S.sumber||"").replace("(diunggah pengguna)","(diunggah Operator)");
+  const S={...AKR};delete S.diunggah;if(S.sumber_lock)S.sumber_lock=AK_LOCK_SUMBER;S.sumber=String(S.sumber||"").replace("(diunggah pengguna)","(diunggah Operator)");
   const L="Menyimpan data akrual ke server";
   const go=tok=>{AK.busyS=1;akTombol("[data-ak-srv]",1,"Simpan ke server");
     google.script.run
@@ -3551,7 +3552,7 @@ async function akrualView(){
   else ket.innerHTML=`Pagu efektif <b>Rp ${rp(T.pagu_efektif)}</b> · Realisasi akrual <b>Rp ${rp(T.akrual)}</b> (<b>${pf(pct)}</b>) · Sisa <b>Rp ${rp(T.sisa)}</b> · Lock pagu <b>Rp ${rp(LKT.t)}</b> · Sisa dapat digunakan <b>Rp ${rp(T.sisa-LKT.t)}</b><br><span style="color:var(--muted)">Komitmen Rp ${rp(T.komitmen)} + SPM nonkontraktual Rp ${rp(T.spm_nonkontraktual)}</span>`;
   const rb=document.querySelector("[data-ak-rst]"),jb=document.querySelector("[data-ak-json]"),sb=document.querySelector("[data-ak-srv]");if(rb)rb.hidden=!AKR.diunggah;if(jb)jb.hidden=!AKR.diunggah;if(sb)sb.hidden=!AKR.diunggah;
   const t=akGambar();
-  cat.innerHTML=`Pagu efektif sama dengan Ringkasan Eksekutif (pagu SPAN/ADK dikurangi blokir). Realisasi akrual = komitmen + SPM nonkontraktual dari MyIntress (Ketersediaan Dana, unduh ${AKR.waktu_unduh||"-"}); angka tidak dibulatkan atau dibagi ulang. Pagu SAKTI lebih tinggi <b>Rp ${rp(T.selisih_pagu_sakti)}</b> (belum ada di SPAN/DIPA dan belum direalisasikan), tidak ikut dihitung. Lock pagu (bagian pagu yang masih dalam proses revisi sehingga belum dapat digunakan, termasuk di dalam sisa pagu) tidak ada pada berkas Ketersediaan Dana. ${LKT.L.pok.length?`Untuk <b>${LKT.L.pok.length} satker</b> (${LKT.L.pok.map(esc).join(", ")}) angkanya dari <b>POK revisi</b> yang diunggah di menu Analisis ADK DIPA (penurunan pagu efektif item belanja non-pegawai dibanding POK berlaku)${LKT.L.lepas?`, termasuk Rp ${rp(LKT.L.lepas)} yang kode COA-nya belum ada di data akrual`:""}; satker lain`:"Angkanya"} diambil dari data publik KAWAL ATR/BPN (data 16-12-2026, dibulatkan ribuan rupiah), dicocokkan per satker, RO, akun, dan sumber dana. Sisa dapat digunakan = sisa pagu dikurangi lock pagu. MyIntress mencatat akrual per kode COA tanpa nomor RO, sehingga kode COA yang dipakai beberapa RO ditampilkan sebagai satu baris "gabungan n RO" dengan akrual tidak dibagi per RO.`}
+  cat.innerHTML=`Pagu efektif sama dengan Ringkasan Eksekutif (pagu SPAN/ADK dikurangi blokir). Realisasi akrual = komitmen + SPM nonkontraktual dari MyIntress (Ketersediaan Dana, unduh ${AKR.waktu_unduh||"-"}); angka tidak dibulatkan atau dibagi ulang. Pagu SAKTI lebih tinggi <b>Rp ${rp(T.selisih_pagu_sakti)}</b> (belum ada di SPAN/DIPA dan belum direalisasikan), tidak ikut dihitung. Lock pagu (bagian pagu yang masih dalam proses revisi sehingga belum dapat digunakan, termasuk di dalam sisa pagu) tidak ada pada berkas Ketersediaan Dana. ${LKT.L.pok.length?`Untuk <b>${LKT.L.pok.length} satker</b> (${LKT.L.pok.map(esc).join(", ")}) angkanya dari <b>POK revisi</b> yang diunggah di menu Analisis ADK DIPA (penurunan pagu efektif item belanja non-pegawai dibanding POK berlaku)${LKT.L.lepas?`, termasuk Rp ${rp(LKT.L.lepas)} yang kode COA-nya belum ada di data akrual`:""}; satker lain`:"Angkanya"} berasal dari data lock pagu tanggal 16-12-2026 (dibulatkan ribuan rupiah), dicocokkan per satker, RO, akun, dan sumber dana. Sisa dapat digunakan = sisa pagu dikurangi lock pagu. MyIntress mencatat akrual per kode COA tanpa nomor RO, sehingga kode COA yang dipakai beberapa RO ditampilkan sebagai satu baris "gabungan n RO" dengan akrual tidak dibagi per RO.`}
 function navBadges(){
   const a=auditStat(),ba=$("#nb-audit");
   if(ba){ba.hidden=!(a&&a.w>0);ba.textContent=a?a.w:""}
@@ -7424,9 +7425,9 @@ async function ekXls(){
 <script type="text/x-dsb">
 /* ===== Menu Rincian: Program → Kegiatan → KRO → RO → Komponen → Sub Komponen (format Laporan Ketersediaan Dana Detail) =====
    Pagu & realisasi: data SP2D per COA 16 segmen (st.f filter berlaku).
-   Lock pagu: POK revisi per sub komponen (satker ber-POK revisi); satker lain memakai lock KAWAL per COA 12 segmen.
+   Lock pagu: POK revisi per sub komponen (satker ber-POK revisi); satker lain memakai lock pagu per COA 12 segmen (AKR.lock).
    Periode Lalu/Ini: snapshot akhir bulan sebelumnya dari server (bulan.json); Periode Ini = s.d. Periode − Periode Lalu.
-   Realisasi akrual (KAWAL) per COA 12 segmen: tampil di tingkat yang seluruh kodenya hanya milik baris itu. */
+   Realisasi akrual (MyIntress Ketersediaan Dana) per COA 12 segmen: tampil di tingkat yang seluruh kodenya hanya milik baris itu. */
 (function(){
 "use strict";
 const FA_LV=["Program","Kegiatan","KRO","RO","Komponen","Sub Komponen"];
@@ -7497,7 +7498,7 @@ function faBangun(F){
   const BL=bulanLalu();
   if(BL.ada&&!BL.nol)for(const code of sats){const S=BL.s[code];if(!S)continue;
     for(const key in S){const[path,ak,sd]=key.split("|"),ps=path.split("."),so=ps.slice(0,3).join(".");tambahDi(code,so,ak,sd,ps.slice(3).join("."),+S[key]||0,"la")}}
-  /* akrual & lock KAWAL per COA 12 segmen: dipasang di simpul terdalam yang memuat seluruh kode itu sendirian */
+  /* akrual & lock (AKR.lock) per COA 12 segmen: dipasang di simpul terdalam yang memuat seluruh kode itu sendirian */
   preNode.forEach((pn,pre)=>{
     let lv=5;while(lv>0&&pn[lv].size!==1)lv--;
     const a=akr.get(pre)||0,l=lkPre.get(pre)||0;
@@ -7534,7 +7535,7 @@ function faTable(F){
   const RP=v=>rp(v),PC=(r,p)=>p>0?pf(pc(r,p)):"–";
   const bln=BL.ym?BLN[+BL.ym.slice(5)-1]:"";
   const thLa=ada?(BL.nol?"Real. Periode Lalu":"Real. Periode Lalu<small>"+esc(BL.lbl)+"</small>"):"Real. Periode Lalu<small>belum ada data</small>";
-  setH("#th",`<tr><th class="sticky-col fa-ur">Uraian</th><th class="n">Pagu Revisi</th><th class="n">Lock Pagu</th><th class="n" title="${ada?(BL.nol?"Januari: belum ada realisasi bulan lalu":"Realisasi SP2D kumulatif "+esc(BL.lbl)):"Belum ada data SP2D akhir bulan lalu"}">${thLa}</th><th class="n">Real. Periode Ini${bln?`<small>${esc(bln)}</small>`:""}</th><th class="n">Real. s.d. Periode<small>SP2D</small></th><th class="n">%</th><th class="n">Sisa Anggaran</th><th class="n" title="Realisasi akrual KAWAL ATR/BPN (komitmen SAKTI + SPM nonkontraktual)">Realisasi Akrual<small>KAWAL</small></th></tr>`);
+  setH("#th",`<tr><th class="sticky-col fa-ur">Uraian</th><th class="n">Pagu Revisi</th><th class="n">Lock Pagu</th><th class="n" title="${ada?(BL.nol?"Januari: belum ada realisasi bulan lalu":"Realisasi SP2D kumulatif "+esc(BL.lbl)):"Belum ada data SP2D akhir bulan lalu"}">${thLa}</th><th class="n">Real. Periode Ini${bln?`<small>${esc(bln)}</small>`:""}</th><th class="n">Real. s.d. Periode<small>SP2D</small></th><th class="n">%</th><th class="n">Sisa Anggaran</th><th class="n" title="Realisasi akrual MyIntress Ketersediaan Dana (komitmen + SPM nonkontraktual)">Realisasi Akrual<small>MyIntress</small></th></tr>`);
   const dash=`<span class="fa-na" title="Belum ada data akhir bulan lalu">–</span>`,dash0=`<span class="fa-na" title="Data realisasi akrual belum dimuat">–</span>`,dashS=`<span class="fa-na" title="Data akhir bulan lalu tidak memuat satker ini">–</span>`;
   const sel=o=>{const ind=o.lv*14,tg=o.kids.length?`<span class="fa-tg">${o.open?"▾":"▸"}</span>`:`<span class="fa-tg"></span>`;
     return`<tr class="fa-r fa-l${o.lv}" data-fa="${esc(o.id)}"><td class="sticky-col fa-ur"><div class="fa-u" style="padding-left:${ind}px">${tg}<b class="fa-k">${esc(o.c)}</b><span class="fa-n">${esc(o.n||"")}</span></div></td>`+

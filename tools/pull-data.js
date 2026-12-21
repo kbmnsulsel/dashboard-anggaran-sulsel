@@ -87,6 +87,8 @@ async function tarikTahun(tahun, dir) {
   const files = { dataset: 'dataset.json', adk: 'adk.json', shat3: 'shat3.json', monthly: 'monthly.json', pnbp: 'pnbp.json' };
   for (const [n, f] of Object.entries(files)) if (writeIfChanged(dir + f, JSON.stringify(out[n]))) changed.push(dir + f);
   const ak = out.akrual && out.akrual.akrual;
+  /* keterangan sumber lock pagu ditulis netral di berkas situs */
+  if (ak && ak.sumber_lock) ak.sumber_lock = { nama: 'Data lock pagu per COA', tgl_data: ak.sumber_lock.tgl_data || '', catatan: 'Lock pagu per satker x RO x akun x sumber dana, dibulatkan ribuan rupiah. Dicocokkan ke kode COA 12 segmen lewat data SP2D dashboard.' };
   if (ak && Array.isArray(ak.coa) && ak.coa.length) {
     const tsAk = w => { const m = /(\d{2})-(\d{2})-(\d{4})\s+(\d{2}):(\d{2})/.exec(String(w || '')); return m ? m[3] + m[2] + m[1] + m[4] + m[5] : ''; };
     let lama = null; try { lama = JSON.parse(fs.readFileSync(D(dir + 'akrual-sulsel.json'), 'utf8')); } catch (e) {}
