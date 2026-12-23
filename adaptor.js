@@ -256,6 +256,7 @@
     });
   }
 
+  var _pokKini = null;   /* balasan POK terakhir dari server: {v, x} */
   var IMPL = {
     getInitialServerData: function (args, ok) {
       var token = args[0], csig = args[1];
@@ -311,6 +312,18 @@
       };
       subscribe('pok', ok, build);
       return build();
+    },
+    /* POK langsung dari server saat ini (dasar penggabungan unggahan per satker). Diunduh ulang hanya bila versinya berubah sejak pembacaan terakhir. */
+    getPokTerbaru: function () {
+      return apiGetT({ action: 'ver', t: Date.now() }).then(function (r) {
+        var v = r && r.success && r.data && r.data.ver ? r.data.ver.pok : null;
+        if (v == null) throw new Error('versi data server tidak terbaca');
+        if (_pokKini && _pokKini.v === String(v)) return _pokKini.x;
+        return apiGetT({ action: 'live', name: 'pok', v: 'kini-' + Date.now() }).then(function (x) {
+          if (x && x.success && x.data) { _pokKini = { v: String(v), x: x }; if (x.data.pok) live.pok = x.data; }
+          return x;
+        });
+      });
     },
     /* Snapshot realisasi akhir bulan (kolom Periode Lalu/Ini menu Rincian): server (live) → data[/tahun]/bulan.json → null. */
     getBulan: function (args, ok) {

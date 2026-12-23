@@ -881,7 +881,7 @@ td.tot-start,th.tot-start{border-left:2px solid rgba(21,92,181,.35)}
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="config.js"></script>
-<script src="adaptor.js?v=74e65d84fbd6"></script>
+<script src="adaptor.js?v=86b66ed755e5"></script>
 <style id="ak-page"></style>
 <style>#tahun-sel{width:auto;max-width:140px;flex:none;cursor:pointer;font-weight:700;font:inherit;font-weight:700;color:inherit}#tahun-sel option{color:#111827;background:#fff}</style>
 <style id="ak-css">
@@ -6187,14 +6187,45 @@ async function pokBacaBerkas(fs){
  }
  return T;
 }
+/* Unggahan POK yang belum tersimpan di server: sat = POK berlaku, rev = POK revisi, per satker. */
+const POK_TUNDA={sat:{},rev:{}};let POK_SESI=0;
+const pokSatTunda=()=>[...new Set([...Object.keys(POK_TUNDA.sat),...Object.keys(POK_TUNDA.rev)])];
+/* POK langsung dari server saat ini; null bila server belum punya POK. */
+function pokTerbaru(){return new Promise((res,rej)=>{
+ const t=setTimeout(()=>rej(Error("server tidak menjawab dalam 60 detik")),60000),sl=f=>x=>{clearTimeout(t);f(x)};
+ google.script.run.withSuccessHandler(sl(r=>{if(!r||!r.success)return rej(Error(r&&r.message||"balasan server tidak dikenali"));const d=r.data&&r.data.pok;res(d&&d.sat&&typeof d.sat==="object"?d:null)}))
+  .withFailureHandler(sl(rej)).getPokTerbaru()})}
+/* Pasang unggahan yang belum tersimpan di atas POK dasar B (server terbaru): hanya satker yang diunggah yang diganti, kecuali server sudah punya unggahan yang lebih baru. */
+function pokPasang(B){
+ B=B||POKD||{};const D={sat:Object.assign({},B.sat),rev:Object.assign({},B.rev)},er=[];let w=B.waktu||"";
+ ["sat","rev"].forEach(j=>Object.keys(POK_TUNDA[j]).forEach(k=>{const o=POK_TUNDA[j][k],l=D[j][k];
+  if(l&&akTs(l.w)>akTs(o.w)){delete POK_TUNDA[j][k];er.push(k+": server sudah memiliki POK"+(j==="rev"?" revisi":"")+" yang lebih baru ("+l.w+"), unggahan ini tidak dipakai");return}
+  D[j][k]=o;if(akTs(o.w)>akTs(w))w=o.w}));
+ POKD={sumber:POK_SUMBER,tahun:window.DSB_TAHUN&&DSB_TAHUN.tahun||B.tahun||0,waktu:w,sat:D.sat};POK_SESI=1;
+ pokSatTunda().forEach(k=>{if(!D.rev[k])return;const c=pokKunci(k,D.rev[k]);if(c&&(c.sama||(c.h1&&c.h1===D.sat[k].h))){delete D.rev[k];er.push(k+": POK revisi sama dengan POK berlaku, lock pagu dihapus")}});
+ if(Object.keys(D.rev).length)POKD.rev=D.rev;
+ return er;
+}
+/* Ambil POK server terbaru sebelum menggabung. Bila gagal, dipakai POK yang tampil; server dibaca lagi saat menyimpan. */
+async function pokDasar(){
+ if(!isGAS)return POKD;setSync(true,"Mengambil POK terbaru dari server…");
+ try{return await pokTerbaru()||POKD}catch(e){console.warn("POK",e);return POKD}finally{setSync(false)}
+}
+function pokGambar(){pokTerap();adkRender();adkKpis();if(typeof render==="function")render();akSegarLock()}
 function pokSimpan(){
- if(!isGAS||!POKD)return;
- const n=Object.keys(POKD.sat).length,L="Menyimpan POK "+n+" satker ke server";
- const go=tok=>{setSync(true,L+"…");
+ if(!isGAS||!POKD||!pokSatTunda().length)return;
+ const L="Menyimpan POK "+pokSatTunda().length+" satker ke server";
+ const go=async tok=>{setSync(true,L+"…");
+  /* Pasang ulang di atas POK server saat ini agar POK dan lock pagu satker lain tidak tertimpa salinan lama di browser. */
+  try{pokPasang(await pokTerbaru())}
+  catch(e){setSync(false);toast("POK belum disimpan: data server terbaru tidak dapat dibaca ("+esc(errTxt(e))+"). Periksa koneksi, lalu unggah lagi berkasnya.",true);return}
+  if(!pokSatTunda().length){setSync(false);pokGambar();toast("Server sudah memiliki POK yang lebih baru, jadi tidak ada yang disimpan.");return}
+  const S=POKD,K={sat:Object.assign({},POK_TUNDA.sat),rev:Object.assign({},POK_TUNDA.rev)},n=pokSatTunda().length;
   google.script.run.withSuccessHandler(r=>{setSync(false);
-   if(r&&r.success){toast("☁ POK tersimpan ke server ("+n+" satker).");return}
+   if(r&&r.success){["sat","rev"].forEach(j=>Object.keys(K[j]).forEach(k=>{if(POK_TUNDA[j][k]===K[j][k])delete POK_TUNDA[j][k]}));
+    pokGambar();toast("☁ POK tersimpan ke server ("+n+" satker diperbarui).");return}
    if(!window.handleAuthRejection(r,L,go)){const m=String(r&&r.message||"");toast(/Fungsi tidak dikenal/.test(m)?"Server belum diperbarui ke versi yang menyimpan POK. Perbarui Situs.gs, lalu unggah ulang POK. Data POK hanya aktif di sesi ini.":"Gagal menyimpan POK: "+esc(m),true)}
-  }).withFailureHandler(x=>{setSync(false);toast("Error server: "+esc((x&&x.message)||x||""),true)}).savePok(POKD,tok)};
+  }).withFailureHandler(x=>{setSync(false);toast("Error server: "+esc((x&&x.message)||x||""),true)}).savePok(S,tok)};
  window.requireOperatorAuth(L,go);
 }
 async function pokUnggah(fs){
@@ -6221,13 +6252,11 @@ async function pokUnggah(fs){
  });
  if(ok.length){
   const w=new Date(),pd=v=>String(v).padStart(2,"0"),wk=pd(w.getDate())+"-"+pd(w.getMonth()+1)+"-"+w.getFullYear()+" "+pd(w.getHours())+":"+pd(w.getMinutes());
-  const sat=Object.assign({},POKD&&POKD.sat||{});ok.forEach(k=>{sat[k]=Object.assign(baru[k],{w:wk,f:asal[k]})});
-  const rev=Object.assign({},POKD&&POKD.rev||{});
-  POKD={sumber:POK_SUMBER,tahun:th||0,waktu:wk,sat};
-  ok.forEach(k=>{if(!rev[k])return;const c=pokKunci(k,rev[k]);if(c&&(c.sama||(c.h1&&c.h1===sat[k].h))){delete rev[k];er.push(k+": POK revisi sama dengan POK berlaku baru, lock pagu dihapus")}});
-  if(Object.keys(rev).length)POKD.rev=rev;
+  const B=await pokDasar();
+  ok.forEach(k=>{POK_TUNDA.sat[k]=Object.assign(baru[k],{w:wk,f:asal[k]})});
+  er.push(...pokPasang(B));const nPk=ok.filter(k=>POK_TUNDA.sat[k]).length;
   pokTerap();akSegarLock();ak=ak&&ADKS[ak]?ak:ok[0];
-  amsg=ok.length+" POK satker diterapkan"+(er.length?", "+er.length+" catatan":"");
+  amsg=nPk+" POK satker diterapkan"+(er.length?", "+er.length+" catatan":"");
   adkRender();adkKpis();if(typeof render==="function")render();
   pokSimpan();
  }
@@ -6258,6 +6287,7 @@ async function pokUnggahRev(fs){
   for(const[nm,tx]of T){try{const o=pokUrai(tx,nm,true);Object.keys(o).forEach(k=>{baru[k]=o[k];asal[k]=nm})}catch(x){er.push((x&&x.message)||String(x))}}
  }catch(x){er.push((x&&x.message)||String(x))}
  setSync(false);
+ let B=null;if(Object.keys(baru).length){B=await pokDasar();if(B)er.push(...pokPasang(B))}
  const ok=[],w=new Date(),pd=v=>String(v).padStart(2,"0"),wk=pd(w.getDate())+"-"+pd(w.getMonth()+1)+"-"+w.getFullYear()+" "+pd(w.getHours())+":"+pd(w.getMinutes());
  Object.keys(baru).forEach(k=>{
   if(!SAT.some(s=>String(s[0])===k)){er.push(k+": bukan satker dashboard");return}
@@ -6265,9 +6295,10 @@ async function pokUnggahRev(fs){
   const o=Object.assign(baru[k],{w:wk,f:asal[k]}),c=pokKunci(k,o),nB=POKD.sat[k].i.length;
   if(c.sama||(c.h1&&c.h0&&c.h1===c.h0)){er.push(k+": berkas ini sama dengan POK berlaku"+(c.h1?" ("+c.h1+")":"")+", bukan POK revisi");return}
   if(c.cocok<nB*0.5){er.push(k+": isi POK revisi terlalu berbeda dari POK berlaku (beda tahun/satker?); tidak diterapkan");return}
-  ok.push(k);POKD.rev=Object.assign({},POKD.rev||{},{[k]:o});
+  ok.push(k);POK_TUNDA.rev[k]=o;
  });
- if(ok.length){ak=ok[0];tab="lk";amsg=ok.length+" POK revisi diterapkan"+(er.length?", "+er.length+" catatan":"");adkRender();adkKpis();akSegarLock();pokSimpan()}
+ if(B)er.push(...pokPasang(B));if(POKD)pokTerap();
+ if(ok.length){ak=ok[0];tab="lk";amsg=ok.filter(k=>POK_TUNDA.rev[k]).length+" POK revisi diterapkan"+(er.length?", "+er.length+" catatan":"");adkRender();adkKpis();akSegarLock();pokSimpan()}
  if(er.length)toast((ok.length?"POK revisi: ":"POK revisi tidak diterapkan: ")+esc(er.slice(0,3).join(" | "))+(er.length>3?" (+"+(er.length-3)+" lagi)":""),true);
 }
 /* Untuk menu Realisasi Akrual: lock POK revisi per kunci COA (satker|akun|program|kegiatan+output|huruf sumber dana). */
@@ -6284,7 +6315,9 @@ function muatPok(){
  google.script.run.withSuccessHandler(r=>{
   const d=r&&r.success&&r.data?r.data.pok:null;
   if(r&&r.success&&!(r.data&&r.data.live)&&window.DSB_TAHUN&&DSB_TAHUN.kosong)return;
-  POKD=d&&d.sat&&typeof d.sat==="object"?d:null;
+  const D=d&&d.sat&&typeof d.sat==="object"?d:null;
+  /* Balasan susulan tidak boleh menghapus unggahan yang belum tersimpan atau memundurkan POK yang baru disimpan. */
+  if(pokSatTunda().length)pokPasang(D);else if(POK_SESI&&POKD&&(!D||akTs(D.waktu)<akTs(POKD.waktu)))return;else POKD=D;
   pokTerap();adkRender();adkKpis();if(typeof render==="function")render();akSegarLock();
  }).withFailureHandler(()=>{}).getPok();
 }
