@@ -526,6 +526,13 @@ tr.ch{display:table-row;flex:none;margin:0;gap:0;flex-wrap:nowrap;justify-conten
 .ov-tbl th:nth-child(2),.ov-tbl td:nth-child(2){min-width:170px}
 .ov-tbl th:nth-child(3),.ov-tbl td:nth-child(3){min-width:200px}
 .ov-tbl td.n,.ov-tbl th.n{vertical-align:top}
+.ov-tbl tbody tr.ov-g td{background:var(--blue-soft);font-weight:700;border-top:2px solid var(--line)}
+.ov-tbl tbody tr.ov-g small{font-weight:500;color:var(--muted);margin-left:8px;font-size:11.5px}
+.ov-acts{display:flex;gap:8px;flex-wrap:wrap}
+.ov-b{border:1px solid var(--line);background:var(--raised);color:inherit;font:inherit;font-size:13px;font-weight:650;border-radius:10px;padding:8px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.ov-b:hover{border-color:var(--blue-dark)}
+.ov-b svg{width:15px;height:15px}
+.ov-b[disabled]{opacity:.6;cursor:progress}
 tr.ch td:first-child{padding-left:28px;color:var(--muted);border-left:3px solid rgba(21,92,181,.3)}
 tbody tr:nth-child(even):not(.pa):not(.ch):not(.p):not(.a):not(.a2){background:var(--row-a)}
 tfoot td{font-weight:700;background:var(--raised);position:sticky;bottom:0;z-index:3;border-top:2px solid var(--line);border-bottom:0;font-variant-numeric:tabular-nums}
@@ -1447,7 +1454,13 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       </div>
     </section>
     <section class="card ew-det" id="overpagu" hidden>
-      <div class="ch"><h2>Rincian: realisasi melebihi pagu</h2></div>
+      <div class="ch"><h2>Rincian: realisasi melebihi pagu</h2>
+        <div class="ov-acts">
+          <button type="button" class="ov-b" data-ov-exp="xlsx" title="Export Excel: seluruh baris pada filter aktif, dikelompokkan per satuan kerja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Export Excel</span></button>
+          <button type="button" class="ov-b" data-ov-exp="pdf" title="Cetak PDF kertas F4 lanskap, dikelompokkan per satuan kerja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Cetak PDF</span></button>
+        </div>
+      </div>
+      <div class="sub" id="ov_msg" style="color:var(--warn-text)" hidden></div>
       <div class="sub" id="ov_s" style="margin-bottom:12px"></div>
       <div class="tw tw-tall">
         <table class="hs ov-tbl">
@@ -2512,9 +2525,10 @@ const sorted=sortHs(a.rows,st.hs.ac);
 if(st.ewSel===null){const f=a.rows.findIndex(r=>r.c>0);st.ewSel=f>=0?f:-1}
 setH("#ac",sorted.map(r=>`<tr data-ew="${r.i}" class="${st.ewSel===r.i?"sel":""}" tabindex="0" role="button" aria-expanded="${st.ewSel===r.i}"><td class="col-wrap"><span class="ew-chev">▸</span>${esc(r.l)}</td><td class="n">${r.c===null?"–":nf.format(r.c)}</td><td><span class="st-pill ${r.c===0?"ok":r.c>0?"warn":"mut"}">${r.c===0?"✓ ":r.c>0?"⚠ ":""}${esc(r.s)}</span></td></tr>`).join(""));
 const exF=ov.reduce((s,l)=>s+l[5]-l[4],0);
-setT("#ov_s",all.length?`${all.length} baris di seluruh data (total selisih Rp ${rp(ex)}, ${pf(pc(ex,tp))} dari total pagu). Pada filter aktif: ${ov.length} baris (selisih Rp ${rp(exF)}). Nilai ditampilkan apa adanya dari berkas sumber dan tidak diubah. Menampilkan hingga 100 selisih terbesar.`:"Tidak ada baris dengan realisasi di atas pagu.");
-const ovRows=ov.slice(0,100).map(l=>({sat:satName(l[0]),ak:l[1]+" "+(M.AK[l[1]]||""),so:l[2]+" "+(soi(l[2])[0]||""),p:l[4],r:l[5],d:l[5]-l[4]}));
-setH("#ov",sortHs(ovRows,st.hs.ov).map(l=>`<tr><td>${esc(l.sat)}</td><td>${esc(l.ak)}</td><td>${esc(l.so)}</td><td class="n">${rp(l.p)}</td><td class="n">${rp(l.r)}</td><td class="n neg">+${rp(l.d)}</td></tr>`).join("")||'<tr><td colspan="6">Tidak ada data pada filter ini.</td></tr>');
+setT("#ov_s",all.length?`${all.length} baris di seluruh data (total selisih Rp ${rp(ex)}, ${pf(pc(ex,tp))} dari total pagu). Pada filter aktif: ${ov.length} baris (selisih Rp ${rp(exF)}). Nilai ditampilkan apa adanya dari berkas sumber dan tidak diubah. Dikelompokkan per satuan kerja; layar menampilkan hingga 100 selisih terbesar, berkas unduhan memuat semuanya.`:"Tidak ada baris dengan realisasi di atas pagu.");
+/* Layar: 100 selisih terbesar, dikelompokkan per satuan kerja; subtotal satker tetap dari seluruh barisnya */
+const top=new Set([...ov].sort((a,b)=>(b[5]-b[4])-(a[5]-a[4])).slice(0,100));
+setH("#ov",ovGrup(ov).map(q=>{const R=q.rows.filter(x=>top.has(x.l));return R.length?`<tr class="ov-g"><td colspan="3">${esc(q.n)}<small>${nf.format(q.rows.length)} baris</small></td><td class="n">${rp(q.p)}</td><td class="n">${rp(q.r)}</td><td class="n neg">+${rp(q.d)}</td></tr>`+R.map(x=>`<tr><td></td><td>${esc(x.ak+" "+x.akNm)}</td><td>${esc(x.so+" "+x.soNm)}</td><td class="n">${rp(x.p)}</td><td class="n">${rp(x.r)}</td><td class="n neg">+${rp(x.d)}</td></tr>`).join(""):""}).join("")||'<tr><td colspan="6">Tidak ada data pada filter ini.</td></tr>');
 const ovTf=$("#ov_tf");
 if(ovTf){
   if(ov.length){
@@ -2524,6 +2538,123 @@ if(ovTf){
 }
 ewDetail(a);
 updateHsArrows()}
+/* Realisasi melebihi pagu dikelompokkan per satker. Urutan bawaan: satker dan baris dari selisih terbesar; klik judul kolom mengubah urutan tanpa memecah kelompok. */
+function ovGrup(list){
+  const G=new Map();
+  for(const l of list){const k=String(l[0]);let q=G.get(k);if(!q){q={k,n:satName(l[0]),p:0,r:0,d:0,rows:[]};G.set(k,q)}
+    const x={l,ak:String(l[1]),akNm:M.AK[l[1]]||"",so:String(l[2]),soNm:soi(l[2])[0]||"",p:l[4],r:l[5],d:l[5]-l[4]};q.rows.push(x);q.p+=x.p;q.r+=x.r;q.d+=x.d}
+  const c=st.hs.ov||{},k=c.k,dir=c.d||1,num=k==="p"||k==="r"||k==="d",A=[...G.values()];
+  A.sort((a,b)=>k==="sat"?dir*a.n.localeCompare(b.n,"id"):num?dir*(a[k]-b[k]):b.d-a.d);
+  A.forEach(q=>q.rows.sort((a,b)=>(num?dir*(a[k]-b[k]):k==="ak"?dir*a.ak.localeCompare(b.ak):k==="so"?dir*a.so.localeCompare(b.so):0)||b.d-a.d));
+  return A}
+function ovInfo(){
+  const list=overF(),G=ovGrup(list),T={p:0,r:0,d:0};G.forEach(q=>{T.p+=q.p;T.r+=q.r;T.d+=q.d});
+  const now=new Date(),iso=now.getFullYear()+"-"+("0"+(now.getMonth()+1)).slice(-2)+"-"+("0"+now.getDate()).slice(-2);
+  return{G,T,n:list.length,scope:hasAnyFilter()?"Terfilter: "+activeFilterLabels().join("; "):"Seluruh satuan kerja",data:meta.ts||"-",
+    cetak:now.toLocaleString("id-ID",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}),file:"Realisasi-Melebihi-Pagu_Sulsel_"+iso}}
+const ovPct=(d,p)=>p>0?d/p:null,ovPctTx=(d,p)=>p>0?(d/p*100).toFixed(2).replace(".",",")+"%":"–";
+/* Excel dirakit sendiri (OOXML + JSZip) supaya warna, garis, format angka, dan pengaturan cetak ikut tersimpan */
+async function ovXlsx(I){
+  await lib(JSZIPCDN,()=>typeof JSZip!=="undefined");
+  const X_=v=>String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const col=i=>String.fromCharCode(65+i);
+  const cell=(c,r,v,s,f)=>{const ref=col(c)+r;if(f)return`<c r="${ref}" s="${s}"><f>${f}</f><v>${v==null?0:v}</v></c>`;if(v==null||v==="")return`<c r="${ref}" s="${s}"/>`;
+    return typeof v==="number"?`<c r="${ref}" s="${s}"><v>${v}</v></c>`:`<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${X_(v)}</t></is></c>`};
+  const row=(r,cells,ht)=>`<row r="${r}"${ht?` ht="${ht}" customHeight="1"`:""}>${cells.join("")}</row>`;
+  const sheet=(o)=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="${o.freeze}" topLeftCell="A${o.freeze+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${o.w.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${o.rows.join("")}</sheetData>${o.filter?`<autoFilter ref="${o.filter}"/>`:""}${o.merge.length?`<mergeCells count="${o.merge.length}">${o.merge.map(m=>`<mergeCell ref="${m}"/>`).join("")}</mergeCells>`:""}<pageMargins left="0.35" right="0.35" top="0.45" bottom="0.55" header="0.2" footer="0.25"/><pageSetup paperSize="14" orientation="landscape" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;LDashboard Anggaran Sulsel&amp;RHalaman &amp;P dari &amp;N</oddFooter></headerFooter></worksheet>`;
+  /* lembar 1: per satker */
+  const A=[],mA=["A1:H1","A2:H2","A3:H3"];
+  A.push(row(1,[cell(0,1,"REALISASI MELEBIHI PAGU",1)],24),row(2,[cell(0,2,"Early Warning · Kanwil BPN Provinsi Sulawesi Selatan · "+I.scope,2)]),
+    row(3,[cell(0,3,`Data SP2D ${I.data} · ${I.n} baris di ${I.G.length} satuan kerja · dicetak ${I.cetak}`,2)]));
+  A.push(row(5,["No","Akun","Uraian akun","Sub output","Pagu (Rp)","Realisasi (Rp)","Selisih (Rp)","% di atas pagu"].map((h,i)=>cell(i,5,h,3)),30));
+  let r=6,no=0;const gr=[];
+  for(const q of I.G){const h=r,a=h+1,b=h+q.rows.length;gr.push(h);mA.push(`A${h}:D${h}`);
+    A.push(row(h,[cell(0,h,q.n+"  ("+q.rows.length+" baris)",4),cell(1,h,"",4),cell(2,h,"",4),cell(3,h,"",4),cell(4,h,q.p,5,`SUM(E${a}:E${b})`),cell(5,h,q.r,5,`SUM(F${a}:F${b})`),cell(6,h,q.d,6,`SUM(G${a}:G${b})`),cell(7,h,ovPct(q.d,q.p),14,`IF(E${h}&gt;0,G${h}/E${h},0)`)],20));r++;
+    for(const x of q.rows){no++;A.push(row(r,[cell(0,r,no,13),cell(1,r,x.ak,13),cell(2,r,x.akNm,7),cell(3,r,x.so+" "+x.soNm,7),cell(4,r,x.p,8),cell(5,r,x.r,8),cell(6,r,x.d,9,`F${r}-E${r}`),cell(7,r,ovPct(x.d,x.p),10,`IF(E${r}&gt;0,G${r}/E${r},0)`)]));r++}}
+  const sum=c=>gr.map(h=>c+h).join(",");mA.push(`A${r}:D${r}`);
+  A.push(row(r,[cell(0,r,`TOTAL (${I.n} baris, ${I.G.length} satuan kerja)`,11),cell(1,r,"",11),cell(2,r,"",11),cell(3,r,"",11),cell(4,r,I.T.p,12,gr.length?`SUM(${sum("E")})`:""),cell(5,r,I.T.r,12,gr.length?`SUM(${sum("F")})`:""),cell(6,r,I.T.d,16,gr.length?`SUM(${sum("G")})`:""),cell(7,r,ovPct(I.T.d,I.T.p),15,`IF(E${r}&gt;0,G${r}/E${r},0)`)],22));
+  /* lembar 2: data datar untuk saring/pivot */
+  const B=[row(1,["Kode satker","Satuan kerja","Kode akun","Uraian akun","Kode sub output","Uraian sub output","Pagu (Rp)","Realisasi (Rp)","Selisih (Rp)","% di atas pagu"].map((h,i)=>cell(i,1,h,3)),30)];
+  let n=2;for(const q of I.G)for(const x of q.rows){B.push(row(n,[cell(0,n,q.k,13),cell(1,n,q.n,7),cell(2,n,x.ak,13),cell(3,n,x.akNm,7),cell(4,n,x.so,13),cell(5,n,x.soNm,7),cell(6,n,x.p,8),cell(7,n,x.r,8),cell(8,n,x.d,9),cell(9,n,ovPct(x.d,x.p),10)]));n++}
+  const F=(b,c,sz)=>`<font>${b?"<b/>":""}<sz val="${sz||10}"/><color rgb="FF${c}"/><name val="Calibri"/></font>`,FL_=c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/></patternFill></fill>`;
+  const xf=(num,font,fill,border,al)=>`<xf numFmtId="${num}" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="${al&&al.v||"top"}"${al&&al.h?` horizontal="${al.h}"`:""}${al&&al.w?' wrapText="1"':""}/></xf>`;
+  const mid={v:"center"},styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="+#,##0;\-#,##0;0"/><numFmt numFmtId="165" formatCode="0.00%"/></numFmts><fonts count="8">${F(0,"1E2430")}${F(1,"112D59",16)}${F(0,"626C7C")}${F(1,"FFFFFF")}${F(1,"112D59")}${F(1,"BE1E2D")}${F(0,"BE1E2D")}${F(1,"FFD978")}</fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${FL_("112D59")}${FL_("E8F0FE")}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD5DBE5"/></left><right style="thin"><color rgb="FFD5DBE5"/></right><top style="thin"><color rgb="FFD5DBE5"/></top><bottom style="thin"><color rgb="FFD5DBE5"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="17">${xf(0,0,0,0)}${xf(0,1,0,0,mid)}${xf(0,2,0,0)}${xf(0,3,2,1,{v:"center",h:"center",w:1})}${xf(0,4,3,1,mid)}${xf(3,4,3,1,mid)}${xf(164,5,3,1,mid)}${xf(0,0,0,1,{w:1})}${xf(3,0,0,1)}${xf(164,6,0,1)}${xf(165,0,0,1)}${xf(0,3,2,1,mid)}${xf(3,3,2,1,mid)}${xf(0,0,0,1,{h:"center"})}${xf(165,4,3,1,mid)}${xf(165,3,2,1,mid)}${xf(164,7,2,1,mid)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const Z=new JSZip(),H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',NS="http://schemas.openxmlformats.org/";
+  Z.file("[Content_Types].xml",H+`<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`);
+  Z.file("_rels/.rels",H+`<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${NS}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  Z.file("xl/workbook.xml",H+`<workbook xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${NS}officeDocument/2006/relationships"><sheets><sheet name="Per Satker" sheetId="1" r:id="rId1"/><sheet name="Data" sheetId="2" r:id="rId2"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'Per Satker'!$5:$5</definedName><definedName name="_xlnm._FilterDatabase" localSheetId="1" hidden="1">Data!$A$1:$J$${Math.max(1,n-1)}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="1">Data!$1:$1</definedName></definedNames><calcPr fullCalcOnLoad="1"/></workbook>`);
+  Z.file("xl/_rels/workbook.xml.rels",H+`<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${NS}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${NS}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${NS}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+  Z.file("xl/styles.xml",styles);
+  Z.file("xl/worksheets/sheet1.xml",sheet({freeze:5,w:[6,10,36,46,18,18,17,13],rows:A,merge:mA}));
+  Z.file("xl/worksheets/sheet2.xml",sheet({freeze:1,w:[12,32,11,36,16,42,18,18,17,13],rows:B,merge:[],filter:`A1:J${Math.max(1,n-1)}`}));
+  const blob=await Z.generateAsync({type:"blob",compression:"DEFLATE",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=I.file+".xlsx";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+/* PDF F4 lanskap, gaya kepala sama dengan PDF Ringkasan Eksekutif */
+async function ovPdf(I){
+  await lib(JSPDF,hasPdf);
+  const FD=JSON.parse(document.getElementById("v2-font-data").textContent);let LG={};
+  try{LG=JSON.parse(document.getElementById("v2-logo-data").textContent)}catch(e){}
+  let logo=null;try{logo=await akUri("logo-atrbpn.png")}catch(e){logo=LG.bpn||null}
+  const W=330,H=215,M_=12,RX=W-M_,CW=W-2*M_,FOOT=13;
+  const d=new window.jspdf.jsPDF({orientation:"l",unit:"mm",format:[W,H],compress:true});
+  d.addFileToVFS("R400.ttf",FD.r400);d.addFont("R400.ttf","Roboto","normal");
+  d.addFileToVFS("R700.ttf",FD.r700);d.addFont("R700.ttf","Roboto","bold");
+  d.setProperties({title:"Realisasi Melebihi Pagu",subject:I.scope,author:"Dashboard Anggaran Sulsel",creator:"Dashboard Anggaran Sulsel"});
+  const NAVY=[17,45,89],GOLD=[201,162,39],INK=[30,36,48],MUT=[98,108,124],LINE=[222,227,236],WHITE=[255,255,255],RED=[190,30,45],GRP=[232,240,254],ZEB=[248,250,253];
+  const FT=(z,b)=>{d.setFont("Roboto",b?"bold":"normal");d.setFontSize(z)};
+  const Tx=(t,x,y,o)=>{o=o||{};FT(o.z||8,o.b);const c=o.c||INK;d.setTextColor(c[0],c[1],c[2]);d.text(String(t),x,y,{align:o.a||"left",baseline:"middle"})};
+  const RC=(x,y,w,h,c,r)=>{d.setFillColor(c[0],c[1],c[2]);if(r)d.roundedRect(x,y,w,h,r,r,"F");else d.rect(x,y,w,h,"F")};
+  const HL=(y,c,w)=>{d.setDrawColor(c[0],c[1],c[2]);d.setLineWidth(w||.15);d.line(M_,y,RX,y)};
+  const wrap=(t,w,z,b)=>{FT(z,b);return d.splitTextToSize(String(t),w)};
+  const logoAt=(cx,cy,r)=>{RC(cx-r,cy-r,2*r,2*r,WHITE,r);if(logo){try{d.addImage(logo,"PNG",cx-r+.9,cy-r+.9,2*r-1.8,2*r-1.8)}catch(e){}}};
+  const C=[["NO",10,"c"],["AKUN",17,"c"],["URAIAN AKUN",70,"l"],["SUB OUTPUT",93,"l"],["PAGU (Rp)",31,"r"],["REALISASI (Rp)",31,"r"],["SELISIH (Rp)",30,"r"],["% DI ATAS",24,"r"]];
+  let x0=M_;const P=C.map(c=>{const o={x:x0,w:c[1],a:c[2]};x0+=c[1];return o});
+  const at=i=>P[i].a==="r"?P[i].x+P[i].w-2:P[i].a==="c"?P[i].x+P[i].w/2:P[i].x+2,al=i=>P[i].a==="r"?"right":P[i].a==="c"?"center":"left";
+  let y=0;
+  const tHead=()=>{RC(M_,y,CW,8,NAVY);C.forEach((c,i)=>Tx(c[0],at(i),y+4,{z:7,b:1,c:WHITE,a:al(i)}));y+=8};
+  RC(0,0,W,28,NAVY);RC(0,28,W,1.2,GOLD);logoAt(M_+10,14,10);
+  Tx("KEMENTERIAN AGRARIA DAN TATA RUANG / BADAN PERTANAHAN NASIONAL · PROVINSI SULAWESI SELATAN",M_+25,6.5,{z:7,b:1,c:[232,206,128]});
+  Tx("Realisasi Melebihi Pagu",M_+25,14,{z:16,b:1,c:WHITE});
+  Tx(wrap("Early Warning · "+I.scope,190,8.5)[0],M_+25,21.5,{z:8.5,c:[205,217,238]});
+  Tx("Data SP2D "+I.data,RX,11,{z:9,b:1,c:WHITE,a:"right"});Tx("Dicetak "+I.cetak,RX,17.5,{z:7,c:[190,203,226],a:"right"});
+  y=34;
+  const card=[["BARIS MELEBIHI PAGU",nf.format(I.n),"di "+I.G.length+" satuan kerja",NAVY,INK],["PAGU","Rp "+rp(I.T.p),"pagu baris yang terlampaui",[59,111,235],INK],["REALISASI","Rp "+rp(I.T.r),"realisasi baris yang sama",[13,148,136],INK],["SELISIH DI ATAS PAGU","Rp "+rp(I.T.d),ovPctTx(I.T.d,I.T.p)+" di atas pagu baris tersebut",RED,RED]];
+  const gap=4,cw=(CW-3*gap)/4;
+  card.forEach((c,i)=>{const x=M_+i*(cw+gap);RC(x,y,cw,20,ZEB,2);d.setDrawColor(LINE[0],LINE[1],LINE[2]);d.setLineWidth(.25);d.roundedRect(x,y,cw,20,2,2,"S");RC(x,y+2,1.3,16,c[3],.65);
+    Tx(c[0],x+5,y+5,{z:6.8,b:1,c:MUT});Tx(c[1],x+5,y+11.3,{z:13,b:1,c:c[4]});Tx(c[2],x+5,y+16.6,{z:6.8,c:MUT})});
+  y+=25;tHead();
+  const newPage=()=>{d.addPage();RC(0,0,W,13,NAVY);RC(0,13,W,.7,GOLD);logoAt(M_+4.5,6.5,4.6);Tx("Realisasi Melebihi Pagu",M_+12,6.5,{z:9.5,b:1,c:WHITE});Tx("Data SP2D "+I.data,RX,6.5,{z:7.5,b:1,c:WHITE,a:"right"});y=18;tHead()};
+  const gHead=(q,lanjut)=>{RC(M_,y,CW,7,GRP);RC(M_,y,1.6,7,NAVY);const m=y+3.5;
+    Tx((lanjut?"Lanjutan · ":"")+q.n+"  ·  "+q.rows.length+" baris",M_+4,m,{z:8.5,b:1,c:NAVY});
+    Tx(rp(q.p),at(4),m,{z:8,b:1,c:NAVY,a:"right"});Tx(rp(q.r),at(5),m,{z:8,b:1,c:NAVY,a:"right"});Tx("+"+rp(q.d),at(6),m,{z:8,b:1,c:RED,a:"right"});Tx(ovPctTx(q.d,q.p),at(7),m,{z:8,b:1,c:NAVY,a:"right"});y+=7};
+  let no=0;
+  for(const q of I.G){
+    const L=q.rows.map(x=>{const a=wrap(x.akNm,P[2].w-4,7.6),b=wrap(x.so+" "+x.soNm,P[3].w-4,7.6);return{x,a,b,h:Math.max(a.length,b.length,1)*3.05+2.5}});
+    /* judul satker tidak boleh tertinggal sendirian di dasar halaman */
+    if(y+7+L[0].h>H-FOOT)newPage();
+    gHead(q);
+    L.forEach((o,i)=>{
+      /* baris terakhir ikut pindah bersama TOTAL agar TOTAL tidak sendirian */
+      if(y+o.h+(no===I.n-1?19:0)>H-FOOT){newPage();gHead(q,1)}
+      no++;const x=o.x,m=y+o.h/2;if(i%2===1)RC(M_,y,CW,o.h,ZEB);
+      Tx(no,at(0),m,{z:7.2,c:MUT,a:"center"});Tx(x.ak,at(1),m,{z:7.6,b:1,c:NAVY,a:"center"});
+      [[o.a,2],[o.b,3]].forEach(([ls,j])=>ls.forEach((t,k)=>Tx(t,at(j),m+(k-(ls.length-1)/2)*3.2,{z:7.6})));
+      Tx(rp(x.p),at(4),m,{z:7.8,a:"right"});Tx(rp(x.r),at(5),m,{z:7.8,a:"right"});Tx("+"+rp(x.d),at(6),m,{z:7.8,b:1,c:RED,a:"right"});Tx(ovPctTx(x.d,x.p),at(7),m,{z:7.6,c:MUT,a:"right"});
+      y+=o.h;HL(y,LINE)});
+    y+=1.2}
+  if(y+9+10>H-FOOT)newPage();
+  RC(M_,y,CW,9,NAVY);const m=y+4.5;Tx("TOTAL · "+nf.format(I.n)+" baris · "+I.G.length+" satuan kerja",M_+4,m,{z:8.5,b:1,c:WHITE});
+  Tx(rp(I.T.p),at(4),m,{z:8.2,b:1,c:WHITE,a:"right"});Tx(rp(I.T.r),at(5),m,{z:8.2,b:1,c:WHITE,a:"right"});Tx("+"+rp(I.T.d),at(6),m,{z:8.2,b:1,c:[255,217,120],a:"right"});Tx(ovPctTx(I.T.d,I.T.p),at(7),m,{z:8.2,b:1,c:WHITE,a:"right"});
+  y+=13;Tx("Sumber: Realisasi FA berdasarkan SP2D (MyIntress). Selisih = realisasi dikurangi pagu. Angka ditampilkan apa adanya dari berkas sumber dan tidak diubah.",M_,y,{z:7,c:MUT});
+  const np=d.getNumberOfPages();for(let i=1;i<=np;i++){d.setPage(i);d.setDrawColor(GOLD[0],GOLD[1],GOLD[2]);d.setLineWidth(.35);d.line(M_,H-9.5,RX,H-9.5);
+    Tx("Dashboard Anggaran Sulsel · Kementerian ATR/BPN",M_,H-6,{z:6.8,c:MUT});Tx("Halaman "+i+" dari "+np,RX,H-6,{z:6.8,b:1,c:NAVY,a:"right"})}
+  d.save(I.file+".pdf")}
+let ovSibuk=0;
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-ov-exp]");if(!b||ovSibuk)return;
+  const t=b.querySelector("span"),lama=t.textContent,msg=$("#ov_msg");ovSibuk=1;b.disabled=true;t.textContent="Menyiapkan…";msg.hidden=true;
+  try{const I=ovInfo();if(!I.n)throw Error("Tidak ada baris melebihi pagu pada filter ini.");await(b.dataset.ovExp==="pdf"?ovPdf(I):ovXlsx(I))}
+  catch(err){msg.textContent="Gagal membuat berkas: "+(err&&err.message?err.message:err);msg.hidden=false}
+  finally{ovSibuk=0;b.disabled=false;t.textContent=lama}});
 function ewDetail(a){
   const sel=st.ewSel,gen=$("#ew_gen"),ovc=$("#overpagu");
   if(!gen||!ovc)return;
