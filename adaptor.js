@@ -293,6 +293,13 @@
       subscribe('akrual', ok, build);
       return build();
     },
+    /* Akrual langsung dari server saat ini, tanpa berkas situs atau cache. Dasar penggabungan unggahan per satker. */
+    getAkrualTerbaru: function () {
+      return apiGetT({ action: 'live', name: 'akrual', v: 'kini-' + Date.now() }).then(function (x) {
+        if (x && x.success && x.data && x.data.akrual) live.akrual = x.data;
+        return x;
+      });
+    },
     /* POK (Data Detail Penganggaran): data server (live) → berkas situs data[/tahun]/pok.json → null. */
     getPok: function (args, ok) {
       var build = function () {

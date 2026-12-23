@@ -881,7 +881,7 @@ td.tot-start,th.tot-start{border-left:2px solid rgba(21,92,181,.35)}
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="config.js"></script>
-<script src="adaptor.js?v=9d3b57ad31d0"></script>
+<script src="adaptor.js?v=74e65d84fbd6"></script>
 <style id="ak-page"></style>
 <style>#tahun-sel{width:auto;max-width:140px;flex:none;cursor:pointer;font-weight:700;font:inherit;font-weight:700;color:inherit}#tahun-sel option{color:#111827;background:#fff}</style>
 <style id="ak-css">
@@ -3662,7 +3662,7 @@ async function akBacaBerkas(files){
     }else if(/\.xlsx$/i.test(f.name))bufs.push([f.name,await f.arrayBuffer()]);
   }
   if(!bufs.length)throw Error("Tidak ada berkas .xlsx pada pilihan Anda.");
-  const rows=new Map(),perSat=new Map();let ts="",waktu="";
+  const rows=new Map(),perSat=new Map(),wkt={};let ts="",waktu="";
   const num=v=>{const n=Math.round(Number(v));return isFinite(n)?n:0};
   for(const [nm,buf] of bufs){
     const wb=XLSX.read(buf,{type:"array"}),ws=wb.Sheets[wb.SheetNames[0]],A=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
@@ -3673,45 +3673,77 @@ async function akBacaBerkas(files){
       HJ=HT.map((t,i)=>HS[i]!=null&&String(HS[i]).trim()!==""?HS[i]:t),H=HJ.map(nz),
       ix=n=>{const i=H.indexOf(nz(n));if(i<0)throw Error("Kolom \""+n+"\" tidak ada pada berkas \""+nm+"\". Kolom yang ditemukan: "+HJ.map(x=>String(x==null?"":x).replace(/\s+/g," ").trim()).filter(Boolean).join(", ")+".");return i};
     const c={k:1,ps:ix("Pagu Sakti"),bs:ix("Blokir Sakti"),km:ix("Realisasi Kom Sakti"),sp:ix("Realisasi SPM Sakti"),pp:ix("Pagu SPAN"),bp:ix("Blokir SPAN")};
-    const mw=/(\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2})/.exec(String((A[1]||[])[0]||""));if(mw){const t=akTs(mw[1]);if(t>ts){ts=t;waktu=mw[1]+" WITA"}}
+    let wf="";const mw=/(\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2})/.exec(String((A[1]||[])[0]||""));if(mw){wf=mw[1]+" WITA";const t=akTs(mw[1]);if(t>ts){ts=t;waktu=mw[1]+" WITA"}}
     const sat=new Set();
     for(let i=hi+1;i<A.length;i++){const r=A[i];if(!r||!r[1])continue;const key=String(r[1]).trim();if(!/^\d{6}\./.test(key))continue;
       const v=[num(r[c.ps]),num(r[c.bs]),num(r[c.km]),num(r[c.sp]),num(r[c.pp]),num(r[c.bp])],o=rows.get(key);
       if(o){if(o.join()!==v.join())throw Error("Dua berkas memuat kode COA yang sama dengan angka berbeda (\""+nm+"\"). Pilih satu berkas per satker.");continue}
       rows.set(key,v);sat.add(key.slice(0,6))}
-    sat.forEach(s=>perSat.set(s,(perSat.get(s)||0)+1));
+    sat.forEach(s=>{perSat.set(s,(perSat.get(s)||0)+1);if(akTs(wf)>akTs(wkt[s]))wkt[s]=wf});
   }
   if(!rows.size)throw Error("Tidak ada baris data pada berkas yang dipilih.");
-  return{rows,sats:[...perSat.keys()],ts,waktu,nBerkas:bufs.length};
+  return{rows,sats:[...perSat.keys()],ts,waktu,wkt,nBerkas:bufs.length};
 }
-function akGabung(R){
-  const lama=new Map(AKR.satker.map(s=>[s.kode,s])),agg=new Map(),coa=[];
+const AK_JML=["pagu_span","blokir_span","pagu_efektif","komitmen","spm_nonkontraktual","akrual","sisa","selisih_pagu_sakti"];
+const akTotal=(T0,sat)=>{const T={...T0};AK_JML.forEach(f=>{T[f]=sat.reduce((t,s)=>t+(s[f]||0),0)});return T};
+const akTgl=(w,d)=>w?w.replace(/^(\d{2})-(\d{2})-(\d{4}).*/,(m,h,mo,y)=>(+h)+" "+akBulan[+mo-1]+" "+y):d;
+/* Satker hasil unggahan yang belum tersimpan di server (unggahan versi lama hanya mencatat satker_diperbarui). */
+const akBelum=o=>o&&o.diunggah?(o.belum||o.satker_diperbarui||[]):[];
+/* Waktu unduh data satu satker; kosong bila tidak tercatat. */
+const akWs=(D,s)=>s&&s.waktu||(s&&(D.satker_diperbarui||[]).includes(s.kode)?D.waktu_unduh||"":"");
+const akCapWaktu=D=>D.satker.map(s=>{const w=akWs(D,s);return w?{...s,waktu:w}:{...s}});
+/* Unggahan N dipasang di atas data dasar B (server terbaru): hanya satker yang diunggah yang diganti, kecuali server sudah punya unduhan yang lebih baru. */
+function akTimpa(B,N){
+  if(!N||!N.diunggah||!B||B.vacant||!B.coa||!B.coa.length)return N;
+  const bs=new Map(akCapWaktu(B).map(s=>[s.kode,s])),ns=new Map(akCapWaktu(N).map(s=>[s.kode,s])),
+    pakai=akBelum(N).filter(k=>ns.has(k)&&(N.paksa||!bs.has(k)||!akTs(bs.get(k).waktu)||akTs(ns.get(k).waktu)>=akTs(bs.get(k).waktu))),P=new Set(pakai);
+  if(!P.size)return B;
+  const sat=[...bs.values()].filter(s=>!P.has(s.kode));
+  pakai.forEach(k=>sat.push({...ns.get(k),lock:bs.has(k)?bs.get(k).lock||0:ns.get(k).lock||0}));
+  sat.sort((a,b)=>b.pagu_efektif-a.pagu_efektif);
+  const w=[...bs.keys()].every(k=>P.has(k))||akTs(N.waktu_unduh)>=akTs(B.waktu_unduh)?N.waktu_unduh:B.waktu_unduh;
+  return{...B,total:akTotal(B.total,sat),satker:sat,coa:B.coa.filter(c=>!P.has(c[0].slice(0,6))).concat(N.coa.filter(c=>P.has(c[0].slice(0,6)))),
+    waktu_unduh:w,tgl_data:akTgl(w,B.tgl_data),sumber:N.sumber,diunggah:1,belum:pakai.sort(),satker_diperbarui:pakai.slice(),...(N.paksa?{paksa:1}:{})};
+}
+/* Unggahan yang masih tersimpan di browser, dipasang di atas data server D. */
+function akLokal(D){try{const o=JSON.parse(localStorage.getItem(AK_LS)||"null");if(o&&o.diunggah&&o.coa&&akTs(o.waktu_unduh)>akTs(D.waktu_unduh))return akTimpa(D,o)}catch(e){}return D}
+/* Data akrual langsung dari server saat ini (bukan salinan browser atau berkas situs); null bila server belum punya data. */
+function akTerbaru(){return new Promise((res,rej)=>{
+  const t=setTimeout(()=>rej(Error("server tidak menjawab dalam 45 detik")),45000),sl=f=>x=>{clearTimeout(t);f(x)};
+  google.script.run.withSuccessHandler(sl(r=>r&&r.success?res(r.data&&r.data.akrual||null):rej(Error(r&&r.message||"balasan server tidak dikenali"))))
+    .withFailureHandler(sl(rej)).getAkrualTerbaru()})}
+function akGabung(R,D){
+  const cap=akCapWaktu(D),lama=new Map(cap.map(s=>[s.kode,s])),agg=new Map(),coa=[];
   for(const [k,[ps,bs,km,sp,pp,bp]] of R.rows){
     const kd=k.slice(0,6);let s=agg.get(kd);if(!s){s={ps:0,bs:0,pp:0,bp:0,km:0,sp:0};agg.set(kd,s)}
     s.ps+=ps;s.bs+=bs;s.pp+=pp;s.bp+=bp;s.km+=km;s.sp+=sp;
     const pe=pp-bp;if(pe||km||sp)coa.push([k,pe,km,sp]);
   }
-  const baru=new Set(agg.keys()),sat=AKR.satker.filter(s=>!baru.has(s.kode)).map(s=>({...s}));
-  for(const [kd,s] of agg){const pe=s.pp-s.bp,ak=s.km+s.sp,l=lama.get(kd);
-    sat.push({kode:kd,satker:l?l.satker:satName(kd),pagu_span:s.pp,blokir_span:s.bp,pagu_efektif:pe,komitmen:s.km,spm_nonkontraktual:s.sp,akrual:ak,sisa:pe-ak,selisih_pagu_sakti:(s.ps-s.bs)-pe,persen:pe?Math.round(ak/pe*10000)/100:null,lock:l?(l.lock||0):0})}
+  const baru=new Set(agg.keys()),sat=cap.filter(s=>!baru.has(s.kode));
+  for(const [kd,s] of agg){const pe=s.pp-s.bp,ak=s.km+s.sp,l=lama.get(kd),w=R.wkt[kd]||R.waktu;
+    sat.push({kode:kd,satker:l?l.satker:satName(kd),pagu_span:s.pp,blokir_span:s.bp,pagu_efektif:pe,komitmen:s.km,spm_nonkontraktual:s.sp,akrual:ak,sisa:pe-ak,selisih_pagu_sakti:(s.ps-s.bs)-pe,persen:pe?Math.round(ak/pe*10000)/100:null,lock:l?(l.lock||0):0,...(w?{waktu:w}:{})})}
   sat.sort((a,b)=>b.pagu_efektif-a.pagu_efektif);
-  const T={...AKR.total};["pagu_span","blokir_span","pagu_efektif","komitmen","spm_nonkontraktual","akrual","sisa","selisih_pagu_sakti"].forEach(f=>{T[f]=sat.reduce((t,s)=>t+(s[f]||0),0)});
-  const keep=AKR.coa.filter(c=>!baru.has(c[0].slice(0,6)));
-  const bb=R.waktu?R.waktu.replace(/^(\d{2})-(\d{2})-(\d{4}).*/,(m,d,mo,y)=>(+d)+" "+akBulan[+mo-1]+" "+y):AKR.tgl_data;
-  return{...AKR,total:T,satker:sat,coa:keep.concat(coa),waktu_unduh:R.waktu||AKR.waktu_unduh,tgl_data:bb,
-    sumber:"MyIntress: Ketersediaan Dana (Sisa Pagu Anggaran), unduh "+(R.waktu||"-")+", "+R.nBerkas+" berkas (diunggah pengguna)",diunggah:1,satker_diperbarui:[...baru].sort()};
+  const w=!cap.every(s=>baru.has(s.kode))&&akTs(D.waktu_unduh)>akTs(R.waktu)?D.waktu_unduh:(R.waktu||D.waktu_unduh);
+  return{...D,total:akTotal(D.total,sat),satker:sat,coa:D.coa.filter(c=>!baru.has(c[0].slice(0,6))).concat(coa),waktu_unduh:w,tgl_data:akTgl(w,D.tgl_data),
+    sumber:"MyIntress: Ketersediaan Dana (Sisa Pagu Anggaran), unduh "+(R.waktu||"-")+", "+R.nBerkas+" berkas (diunggah pengguna)",diunggah:1,satker_diperbarui:[...baru].sort(),
+    belum:[...new Set([...akBelum(D),...baru])].sort()};
 }
 async function akUnggah(files){
   if(!files||!files.length)return;AK.busyU=1;akTombol("[data-ak-upd]",1,"Update data");
   try{
-    const R=await akBacaBerkas([...files]),N=akGabung(R);
-    if(R.ts&&akTs(AKR.waktu_unduh)&&R.ts<akTs(AKR.waktu_unduh)&&!confirm("Berkas yang Anda pilih lebih LAMA ("+R.waktu+") daripada data yang tampil ("+AKR.waktu_unduh+"). Tetap gunakan?"))return;
+    const R=await akBacaBerkas([...files]);
+    /* Dasar penggabungan = data server terbaru + unggahan browser ini yang belum disimpan, bukan data yang kebetulan terbuka di layar. */
+    let D=AKR,sv=1;try{const B=await akTerbaru();if(B)D=AKR.diunggah?akTimpa(B,AKR):B}catch(e){sv=0;console.warn("Realisasi Akrual",e)}
+    const wd=k=>{const s=D.satker.find(x=>x.kode===k);return s?akWs(D,s)||D.waktu_unduh||"":""},tua=R.sats.filter(k=>{const f=akTs(R.wkt[k]||R.waktu);return f&&f<akTs(wd(k))});
+    if(tua.length&&!confirm("Berkas "+(tua.length>3?tua.length+" satker":tua.map(satName).join(", "))+" lebih LAMA ("+(R.wkt[tua[0]]||R.waktu)+") daripada data dashboard ("+wd(tua[0])+"). Tetap gunakan?"))return;
+    const N=akGabung(R,D);if(tua.length||D.paksa)N.paksa=1;
+    const lain=nb=>nb<N.satker.length?(sv?"Satker lain memakai data server terbaru. ":"Server belum dapat dibaca, jadi satker lain sementara memakai data yang tampil; data server terbaru diambil lagi saat menyimpan. "):"";
     AKR=N;try{localStorage.setItem(AK_LS,JSON.stringify(N))}catch(e){}
     akrualView(true);
-    const nb=N.satker_diperbarui.length,sm=N.satker.length;
-    akCatat("Data diperbarui dari "+R.nBerkas+" berkas ("+nb+" satker, unduh "+N.waktu_unduh+"). "+(nb<sm?"Satker lain tetap memakai data sebelumnya. ":"")+"Tersimpan di browser ini.");
+    const nb=N.satker_diperbarui.length;
+    akCatat("Data diperbarui dari "+R.nBerkas+" berkas ("+nb+" satker, unduh "+(R.waktu||"-")+"). "+lain(nb)+"Tersimpan di browser ini.");
     if(typeof secState!=="undefined"&&secState.authorized)akSimpanServer();
-    else akCatat("Data diperbarui dari "+R.nBerkas+" berkas ("+nb+" satker, unduh "+N.waktu_unduh+"). "+(nb<sm?"Satker lain tetap memakai data sebelumnya. ":"")+"Baru tersimpan di browser ini. Klik \"Simpan ke server\" (perlu masuk sebagai Operator) agar terlihat semua pengguna.");
+    else akCatat("Data diperbarui dari "+R.nBerkas+" berkas ("+nb+" satker, unduh "+(R.waktu||"-")+"). "+lain(nb)+"Baru tersimpan di browser ini. Klik \"Simpan ke server\" (perlu masuk sebagai Operator) agar terlihat semua pengguna.");
   }catch(e){akCatat("Gagal memperbarui data: "+(e&&e.message?e.message:e),1)}
   finally{AK.busyU=0;akTombol("[data-ak-upd]",0,"Update data");const f=$("#ak_file");if(f)f.value=""}
 }
@@ -3719,16 +3751,21 @@ async function akUnggah(files){
 function akAmbilServer(){return new Promise((res,rej)=>{let awal=1;
   google.script.run.withSuccessHandler(r=>{if(awal){awal=0;res(r);return}akLive(r)}).withFailureHandler(e=>{if(awal){awal=0;rej(e)}}).getAkrual()})}
 function akLive(r){const n=r&&r.success&&r.data&&r.data.live?r.data.akrual:null;
-  if(!n||!n.coa||!AKR||AKR.diunggah)return;
+  if(!n||!n.coa||!AKR)return;
+  if(AKR.diunggah){if(!AK.busyS){AKR=akTimpa(n,AKR);if($("#ak_ket"))akrualView(true)}return}
   if(!AKR.vacant&&akTs(n.waktu_unduh)&&akTs(n.waktu_unduh)<=akTs(AKR.waktu_unduh))return;
   AKR=n;if($("#ak_ket"))akrualView(true)}
 /* Simpan hasil unggahan ke server (hanya Operator) agar terlihat semua pengguna. */
 const AK_LOCK_SUMBER={nama:"Data lock pagu per COA",tgl_data:"2026-12-16",catatan:"Lock pagu per satker x RO x akun x sumber dana, dibulatkan ribuan rupiah. Dicocokkan ke kode COA 12 segmen lewat data SP2D dashboard."};
 function akSimpanServer(){
   if(!AKR||!AKR.diunggah||AK.busyS)return;
-  const S={...AKR};delete S.diunggah;if(S.sumber_lock)S.sumber_lock=AK_LOCK_SUMBER;S.sumber=String(S.sumber||"").replace("(diunggah pengguna)","(diunggah Operator)");
   const L="Menyimpan data akrual ke server";
-  const go=tok=>{AK.busyS=1;akTombol("[data-ak-srv]",1,"Simpan ke server");
+  const go=async tok=>{if(AK.busyS)return;AK.busyS=1;akTombol("[data-ak-srv]",1,"Simpan ke server");
+    /* Pasang ulang unggahan di atas data server saat ini agar perbaruan satker lain tidak tertimpa salinan lama di browser. */
+    let G;try{G=akTimpa(await akTerbaru(),AKR)}
+    catch(e){AK.busyS=0;akTombol("[data-ak-srv]",0,"Simpan ke server");akCatat("Belum disimpan: data server terbaru tidak dapat dibaca ("+errTxt(e)+"). Unggahan Anda tetap ada di browser ini; klik \"Simpan ke server\" untuk mencoba lagi.",1);return}
+    if(!G.diunggah){AK.busyS=0;akTombol("[data-ak-srv]",0,"Simpan ke server");try{localStorage.removeItem(AK_LS)}catch(e){}AKR=G;akrualView(true);akCatat("Server sudah memiliki data yang lebih baru (unduh "+G.waktu_unduh+"), jadi tidak ada yang disimpan.",0);return}
+    const S={...G};delete S.diunggah;delete S.belum;delete S.paksa;if(S.sumber_lock)S.sumber_lock=AK_LOCK_SUMBER;S.sumber=String(S.sumber||"").replace("(diunggah pengguna)","(diunggah Operator)");
     google.script.run
       .withSuccessHandler(res=>{AK.busyS=0;akTombol("[data-ak-srv]",0,"Simpan ke server");
         if(res&&res.success){AKR=S;try{localStorage.removeItem(AK_LS)}catch(e){}akrualView(true);
@@ -3756,7 +3793,7 @@ async function akrualView(){
   const ket=$("#ak_ket"),cat=$("#ak_cat");if(!ket)return;
   if(!AKR){try{const rs=await akAmbilServer(),dt=rs&&rs.success&&rs.data?rs.data:{},lv=!!dt.live;
       if(!dt.akrual||(!lv&&window.DSB_TAHUN&&DSB_TAHUN.kosong)){AKR=akKosong()}else{AKR=dt.akrual;if(!lv){const T=window.DSB_TAHUN&&DSB_TAHUN.tahun,ty=(String(AKR.tgl_data||AKR.waktu_unduh||"").match(/(20\d{2})/)||[])[1];if(T&&ty&&+ty!==T&&!(+ty===T+1&&/jan|feb|mar|-0[1-3]-/i.test(String(AKR.tgl_data||AKR.waktu_unduh))))AKR=akKosong()}}
-      try{const o=JSON.parse(localStorage.getItem(AK_LS)||"null");if(o&&o.diunggah&&o.coa&&akTs(o.waktu_unduh)>akTs(AKR.waktu_unduh))AKR=o}catch(e){}}
+      AKR=akLokal(AKR);}
     catch(e){ket.textContent="Data realisasi akrual belum dapat dimuat.";return}}
   if(!AKB){AKB=1;const sec=$("#akrual");sec.addEventListener("click",e=>akAktif(e.target));sec.addEventListener("change",e=>{const t=e.target.closest&&e.target.closest("select[data-akf]");if(t)akFiltUbah(t)});const rs=$("#ak-rs");if(rs)rs.addEventListener("click",akFiltReset);const fi=$("#ak_file");if(fi)fi.addEventListener("change",()=>akUnggah(fi.files));sec.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest("[data-ak],[data-aks]")){e.preventDefault();akAktif(e.target)}})}
   const T=AKR.total,pct=pc(T.akrual,T.pagu_efektif),LKT=akLockTot();
@@ -3923,7 +3960,7 @@ function shatAkMuat(){
     if(!AKR){
       if(!dt.akrual||(!lv&&window.DSB_TAHUN&&DSB_TAHUN.kosong))AKR=akKosong();
       else{AKR=dt.akrual;if(!lv){const T=window.DSB_TAHUN&&DSB_TAHUN.tahun,ty=(String(AKR.tgl_data||AKR.waktu_unduh||"").match(/(20\d{2})/)||[])[1];if(T&&ty&&+ty!==T&&!(+ty===T+1&&/jan|feb|mar|-0[1-3]-/i.test(String(AKR.tgl_data||AKR.waktu_unduh))))AKR=akKosong()}}
-      try{const o=JSON.parse(localStorage.getItem(AK_LS)||"null");if(o&&o.diunggah&&o.coa&&akTs(o.waktu_unduh)>akTs(AKR.waktu_unduh))AKR=o}catch(e){}
+      AKR=akLokal(AKR);
     }
     SHAK.st=2;if(st.tab==="shat3"&&typeof render==="function")render();
     if(KOD&&!KOD.vacant){const v=document.querySelector('.view[data-view="kontrak"]');if(v&&!v.hidden)koGambar()}
