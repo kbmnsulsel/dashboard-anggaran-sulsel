@@ -234,6 +234,26 @@ function sit_simpanBulan_(t, ym, isi, paksa) {
   b[ym] = isi; sit_tulis_(t, 'bulan', b); return true;
 }
 
+/* ---------- Pemeriksaan unggahan SP2D ----------
+ * Satker dihitung dari baris data, bukan dari daftar SAT: situs menyalin daftar SAT lama ke setiap unggahan,
+ * sehingga berkas yang hanya memuat 1 satker tetap membawa SAT 25 satker. */
+function sit_satkerBaris_(ds) {
+  var ada = {};
+  ((ds && ds.rows) || []).forEach(function (r) { var s = ds.SAT && ds.SAT[r[0]]; if (s) ada[String(s[0])] = String(s[1] || ''); });
+  return ada;
+}
+function sit_daftarKurang_(kurang) { return kurang.slice(0, 5).join(', ') + (kurang.length > 5 ? ', dan ' + (kurang.length - 5) + ' lainnya' : ''); }
+/** Tolak unggahan yang satkernya kurang dari data aktif atau datanya lebih lama. Kembali ke versi lama tetap bisa lewat Riwayat > Aktifkan. */
+function sit_cekUnggahan_(baru, aktif) {
+  if (!aktif) return;
+  var sb = sit_satkerBaris_(baru), sa = sit_satkerBaris_(aktif);
+  var kurang = Object.keys(sa).filter(function (k) { return !sb[k] && sb[k] !== ''; }).sort();
+  if (kurang.length) throw sit_galat_('SATKER_KURANG', 'Berkas hanya memuat ' + Object.keys(sb).length + ' satker, sedangkan data aktif ' + Object.keys(sa).length + ' satker. Belum ada: ' + sit_daftarKurang_(kurang) + '. Unduh ulang SP2D untuk semua satker. Data aktif tidak diubah.');
+  var tb = String((baru.meta || {}).ts || ''), ta = String((aktif.meta || {}).ts || ''), nb = sit_tsAngka_(tb), na = sit_tsAngka_(ta);
+  if (na && !nb) throw sit_galat_('DATA_LAMA', 'Waktu unduh tidak terbaca pada berkas, sehingga tidak dapat dipastikan lebih baru dari data aktif (' + ta + '). Data aktif tidak diubah.');
+  if (na && nb < na) throw sit_galat_('DATA_LAMA', 'Berkas ini diunduh ' + tb + ', lebih lama dari data aktif (' + ta + '). Data aktif tidak diubah. Untuk kembali ke versi lama, pakai Aktifkan pada Riwayat.');
+}
+
 function sit_riwayat_(tahun) { var h = sit_baca_(tahun, 'history'); return Array.isArray(h) ? h : []; }
 function sit_totalSatker_(ds) {
   if (!ds || !Array.isArray(ds.SAT) || !Array.isArray(ds.rows)) return [];
@@ -356,6 +376,7 @@ var SITUS_FN = {
     sit_cekTahunData_(meta.ts, t, 'Data SP2D');
     return sit_kunci_(function () {
       var ds = { SAT: p.SAT, rows: p.rows, meta: meta, aud: p.aud || null };
+      sit_cekUnggahan_(ds, sit_datasetAktif_(t));
       var id = Utilities.getUuid(), s = p.summary || {}, hist = sit_riwayat_(t);
       var prev = hist.length ? hist[hist.length - 1] : (p.baseSummary ? { src: p.baseSummary.src, ts: p.baseSummary.ts, p: p.baseSummary.pagu, r: p.baseSummary.realisasi } : null);
       var pg = Number(s.pagu || 0), rl = Number(s.realisasi || 0), sr = Number(s.serapan != null ? s.serapan : (pg ? rl / pg * 100 : 0));
@@ -429,6 +450,9 @@ var SITUS_FN = {
       if (ymAktif && ym >= ymAktif) return sit_gagal_('Bulan ' + ym + ' adalah bulan data aktif; snapshot bulan ini terisi otomatis saat SP2D diperbarui.', 'VALIDATION');
       var lama = (sit_baca_(t, 'bulan') || {})[ym];
       if (lama && sit_tsAngka_(lama.ts) > sit_tsAngka_(d.ts)) return sit_gagal_('Server sudah punya data ' + ym + ' yang lebih baru (' + lama.ts + ').', 'VALIDATION');
+      var acuan = lama && lama.s ? Object.keys(lama.s) : Object.keys(sit_satkerBaris_(ds));
+      var kurang = acuan.filter(function (k) { return !d.s[k]; }).sort();
+      if (kurang.length) return sit_gagal_('Berkas bulan ' + ym + ' tidak memuat satker: ' + sit_daftarKurang_(kurang) + '. Data ' + ym + ' tidak diubah.', 'SATKER_KURANG');
       sit_simpanBulan_(t, ym, { ts: String(d.ts || ''), src: String(d.src || '').slice(0, 200), w: sit_waktu_(), s: d.s }, true);
       sit_naikVersi_(t, 'bulan');
       return sit_ok_({ bulan: sit_baca_(t, 'bulan') }, 'Data akhir bulan ' + ym + ' tersimpan.');

@@ -2778,7 +2778,19 @@ function save(){
   }
 }
 
-function syncDatasetToServer(d,summary,rekapSatker,baseSummary,rawFile,localId){
+/* Pemeriksaan unggahan SP2D: satker dihitung dari baris data (daftar SAT selalu membawa satker lama). Server memeriksa hal yang sama. */
+const tsAngka=ts=>{const m=/(\d{1,2})-(\d{1,2})-(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(String(ts||""));return m?+(m[3]+("0"+m[2]).slice(-2)+("0"+m[1]).slice(-2)+("0"+(m[4]||0)).slice(-2)+(m[5]||"00")):0};
+const satkerBaris=(S,R)=>new Map((R||[]).filter(r=>S[r[0]]).map(r=>[String(S[r[0]][0]),String(S[r[0]][1]||"")]));
+function cekUnggahSp2d(d){
+  if(!RW.length)return"";
+  const b=satkerBaris(d.SAT,d.rows),a=satkerBaris(SAT,RW),kr=[...a.keys()].filter(k=>!b.has(k));
+  if(kr.length)return"Berkas hanya memuat "+b.size+" satker, sedangkan data aktif "+a.size+" satker. Belum ada: "+kr.slice(0,5).map(k=>satName(k)).join(", ")+(kr.length>5?", dan "+(kr.length-5)+" lainnya":"")+". Unduh ulang SP2D untuk semua satker.";
+  const tb=tsAngka(d.meta.ts),ta=tsAngka(meta&&meta.ts);
+  if(ta&&!tb)return"Waktu unduh tidak terbaca pada berkas, sehingga tidak dapat dipastikan lebih baru dari data aktif ("+meta.ts+").";
+  if(ta&&tb<ta)return"Berkas ini diunduh "+d.meta.ts+", lebih lama dari data aktif ("+meta.ts+"). Untuk kembali ke versi lama, pakai Aktifkan pada Riwayat.";
+  return"";
+}
+function syncDatasetToServer(d,summary,rekapSatker,baseSummary,rawFile,localId,batalkan){
   if(!isGAS)return;
   const doSync=tok=>{
     setSync(true,"Menyimpan ke Google Drive & Sheets…");
@@ -2797,7 +2809,9 @@ function syncDatasetToServer(d,summary,rekapSatker,baseSummary,rawFile,localId){
             archiveRawSp2dToDrive(rd.uploadId,rawFile,tok);
           }
         }else if(!window.handleAuthRejection(res,"Menyimpan data SP2D ke Google Drive & Sheets",t=>doSync(t))){
-          toast("Gagal simpan ke server: "+esc(res&&res.message||""),true);
+          const kd=res&&res.data&&res.data.code;
+          if(batalkan&&(kd==="SATKER_KURANG"||kd==="DATA_LAMA")){batalkan();msg("<b>Unggahan ditolak server.</b> "+esc(res.message||"")+" Tampilan dikembalikan ke data sebelumnya; muat ulang halaman untuk mengambil data server terbaru.",1)}
+          else toast("Gagal simpan ke server: "+esc(res&&res.message||""),true);
         }
       })
       .withFailureHandler(err=>{setSync(false);toast("Error server: "+esc(errTxt(err)),true)})
@@ -2808,6 +2822,8 @@ function syncDatasetToServer(d,summary,rekapSatker,baseSummary,rawFile,localId){
 
 function upload(f){if(typeof _shat3NoteKey!=="undefined")_shat3NoteKey="";msg("Memproses “"+esc(f.name)+"”…",false,true);setTimeout(async()=>{try{await siapXlsx();
 const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:"array"}),A=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""}),d=ingest(A,f.name);
+const tolak=cekUnggahSp2d(d);if(tolak)throw Error(tolak+" Data tidak diubah.");
+const sblm={d:{SAT,rows:RW,meta,aud:AUD},hist,usingDefault},batalkan=()=>{usingDefault=sblm.usingDefault;hist=sblm.hist;apply(sblm.d);save()};
 const o=RW.reduce((a,r)=>[a[0]+r[5],a[1]+r[6]],[0,0]),n=d.rows.reduce((a,r)=>[a[0]+r[5],a[1]+r[6]],[0,0]),dl=(x,y)=>(x-y>=0?"+":"-")+cp(Math.abs(x-y));
 const pa=pc(n[1],n[0]),pb=pc(o[1],o[0]);
 const baseP=ROWS0.reduce((a,r)=>a+r[5],0),baseR=ROWS0.reduce((a,r)=>a+r[6],0);
@@ -2823,7 +2839,7 @@ hist.push({id:localId,src:d.meta.src,ts:d.meta.ts,p:n[0],r:n[1],serapan:+pa.toFi
 apply(d);const sv=save();
 if(isGAS){
   const rekapSatker=grp(X,x=>x.code).map(o=>({code:o.k,name:satName(o.k),p:o.p,r:o.r,v:pc(o.r,o.p)}));
-  syncDatasetToServer(d,{pagu:n[0],realisasi:n[1],serapan:+pa.toFixed(2)},rekapSatker,baseSummary,f,localId);
+  syncDatasetToServer(d,{pagu:n[0],realisasi:n[1],serapan:+pa.toFixed(2)},rekapSatker,baseSummary,f,localId,batalkan);
 }
 const extraChr=(o[0]!==prevChr.p||o[1]!==prevChr.r)?`<br>Selisih terhadap pembaruan sebelumnya (<i>${esc(prevChr.src)}</i>): Pagu ${dl(n[0],prevChr.p)} · Realisasi ${dl(n[1],prevChr.r)} · Serapan ${dvChr>=0?"+":"-"}${Math.abs(dvChr).toFixed(2).replace(".",",")} poin.`:"";
 msg(`<b>Data berhasil diperbarui</b> dari “${esc(f.name)}”: ${nf.format(d.meta.raw)} baris sumber, ${nf.format(d.SAT.length)} satuan kerja, diunduh ${esc(d.meta.ts)}.<br>Pagu ${cp(n[0])} (${dl(n[0],o[0])}) · Realisasi ${cp(n[1])} (${dl(n[1],o[1])}) · Serapan ${pf(pa)} (${pa-pb>=0?"+":"-"}${Math.abs(pa-pb).toFixed(2).replace(".",",")} poin) dibanding data aktif sebelumnya.${extraChr}${sv?"":"<br>Peringatan: kuota penyimpanan browser penuh sehingga salinan cache lokal tidak dapat disimpan."}`)}
@@ -8044,7 +8060,9 @@ function bulanLalu(){
   if(!ks.length)return{ym,ada:false,nol:false};
   const k=ks[ks.length-1],v=BUL[k]||{};
   const prev=(()=>{const y=+ym.slice(0,4),m=+ym.slice(5)-1;return y+"-"+("0"+m).slice(-2)})();
-  return{ym,ada:true,nol:false,k,ts:v.ts||"",src:v.src||"",s:v.s||{},lompat:k!==prev,lbl:"s.d. "+(v.ts?String(v.ts).replace(/\s*WITA$/,""):ymLbl(k))};
+  /* unggahan bulan k di riwayat yang lebih baru dari data pembanding */
+  const baru=(typeof hist!=="undefined"&&Array.isArray(hist)?hist:[]).filter(h=>h&&ymOf(h.ts)===k&&tsAngka(h.ts)>tsAngka(v.ts)).sort((a,b)=>tsAngka(b.ts)-tsAngka(a.ts))[0]||null;
+  return{ym,ada:true,nol:false,k,baru,ts:v.ts||"",src:v.src||"",s:v.s||{},lompat:k!==prev,lbl:"s.d. "+(v.ts?String(v.ts).replace(/\s*WITA$/,""):ymLbl(k))};
 }
 function muatBulan(){
   if(BUL_ST)return;BUL_ST=1;
@@ -8219,6 +8237,7 @@ function faTable(F){
     const lv=FA_LV.map((l,i)=>`<button type="button" class="btn sm fa-lvb${FA.lv===i?" on":""}" data-falv="${i}">${l}</button>`).join("");
     info.innerHTML=`<div class="fa-info"><span>${satTxt} · Data SP2D ${esc(meta&&meta.ts||"")} · Pagu <b>${cp(tot.p)}</b> · Realisasi <b>${cp(tot.r)}</b> (<b>${PC(tot.r,tot.p)}</b>) · Lock <b>${cp(tot.lk)}</b></span>
 <span class="fa-lv" role="group" aria-label="Tampilkan sampai tingkat">Tampilkan sampai: ${lv}</span></div>`+
+      (ada&&BL.baru?`<div class="fa-cat warn">Data akhir ${esc(ymLbl(BL.k))} yang dipakai diunduh ${esc(BL.ts)}, padahal pernah ada unggahan ${esc(BL.baru.ts)}${BL.baru.r?` (selisih realisasi Rp ${rp(BL.baru.r-Object.values(BL.s).reduce((a,o)=>a+Object.values(o).reduce((x,y)=>x+(+y||0),0),0))})`:""}. Operator dapat menggantinya dengan berkas “${esc(BL.baru.src)}”. <button type="button" class="btn sm" id="fa-bln-up">Ganti data akhir ${esc(ymLbl(BL.k))}</button></div>`:"")+
       (ada?(BL.lompat?`<div class="fa-cat">Periode Lalu memakai data akhir ${esc(ymLbl(BL.k))} (data akhir bulan sebelumnya belum ada).</div>`:"")+(T.kurang.length?`<div class="fa-cat warn">Data akhir ${esc(ymLbl(BL.k))} tidak memuat ${nf.format(T.kurang.length)} satker (${esc(T.kurang.slice(0,4).join(", "))}${T.kurang.length>4?", …":""}); Periode Lalu/Ini satker itu ditampilkan “–”.</div>`:""):
       `<div class="fa-cat warn">Periode Lalu dan Periode Ini belum tersedia: server belum menyimpan data SP2D akhir ${esc(ymLbl((()=>{const y=+BL.ym.slice(0,4),m=+BL.ym.slice(5)-1;return m?y+"-"+("0"+m).slice(-2):""})()))}. Mulai bulan depan kolom ini terisi otomatis.${bisaUp?` Operator dapat mengunggah berkas SP2D akhir bulan lalu sekarang. <button type="button" class="btn sm" id="fa-bln-up">Unggah SP2D akhir bulan lalu</button>`:""}</div>`)+
       (T.lkLepas?`<div class="fa-cat">Lock pagu Rp ${rp(T.lkLepas)} dari POK revisi tidak punya baris SP2D yang cocok, sehingga tidak masuk tabel.</div>`:"");
@@ -8259,6 +8278,8 @@ fi.onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
     const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:"array"}),A=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""});
     const d=ingest(A,f.name),ym=ymOf(d.meta.ts),ymA=ymOf(meta&&meta.ts);
     if(!ym)throw Error("Tanggal data tidak terbaca pada berkas (baris \"Waktu unduh\").");
+    const bA=BUL&&BUL[ym];if(bA&&tsAngka(bA.ts)>tsAngka(d.meta.ts))throw Error("Data akhir "+ymLbl(ym)+" yang tersimpan ("+bA.ts+") lebih baru dari berkas ini ("+d.meta.ts+"). Data tidak diubah.");
+    const kr=bA&&bA.s?Object.keys(bA.s).filter(k=>![...satkerBaris(d.SAT,d.rows).keys()].includes(k)):[];if(kr.length)throw Error("Berkas tidak memuat "+kr.length+" satker: "+kr.slice(0,5).map(k=>satName(k)).join(", ")+". Data tidak diubah.");
     if(ym.slice(0,4)!==ymA.slice(0,4))throw Error("Berkas ini data tahun "+ym.slice(0,4)+", sedangkan tahun yang dipilih "+ymA.slice(0,4)+".");
     if(ym>=ymA)throw Error("Berkas ini data "+ymLbl(ym)+". Pilih berkas SP2D akhir bulan sebelumnya (sebelum "+ymLbl(ymA)+").");
     const s=ringkasBulan(d),pay={ym,ts:d.meta.ts,src:d.meta.src,s};
