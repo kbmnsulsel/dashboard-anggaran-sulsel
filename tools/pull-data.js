@@ -90,9 +90,10 @@ async function tarikTahun(tahun, dir) {
   const files = { dataset: 'dataset.json', adk: 'adk.json', shat3: 'shat3.json', monthly: 'monthly.json', pnbp: 'pnbp.json' };
   for (const [n, f] of Object.entries(files)) if (writeIfChanged(dir + f, JSON.stringify(out[n]))) changed.push(dir + f);
   const ak = out.akrual && out.akrual.akrual;
-  /* keterangan sumber lock pagu ditulis netral di berkas situs */
-  if (ak && ak.sumber_lock) ak.sumber_lock = { nama: 'Data lock pagu per COA', tgl_data: ak.sumber_lock.tgl_data || '', catatan: 'Lock pagu per satker x RO x akun x sumber dana, dibulatkan ribuan rupiah. Dicocokkan ke kode COA 12 segmen lewat data SP2D dashboard.' };
-  if (ak && Array.isArray(ak.coa) && ak.coa.length) {
+  /* Akrual hanya dari berkas 16 segmen; keterangan peninggalan laporan lama tidak ikut ditulis. */
+  if (ak) { ['sumber_lock', 'catatan', 'kolom_coa', 'kolom_lock'].forEach(k => delete ak[k]); [ak.total, ...(ak.satker || [])].forEach(o => { if (o) ['pagu_span', 'blokir_span', 'selisih_pagu_sakti', 'selisih_12'].forEach(k => delete o[k]); }); }
+  if (ak && Array.isArray(ak.coa) && ak.coa.length && !Array.isArray(ak.d16)) console.log('Akrual server bukan data 16 segmen: tidak ditulis.');
+  else if (ak && Array.isArray(ak.coa) && ak.coa.length) {
     const tsAk = w => { const m = /(\d{2})-(\d{2})-(\d{4})\s+(\d{2}):(\d{2})/.exec(String(w || '')); return m ? m[3] + m[2] + m[1] + m[4] + m[5] : ''; };
     let lama = null; try { lama = JSON.parse(fs.readFileSync(D(dir + 'akrual-sulsel.json'), 'utf8')); } catch (e) {}
     if (lama && tsAk(lama.waktu_unduh) > tsAk(ak.waktu_unduh)) console.log('Akrual server (' + ak.waktu_unduh + ') lebih lama dari berkas situs (' + lama.waktu_unduh + '): tidak menimpa.');

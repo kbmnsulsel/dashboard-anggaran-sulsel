@@ -911,7 +911,6 @@ td.tot-start,th.tot-start{border-left:2px solid rgba(21,92,181,.35)}
 #akrual .ek-t{display:inline-flex;align-items:center;gap:9px;min-width:0;max-width:100%;overflow:hidden}
 #akrual .ak-tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #akrual .ak-bd{font-family:Consolas,"SF Mono",ui-monospace,monospace;font-size:12.5px;font-weight:600;line-height:1.5;padding:1px 8px;border-radius:7px;border:1px solid;white-space:nowrap;flex:none}
-#akrual .ak-bd-g{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #akrual .ak-bd-s{color:var(--k-good);background:color-mix(in srgb,var(--k-good) 14%,transparent);border-color:color-mix(in srgb,var(--k-good) 45%,transparent)}
 #akrual .ak-bd-r{color:var(--k-mid);background:color-mix(in srgb,var(--k-mid) 14%,transparent);border-color:color-mix(in srgb,var(--k-mid) 45%,transparent)}
 #akrual .ek-g1 .ek-chip{color:var(--k-warn);background:color-mix(in srgb,var(--k-warn) 14%,transparent);border-color:color-mix(in srgb,var(--k-warn) 45%,transparent);font-family:Consolas,"SF Mono",ui-monospace,monospace;font-weight:600}
@@ -1337,7 +1336,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         <table><thead id="th"></thead><tbody id="tb"></tbody><tfoot id="tf"></tfoot></table>
       </div>
       <div class="pg" id="pg"></div>
-      <div class="rinci-foot-note">Pagu Revisi &amp; realisasi: data SP2D MyIntress per COA (sampai Sub Komponen, Akun dan sumber dana, serta Satker; baris Satker muncul bila akun dipakai lebih dari satu satker) · Lock Pagu: POK revisi yang diunggah di menu Analisis ADK DIPA · Periode Lalu: realisasi SP2D kumulatif akhir bulan sebelumnya; Periode Ini = s.d. Periode − Periode Lalu · Realisasi Akrual: komitmen + SPM nonkontraktual MyIntress (Ketersediaan Dana) per COA 12 segmen (tanda “–” bila kodenya dipakai bersama baris lain; lihat tingkat di atasnya). Realisasi pada Laporan Ketersediaan Dana SAKTI dapat lebih besar karena juga menghitung SPM yang belum terbit SP2D. Nama Komponen/Sub Komponen dari ADK DIPA. Tombol <b>Detail</b> pada baris Akun/Satker: item POK (uraian, volume, harga satuan, jumlah, blokir), rencana penarikan (RPD) dibanding realisasi kumulatif, dan kontrak satker pada akun itu (Monitoring Data Kontrak; dicatat per satker + akun sehingga bisa juga milik sub komponen lain). Realisasi per item tidak ditampilkan karena data SP2D tidak memuat uraian item.</div>
+      <div class="rinci-foot-note">Pagu Revisi &amp; realisasi: data SP2D MyIntress per COA (sampai Sub Komponen, Akun dan sumber dana, serta Satker; baris Satker muncul bila akun dipakai lebih dari satu satker) · Lock Pagu: POK revisi yang diunggah di menu Analisis ADK DIPA · Periode Lalu: realisasi SP2D kumulatif akhir bulan sebelumnya; Periode Ini = s.d. Periode − Periode Lalu · Realisasi Akrual: komitmen + SPM nonkontraktual MyIntress (Ketersediaan Dana 16 Segmen SAKTI), langsung dari item yang sama (tanda “–” bila satkernya belum punya data akrual). Realisasi pada Laporan Ketersediaan Dana SAKTI dapat lebih besar karena juga menghitung SPM yang belum terbit SP2D. Nama Komponen/Sub Komponen dari ADK DIPA. Tombol <b>Detail</b> pada baris Akun/Satker: item POK (uraian, volume, harga satuan, jumlah, blokir), rencana penarikan (RPD) dibanding realisasi kumulatif, dan kontrak satker pada akun itu (Monitoring Data Kontrak; dicatat per satker + akun sehingga bisa juga milik sub komponen lain). Realisasi per item tidak ditampilkan karena data SP2D tidak memuat uraian item.</div>
     </section>
 
     <!-- 5. Sorotan & Temuan Otomatis (visible inside Ringkasan) -->
@@ -1398,9 +1397,9 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
           <button type="button" class="ek-b" data-ak-rst="1" hidden title="Buang data unggahan dan pakai data situs"><span>Data situs</span></button>
           <button type="button" class="ek-b ek-pri" data-ak-srv="1" hidden title="Simpan data akrual hasil unggahan ke server (Operator) agar terlihat semua pengguna"><span>Simpan ke server</span></button>
           <button type="button" class="ek-b" data-ak-json="1" hidden title="Cadangan: unduh data akrual hasil unggahan sebagai akrual-sulsel.json"><span>Unduh JSON</span></button>
-          <button type="button" class="ek-b op-only" data-ak-upd="1" title="Unggah berkas Ketersediaan Dana 16 Segmen SAKTI atau Ketersediaan Dana per satker (.xlsx, boleh banyak, atau .zip) untuk memperbarui data akrual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Update data</span></button>
+          <button type="button" class="ek-b op-only" data-ak-upd="1" title="Unggah berkas Ketersediaan Dana 16 Segmen SAKTI per satker (.xlsx, boleh banyak, atau .zip) untuk memperbarui data akrual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Update data</span></button>
           <button type="button" class="ek-b ek-pri" data-ak-pdf="1" title="Cetak PDF kertas F4 lanskap sesuai tampilan saat ini (Buka Semua / Tutup Semua), format sama dengan Ringkasan Eksekutif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Cetak</span></button>
-          <button type="button" class="ek-b" data-ak-xls="1" title="Export ke Excel (.xlsx): hierarki lengkap, rincian akun, dan rekonsiliasi pagu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Export</span></button>
+          <button type="button" class="ek-b" data-ak-xls="1" title="Export ke Excel (.xlsx): hierarki lengkap, rincian akun, rincian item, dan koreksi SP2D"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Export</span></button>
         </span>
       </div>
       <div class="ek-w"><div class="ek-in" id="ak_tree"></div></div>
@@ -3430,13 +3429,13 @@ function akFiltIsi(){
 function akFiltUbah(sel){const dim=sel.dataset.akf,set=st.f[dim];if(!set)return;set.clear();if(sel.value)sel.value.split("|").forEach(k=>set.add(k));if(dim==="sat"&&st.f.unit)st.f.unit.clear();st.pg=0;render();akGambar()}
 function akFiltReset(){resetAllFilters();akGambar()}
 /* Lock pagu per kode COA: satker yang punya POK revisi memakai lock hasil POK revisi (menu Analisis ADK DIPA → Lock Pagu);
-   satker lain tetap memakai data lock pagu per COA 16-12-2026 (AKR.lock). Lock POK yang kode COA-nya tidak ada di data akrual dicatat sebagai "lepas". */
+   satker lain memakai lock pagu dari berkas 16 segmen SAKTI (AKR.lock). Lock POK yang kode COA-nya tidak ada di data akrual dicatat sebagai "lepas". */
 function akLockMap(){const m=new Map((AKR&&AKR.lock||[]).map(a=>[a[0],a[1]])),P=typeof window.pokLockK5==="function"?window.pokLockK5():null;
   if(!P||!P.sats.length)return{m,pok:[],lepas:0};
   const S=new Set(P.sats);for(const k of [...m.keys()])if(S.has(k.slice(0,6)))m.delete(k);
   const pakai=new Set();for(const c of (AKR&&AKR.coa||[])){const s=String(c[0]).split("."),q=[s[0],s[2],String(s[3]||"").slice(5),s[4],String(s[5]||"").charAt(0)].join("|");if(P.m.has(q)&&!pakai.has(q)){pakai.add(q);m.set(c[0],(m.get(c[0])||0)+P.m.get(q))}}
   let lepas=0;P.m.forEach((v,q)=>{if(!pakai.has(q))lepas+=v});return{m,pok:P.sats,lepas}}
-/* Lock POK satu kode COA dibagi ke RO menurut lock POK RO itu sendiri (satker dengan data 16 segmen); jumlahnya tetap = lk. */
+/* Lock POK satu kode COA dibagi ke RO menurut lock POK RO itu sendiri; jumlahnya tetap = lk. */
 function akLockRo(pre,R,lk){const o=R.map(()=>0);if(!lk)return o;
   const s=pre.split("."),P=typeof window.pokLockSub==="function"?window.pokLockSub():null;
   if(P)P.m.forEach((v,q)=>{const[c,path,ak,sd]=q.split("|");if(c!==s[0]||ak!==s[2]||sd!==String(s[5]||"").charAt(0))return;const i=R.indexOf(path.split(".").slice(0,3).join("."));if(i>=0)o[i]+=v});
@@ -3445,7 +3444,7 @@ function akLockRo(pre,R,lk){const o=R.map(()=>0);if(!lk)return o;
 function akLockTot(){const L=akLockMap();let t=L.lepas;L.m.forEach(v=>{t+=v});return{t,L}}
 window.akSegar=function(){const v=$("#akrual"),w=v&&v.closest(".view");if(AKR&&v&&!(w&&w.hidden))akrualView()};
 /* Batas bawah akrual = SP2D. SP2D tidak terbit tanpa SPM, jadi akrual satu kode COA tidak mungkin lebih kecil dari realisasi SP2D-nya.
-   Berkas Ketersediaan Dana kadang belum memuat sebagian SPM; kekurangannya dihitung di sini per kode COA 12 segmen dari semua baris SP2D (tanpa filter).
+   Berkas Ketersediaan Dana kadang belum memuat sebagian SPM; kekurangannya dihitung di sini per kode COA (tanpa RO dan item) dari semua baris SP2D (tanpa filter).
    Hanya untuk tampilan: AKR (data SAKTI asli) tidak diubah, sehingga data yang disimpan ke server tetap asli. Satker yang belum punya data akrual tidak dikoreksi. */
 let AKKR={a:null,x:null,m:new Map(),t:0};
 function akKoreksi(){
@@ -3458,17 +3457,16 @@ function akKoreksi(){
   AKKR={a:AKR,x:X,m,t};return m}
 /* Kode COA yang sudah ada SP2D-nya tetapi belum tercantum sama sekali di data akrual: dibaca sebagai akrual SAKTI nol. */
 function akCoa(){const m=akKoreksi();if(!m.size)return AKR.coa;const ada=new Set(AKR.coa.map(c=>c[0])),L=[];m.forEach((v,k)=>{if(!ada.has(k))L.push([k,0,0,0])});return L.length?AKR.coa.concat(L):AKR.coa}
-/* Akrual per kode COA setelah batas bawah SP2D; dipakai menu SHAT dan Rincian agar angkanya sama dengan Realisasi Akrual. */
+/* Akrual per kode COA setelah batas bawah SP2D; dipakai Early Warning agar angkanya sama dengan Realisasi Akrual. */
 function akPerCoa(){const m=new Map();if(!AKR||!AKR.coa)return m;const K=akKoreksi();for(const c of AKR.coa)m.set(c[0],(Number(c[2])||0)+(Number(c[3])||0));K.forEach((v,k)=>m.set(k,(m.get(k)||0)+v));return m}
-/* Akrual 16 segmen (AKR.d16, dari berkas "Ketersediaan Dana 16 Segmen SAKTI"): akrual tiap baris SP2D diambil langsung dari item yang sama, tidak dibagi perkiraan.
-   d16 = [[COA 12 segmen, [[RO.komponen.subkomponen.item, komitmen, SPM, lock], ...]], ...], hanya baris yang tidak nol.
-   Hasil: S = satker yang punya data 16 segmen; m = baris det -> [komitmen, SPM, koreksi SP2D, lock]. Item akrual yang tidak ada di data SP2D dipasang ke baris terdekat (sub komponen, komponen, RO, lalu pagu terbesar) agar jumlah per kode COA tetap; banyaknya dicatat di lp. */
+/* Rincian akrual (AKR.d16, dari berkas "Ketersediaan Dana 16 Segmen SAKTI"): akrual tiap baris SP2D diambil langsung dari item yang sama, tidak dibagi perkiraan.
+   d16 = [[kode COA tanpa RO dan item, [[RO.komponen.subkomponen.item, komitmen, SPM, lock], ...]], ...], hanya baris yang tidak nol.
+   Hasil: S = satker yang punya data akrual; m = baris det -> [komitmen, SPM, koreksi SP2D, lock]. Item akrual yang tidak ada di data SP2D dipasang ke baris terdekat (sub komponen, komponen, RO, lalu pagu terbesar) agar jumlah per kode COA tetap; banyaknya dicatat di lp. */
 let AK16={a:null,x:null,v:null};
 function akD16(){
-  if(!AKR||AKR.vacant||!Array.isArray(AKR.d16)||!AKR.d16.length)return null;
+  if(!AKR||AKR.vacant)return null;
   if(AK16.a===AKR&&AK16.x===X)return AK16.v;
-  const S=new Set(),D=new Map(),grp=new Map(),m=new Map(),KR=akKoreksi();let lp=0;
-  for(const [pre,L] of AKR.d16){S.add(pre.slice(0,6));D.set(pre,L)}
+  const S=new Set(AKR.satker.map(s=>s.kode)),D=new Map(AKR.d16||[]),grp=new Map(),m=new Map(),KR=akKoreksi();let lp=0;
   for(const x of X){if(!Array.isArray(x.det)||!S.has(x.code))continue;for(const d of x.det){const s=String(d[0]).split("."),pre=s.slice(0,12).join(".");let q=grp.get(pre);if(!q){q=[];grp.set(pre,q)}q.push({d,t:s.slice(12)})}}
   grp.forEach((L,pre)=>{
     const by=new Map();for(const q of L){q.v=[0,0,0,0];m.set(q.d,q.v);const k=q.t.join(".");if(!by.has(k))by.set(k,q)}
@@ -3481,33 +3479,30 @@ function akD16(){
   const v={S,m,lp};AK16={a:AKR,x:X,v};return v}
 /* Pohon Satker > Seksi/Bidang > RO > Akun. Pagu mengikuti Ringkasan Eksekutif (data SP2D/ADK); akrual dari MyIntress per kode COA. */
 function akBuild(){
-  const pm=new Map(),fa=hasAnyFilter(),A16=akD16();
-  for(const x of X){if(!Array.isArray(x.det)||(fa&&!ok(x)))continue;const t16=!!(A16&&A16.S.has(x.code));for(const d of x.det){const pre=String(d[0]).split(".").slice(0,12).join(".");let e=pm.get(pre);if(!e){e={ros:new Map(),u:x.u,sd:x.sdCode||x.sd};pm.set(pre,e)}e.ros.set(x.so,(e.ros.get(x.so)||0)+d[2]);
-    if(t16){if(!e.r16)e.r16=new Map();let q=e.r16.get(x.so);if(!q){q={u:x.u,p:0,km:0,sp:0,kr:0,lk:0,it:[]};e.r16.set(x.so,q)}const v=A16.m.get(d);if((Number(d[2])||0)||v[0]||v[1]||v[2]||v[3])q.it.push([d,v]);q.p+=Number(d[2])||0;q.km+=v[0];q.sp+=v[1];q.kr+=v[2];q.lk+=v[3]}}}
-  if(!pm.size&&!fa)return null;
+  const pm=new Map(),fa=hasAnyFilter(),A16=akD16();let adaDet=false;
+  for(const x of X){if(!Array.isArray(x.det)||(fa&&!ok(x)))continue;adaDet=true;if(!A16||!A16.S.has(x.code))continue;for(const d of x.det){const pre=String(d[0]).split(".").slice(0,12).join(".");let e=pm.get(pre);if(!e){e={ro:new Map(),sd:x.sdCode||x.sd};pm.set(pre,e)}
+    let q=e.ro.get(x.so);if(!q){q={u:x.u,p:0,km:0,sp:0,kr:0,lk:0,it:[]};e.ro.set(x.so,q)}const v=A16.m.get(d);if((Number(d[2])||0)||v[0]||v[1]||v[2]||v[3])q.it.push([d,v]);q.p+=Number(d[2])||0;q.km+=v[0];q.sp+=v[1];q.kr+=v[2];q.lk+=v[3]}}
+  if(!adaDet&&!fa)return null;
   const LK=akLockMap(),lm=LK.m,pokS=new Set(LK.pok),KR=akKoreksi(),mk=(k,n)=>({k,n,p:0,km:0,sp:0,kr:0,r:0,lk:0,c:new Map(),d:[]}),S=new Map();let miss=0;
   const taruh=(code,unit,q)=>{
     let s2=S.get(code);if(!s2){s2=mk(code,satName(code));S.set(code,s2)}
     let u=s2.c.get(unit);if(!u){u=mk(unit,unit);s2.c.set(unit,u)}
-    let o=u.c.get(q.roK);if(!o){o=mk(q.roK,q.roN);o.chip=q.chip;o.tip=q.tip;o.cd=q.cd;o.tx=q.tx;if(q.it)o.it=[];u.c.set(q.roK,o)}
+    let o=u.c.get(q.roK);if(!o){o=mk(q.roK,q.roN);o.cd=q.cd;o.tx=q.tx;if(q.it)o.it=[];u.c.set(q.roK,o)}
     const{pre,ak,sd,p,km,sp,kr,lk}=q;
     o.d.push({pre,ak,akNm:M.AK[ak]||"",sd,p,km,sp,kr,r:km+sp+kr,lk});
     if(q.it&&o.it)akItem(o,q);
     for(const n of [s2,u,o]){n.p+=p;n.km+=km;n.sp+=sp;n.kr+=kr;n.r+=km+sp+kr;n.lk+=lk}};
   for(const c of akCoa()){
     const pre=c[0],km=c[2],sp=c[3],kr=KR.get(pre)||0,lk=lm.get(pre)||0,code=pre.slice(0,6),ak=pre.split(".")[2],e=pm.get(pre);
-    /* Satker dengan data 16 segmen: satu baris per RO dengan angka RO itu sendiri. */
-    if(e&&e.r16){const R=[...e.r16.keys()].sort(),lks=pokS.has(code)?akLockRo(pre,R,lk):null;
-      R.forEach((so,i)=>{const q=e.r16.get(so);if(!q.p&&!q.km&&!q.sp&&!q.kr&&!(lks?lks[i]:q.lk))return;taruh(code,q.u,{roK:so,roN:akLb(so),cd:so,tx:(M.SO[so]||[""])[0],chip:"",tip:"",pre,ak,sd:e.sd,p:q.p,km:q.km,sp:q.sp,kr:q.kr,lk:lks?lks[i]:q.lk,it:q.it})});continue}
-    let unit,roK,roN,p,chip="",tip="",cd="",tx="";
-    if(e){const ros=[...e.ros.keys()].sort();p=0;e.ros.forEach(v=>{p+=v});unit=e.u;
-      if(ros.length===1){roK=ros[0];roN=akLb(ros[0]);cd=ros[0];tx=(M.SO[ros[0]]||[""])[0]}else{roK=ros.join("+");roN=ros.map((k,i)=>i&&k.slice(0,8)===ros[0].slice(0,8)?k.slice(9):k).join(" + ");cd=roN;tip=ros.map(akLb).join("\n");chip="gabungan "+ros.length+" RO"}}
-    else{if(fa&&(FDIMS.some(k=>k!=="sat"&&st.f[k]&&st.f[k].size)||(st.f.sat.size&&!st.f.sat.has(code))))continue;if(!c[1]&&!km&&!sp)continue;miss++;p=c[1];unit="(belum ada di data SP2D)";roK="-";roN="Belum ada di data SP2D";tx=roN}
-    taruh(code,unit,{roK,roN,cd,tx,chip,tip,pre,ak,sd:e?e.sd:"",p,km,sp,kr,lk});
+    /* Satu baris per RO dengan angka RO itu sendiri. */
+    if(e){const R=[...e.ro.keys()].sort(),lks=pokS.has(code)?akLockRo(pre,R,lk):null;
+      R.forEach((so,i)=>{const q=e.ro.get(so);if(!q.p&&!q.km&&!q.sp&&!q.kr&&!(lks?lks[i]:q.lk))return;taruh(code,q.u,{roK:so,roN:akLb(so),cd:so,tx:(M.SO[so]||[""])[0],pre,ak,sd:e.sd,p:q.p,km:q.km,sp:q.sp,kr:q.kr,lk:lks?lks[i]:q.lk,it:q.it})});continue}
+    if(fa&&(FDIMS.some(k=>k!=="sat"&&st.f[k]&&st.f[k].size)||(st.f.sat.size&&!st.f.sat.has(code))))continue;if(!c[1]&&!km&&!sp)continue;miss++;
+    taruh(code,"(belum ada di data SP2D)",{roK:"-",roN:"Belum ada di data SP2D",cd:"",tx:"Belum ada di data SP2D",pre,ak,sd:"",p:c[1],km,sp,kr,lk});
   }
   return{S,miss};
 }
-/* Item 16 segmen milik satu RO + akun + sumber dana. Bila lock POK revisi berbeda dari lock SAKTI, selisihnya menjadi baris tersendiri agar jumlah item tetap sama dengan baris RO. */
+/* Item milik satu RO + akun + sumber dana. Bila lock POK revisi berbeda dari lock SAKTI, selisihnya menjadi baris tersendiri agar jumlah item tetap sama dengan baris RO. */
 function akItem(o,q){let lk=0,mx=null;for(const[d,v]of q.it){const s=String(d[0]).split("."),x={coa:d[0],pre:q.pre,ko:s[13]||"?",sk:String(s[14]||"?").replace(/^0(?=.)/,""),no:s[15]||"",ak:q.ak,sd:q.sd,sdc:String(s[5]||"").charAt(0),p:Number(d[2])||0,km:v[0],sp:v[1],kr:v[2],r:v[0]+v[1]+v[2],lk:v[3]};o.it.push(x);lk+=v[3];if(!mx||x.p>mx.p)mx=x}
   if(lk!==q.lk&&mx)o.it.push({...mx,coa:"",no:"",tx:"Selisih lock pagu POK revisi dan SAKTI",p:0,km:0,sp:0,kr:0,r:0,lk:q.lk-lk})}
 /* Uraian item: berkas MyIntress hanya memuat nomor item, jadi uraian dan volumenya diambil dari POK dengan mencocokkan pagu efektif item (jumlah - blokir) dalam satker, RO, komponen, sub komponen, akun, dan sumber dana yang sama.
@@ -3551,8 +3546,8 @@ const akKrTip=o=>`Termasuk koreksi batas bawah SP2D Rp ${rp(o.kr)}. Akrual SAKTI
 function akCell(o){const s=o.p-o.r,v=akPv(o.p,o.r),w=v==null?0:Math.max(0,Math.min(100,v));
   return `<span class="n">${rp(o.p)}</span><span class="n">${rp(o.km)}</span><span class="n">${rp(o.sp)}</span>${akKrN(o)}<span class="n${s<0?" neg":""}">${rp(s)}</span><span class="n">${rp(o.lk)}</span><span class="n${s-o.lk<0?" neg":""}">${rp(s-o.lk)}</span><span class="ek-pc"><span class="ek-tr"><i style="width:${w}%;background:${akSc(v==null?0:v)}"></i></span><b style="color:${v==null?"var(--k-mut)":akSc(v)}">${v==null?"–":pf(v)}</b></span>`}
 function akRow(lv,key,o,chip){const op=!!AK.open[key];
-  const bd=(t,c,g)=>t?`<b class="ak-bd ak-bd-${c}${g?" ak-bd-g":""}">${esc(t)}</b>`:"",tx=t=>t?`<span class="ak-tx">${esc(t)}</span>`:"",lab=lv===0?bd(o.k,"s")+tx(o.n):lv===2?bd(o.cd,"r",!!o.chip)+tx(o.tx):tx(o.n);
-  return `<div class="ek-r ek-g${lv}" data-ak="${esc(key)}" tabindex="0" role="button" aria-expanded="${op}"><span class="ek-n"><i class="ek-ar">${op?"▾":"▸"}</i><span class="ek-t" title="${esc(o.tip||o.n)}\nKomitmen ${rp(o.km)} · SPM nonkontraktual ${rp(o.sp)} · Lock pagu ${rp(o.lk)}${o.kr?`\nKoreksi SP2D ${rp(o.kr)}`:""}">${lab}</span>${chip?`<em class="ek-chip">${esc(chip)}</em>`:""}</span>${akCell(o)}</div>`}
+  const bd=(t,c)=>t?`<b class="ak-bd ak-bd-${c}">${esc(t)}</b>`:"",tx=t=>t?`<span class="ak-tx">${esc(t)}</span>`:"",lab=lv===0?bd(o.k,"s")+tx(o.n):lv===2?bd(o.cd,"r")+tx(o.tx):tx(o.n);
+  return `<div class="ek-r ek-g${lv}" data-ak="${esc(key)}" tabindex="0" role="button" aria-expanded="${op}"><span class="ek-n"><i class="ek-ar">${op?"▾":"▸"}</i><span class="ek-t" title="${esc(o.n)}\nKomitmen ${rp(o.km)} · SPM nonkontraktual ${rp(o.sp)} · Lock pagu ${rp(o.lk)}${o.kr?`\nKoreksi SP2D ${rp(o.kr)}`:""}">${lab}</span>${chip?`<em class="ek-chip">${esc(chip)}</em>`:""}</span>${akCell(o)}</div>`}
 function akRinci(code,o){const L=akBarisRo(code,o);if(!L)return akDetail(o);
   return L.map(({z,k,op})=>{const it=z.lv===6,tx=it?akItTx(z):z.tx||(z.lv===4?"TANPA SUB KOMPONEN":""),tip=AKLV[z.lv]+" "+(it?z.no:z.cd)+(tx?" · "+tx:"")+(it&&z.vol?"\nVolume: "+z.vol:"")+(it&&z.kira?"\nUraian perkiraan: beberapa item di akun ini berpagu sama":"")+(it&&z.coa?"\n"+z.coa:"")+(z.kr?"\nKoreksi SP2D "+rp(z.kr):"");
     return `<div class="ek-r ek-g${z.lv}"${it?"":` data-ak="${esc(k)}" tabindex="0" role="button" aria-expanded="${op}"`}><span class="ek-n">${it?"":`<i class="ek-ar">${op?"▾":"▸"}</i>`}<span class="ek-t" title="${esc(tip)}">${it&&!z.no?"":`<b class="ak-bd ak-bd-${z.lv===5?"r":"k"}">${esc(it?z.no:z.cd)}</b>`}<span class="ak-tx${it&&!z.tx?" ak-ks":""}">${it&&z.kira?"≈ ":""}${esc(tx)}</span></span>${z.lv===5?`<em class="ek-chip">${esc(z.sd)} · ${z.ch.length} item</em>`:it&&z.vol?`<em class="ek-chip ak-vol">${esc(z.vol)}</em>`:""}</span>${akCell(z)}</div>`}).join("")}
@@ -3564,11 +3559,11 @@ function akHtml(T){
   let h="",tot={p:0,r:0,km:0,sp:0,kr:0,lk:0};const L=akVals({c:T.S}).sort(akCmp);
   for(const s of L){tot.p+=s.p;tot.r+=s.r;tot.km+=s.km;tot.sp+=s.sp;tot.kr+=s.kr;tot.lk+=s.lk;const sk="s:"+s.k;h+=akRow(0,sk,s,"");if(!AK.open[sk])continue;
     for(const u of akVals(s).sort(akCmp)){const uk="u:"+s.k+"|"+u.k,nr=akVals(u);h+=akRow(1,uk,u,nr.length+" RO");if(!AK.open[uk])continue;
-      for(const o of nr.sort(akCmp)){const rk="r:"+s.k+"|"+u.k+"|"+o.k;h+=akRow(2,rk,o,o.chip||(o.it?o.it.length+" item":o.d.length+" detail"));if(AK.open[rk])h+=akRinci(s.k,o)}}}
+      for(const o of nr.sort(akCmp)){const rk="r:"+s.k+"|"+u.k+"|"+o.k;h+=akRow(2,rk,o,o.it?o.it.length+" item":o.d.length+" detail");if(AK.open[rk])h+=akRinci(s.k,o)}}}
   const hd=(k,l,c)=>{const on=AK.sk===k;return `<span class="${c||""}${on?" on":""}" data-aks="${k}" tabindex="0" role="button">${l}${on?(AK.sd<0?" ▼":" ▲"):""}</span>`};
   return `<div class="ek-r ek-hd">${hd("n","Satuan kerja")}${hd("p","Pagu efektif","n")}${hd("km","Komitmen","n")}${hd("sp","SPM nonkontraktual","n")}${hd("r","Akrual","n")}${hd("s","Sisa pagu","n")}${hd("lk","Lock pagu","n")}${hd("u","Sisa dapat digunakan","n")}${hd("v","% Akrual")}</div>${h}<div class="ek-r ek-tot"><span class="ek-n">Total (${L.length} satker)</span>${akCell(tot)}</div>`}
-/* Akrual di bawah SP2D: membandingkan akrual (komitmen + SPM nonkontraktual) dengan realisasi SP2D per kode COA 12 segmen, mengikuti filter.
-   Akrual di sini adalah angka SAKTI asli; kekurangannya ditambahkan ke tampilan oleh akKoreksi(). SP2D dijumlah dari semua baris kode itu supaya sebanding dengan akrual yang tidak terbagi per RO. */
+/* Akrual di bawah SP2D: membandingkan akrual (komitmen + SPM nonkontraktual) dengan realisasi SP2D per kode COA (tanpa RO dan item), mengikuti filter.
+   Akrual di sini adalah angka SAKTI asli; kekurangannya ditambahkan ke tampilan oleh akKoreksi(). SP2D dijumlah dari semua baris kode itu supaya sebanding. */
 function akSelisih(){
   if(!AKR||AKR.vacant||!(AKR.coa&&AKR.coa.length))return null;
   const fa=hasAnyFilter(),m=new Map();
@@ -3764,7 +3759,7 @@ async function akPdf(){
    if(op)u.ch.forEach(o=>drawR(o,col));
   };
   const drawR=(o,col)=>{
-   const op=!!AK.open[o.key],chipTxt=(o.o.chip||(o.o.it?o.o.it.length+" item":o.ch.length+" detail")),cw=TW(chipTxt,6,1,0)+3.4+3;
+   const op=!!AK.open[o.key],chipTxt=(o.o.it?o.o.it.length+" item":o.ch.length+" detail"),cw=TW(chipTxt,6,1,0)+3.4+3;
    const L=wrap(o.n,CX.p-25-(M+17.5)-cw,7.6,0,1,2),h=L.length>1?9.8:6.8;
    need(h+(op?5.6+5.4:0));
    RC(M,y,CW,h,[255,255,255]);RC(M,y,.9,h,col[0]);
@@ -3775,7 +3770,7 @@ async function akPdf(){
    if(op&&o.rin){ctx.ro=o;ctx.col=null;o.rin.forEach(b=>drawB(b,col));ctx.ro=null;y+=1.6}
    else if(op){ctx.ro=o;ctx.col=col;detHead(col);o.ch.forEach((x,i)=>drawD(x,i,col));ctx.ro=null;y+=1.6}
   };
-  /* baris komponen, sub komponen, akun, dan item (satker berdata 16 segmen) */
+  /* baris komponen, sub komponen, akun, dan item */
   const drawB=({z,op},col)=>{
    const it=z.lv===6,x0=M+{3:20,4:24,5:28,6:34}[z.lv],b=z.lv===3?1:0,kd=it?z.no:z.cd+(z.lv===5?" \u00b7 "+z.sd:""),wk=kd?TW(kd,6.6,1,0)+2.2:0;
    const L=wrap((it?(z.kira?"\u00b1 ":"")+akItTx(z)+(z.vol?" ("+z.vol+")":""):z.tx||(z.lv===4?"TANPA SUB KOMPONEN":"")),CX.p-25-x0-wk,6.7,b,0,2),h=L.length>1?8:5.2;
@@ -3810,14 +3805,13 @@ async function akPdf(){
   nums(tot,ym,8.2,1,WHITE);
   y+=9+3;
   /* Catatan kaki: hanya keterangan yang berlaku untuk isi cetakan ini */
-  {const s16=ak16Sat(AKR),sPok=new Set(akLockMap().pok),kd=tree.map(s=>String(s.o.k)),nPok=kd.filter(k=>sPok.has(k)).length,n16=kd.filter(k=>s16.has(k)).length,nB=kd.filter(k=>!sPok.has(k)&&s16.has(k)).length,nL=kd.length-nPok-nB,
-    semuaRo=f=>tree.some(s=>s.ch.some(u=>u.ch.some(f))),sumLk=[[nPok,"POK revisi"],[nB,"berkas SAKTI"],[nL,"data per 16-12-2026"]].filter(z=>z[0]),
-    C=[["Sumber","Pagu: ADK SatuDJA. Akrual: Ketersediaan Dana "+(n16===kd.length?"16 segmen ":n16?"12 dan 16 segmen ":"")+"MyIntress, unduh "+(AKR.waktu_unduh||"-")+"."],
+  {const sPok=new Set(akLockMap().pok),kd=tree.map(s=>String(s.o.k)),nPok=kd.filter(k=>sPok.has(k)).length,
+    semuaRo=f=>tree.some(s=>s.ch.some(u=>u.ch.some(f))),sumLk=[[nPok,"POK revisi"],[kd.length-nPok,"berkas SAKTI"]].filter(z=>z[0]),
+    C=[["Sumber","Pagu: ADK SatuDJA. Akrual: Ketersediaan Dana 16 segmen MyIntress, unduh "+(AKR.waktu_unduh||"-")+"."],
      ["Rumus","Pagu efektif = Pagu DIPA - Blokir. Akrual = Komitmen + SPM nonkontraktual. Sisa dapat digunakan = Pagu efektif - Akrual - Lock pagu."],
      ["Lock pagu","Pagu yang masih dalam proses revisi, dari "+sumLk.map(z=>z[1]+(sumLk.length>1?" ("+z[0]+" satker)":"")).join(" dan ")+"."]];
    if(tot.kr)C.push(["\u25B2","Akrual SAKTI lebih kecil dari SP2D, sehingga dihitung sebesar SP2D (total koreksi Rp "+rp(tot.kr)+")."]);
    if(semuaRo(r=>r.rin&&r.rin.some(q=>q.z.kira)))C.push(["\u00b1","Uraian item perkiraan, karena beberapa item di akun yang sama berpagu sama."]);
-   if(semuaRo(r=>r.o.chip))C.push(["Gabungan RO","Kode COA dipakai beberapa RO dan akrualnya tidak dapat dipisah per RO."]);
    const xt=M+(C.some(c=>c[0].length>9)?20:14),B=C.map(c=>[c[0],wrap(c[1],R-xt,6.8,0,0,3)]);
    need(4+B.reduce((n,q)=>n+q[1].length*3.4+.5,0));y+=1;
    for(const[lb,L]of B){if(lb==="\u25B2"){F([217,119,6]);d.triangle(M+.2,y+.75,M+2.2,y+.75,M+1.2,y-.95,"F")}else Tx(lb,M,y,{z:6.8,b:1,c:INK});L.forEach(l=>{Tx(l,xt,y,{z:6.8,c:MUT});y+=3.4});y+=.5}}
@@ -3832,7 +3826,7 @@ async function akPdf(){
   AK.busy=0;akTombolPdf(0);
  }catch(e){AK.busy=0;akTombolPdf(0);console.warn("Realisasi Akrual",e);AK.note="Gagal membuat PDF: "+(e&&e.message?e.message:e);akGambar()}
 }
-/* ===== Update data: unggah berkas Ketersediaan Dana (.xlsx atau .zip) langsung di browser ===== */
+/* ===== Update data: unggah berkas Ketersediaan Dana 16 Segmen SAKTI (.xlsx atau .zip) langsung di browser ===== */
 const JSZIPCDN="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js",AK_LS="akrual_override_v1";
 const akTs=w=>{const m=/(\d{2})-(\d{2})-(\d{4})\s+(\d{2}):(\d{2})/.exec(String(w||""));return m?m[3]+m[2]+m[1]+m[4]+m[5]:""};
 const akBulan=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
@@ -3848,104 +3842,89 @@ async function akBacaBerkas(files){
     }else if(/\.xlsx$/i.test(f.name))bufs.push([f.name,await f.arrayBuffer()]);
   }
   if(!bufs.length)throw Error("Tidak ada berkas .xlsx pada pilihan Anda.");
-  const rows=new Map(),perSat=new Map(),wkt={},r16=new Map(),wkt16={};let ts="",waktu="";
+  const rows=new Map(),r16=new Map(),wkt={};let ts="",waktu="";
   const num=v=>{const n=Math.round(Number(v));return isFinite(n)?n:0};
   for(const [nm,buf] of bufs){
     const wb=XLSX.read(buf,{type:"array"}),ws=wb.Sheets[wb.SheetNames[0]],A=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
     const hi=A.findIndex(r=>r&&String(r[0]).trim()==="NO"&&/Kode COA/i.test(String(r[1])));
-    if(hi<0)throw Error("Berkas \""+nm+"\" bukan ekspor Ketersediaan Dana (baris judul tidak ditemukan).");
-    /* Judul kolom bisa satu baris (format lama) atau dua baris: grup "SAKTI"/"SPAN" di atas, nama kolom di bawah (format sejak 21-12-2026). */
+    if(hi<0)throw Error("Berkas \""+nm+"\" bukan ekspor Ketersediaan Dana 16 Segmen SAKTI (baris judul tidak ditemukan).");
+    if(!/16\s*segmen/i.test(String(A[hi][1])))throw Error("Berkas \""+nm+"\" bukan laporan Ketersediaan Dana 16 Segmen SAKTI. Laporan 12 segmen tidak dipakai lagi. Tidak ada data yang diubah.");
+    /* Judul kolom bisa satu atau dua baris: grup di atas, nama kolom di bawah. */
     const nz=x=>String(x==null?"":x).replace(/[\s\u00a0_]+/g," ").trim().toLowerCase(),HT=A[hi],HS=A[hi+1]&&!/^\d{6}\./.test(String(A[hi+1][1]||"").trim())?A[hi+1]:[],
       HJ=HT.map((t,i)=>HS[i]!=null&&String(HS[i]).trim()!==""?HS[i]:t),H=HJ.map(nz),
       ix=n=>{const i=H.indexOf(nz(n));if(i<0)throw Error("Kolom \""+n+"\" tidak ada pada berkas \""+nm+"\". Kolom yang ditemukan: "+HJ.map(x=>String(x==null?"":x).replace(/\s+/g," ").trim()).filter(Boolean).join(", ")+".");return i};
-    /* Berkas "Ketersediaan Dana 16 Segmen SAKTI" (satu satker per berkas): pagunya sudah bersih dari blokir. Hanya akun belanja (awalan 5); akun penerimaan dilewati. */
-    if(/16\s*segmen/i.test(String(HT[1]))){
-      const q={pg:ix("Pagu SAKTI"),km:ix("Realisasi Modul Komitmen"),sp:ix("Realisasi Modul Pembayaran"),lk:ix("Lock Pagu")},m6=/(\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2})/.exec(String((A[1]||[])[0]||"")),w6=m6?m6[1]+" WITA":"";let nb=0;
-      if(m6&&akTs(m6[1])>ts){ts=akTs(m6[1]);waktu=w6}
-      for(let i=hi+1;i<A.length;i++){const r=A[i],key=String(r&&r[1]||"").trim(),s=key.split(".");if(s.length!==16||!/^\d{6}$/.test(s[0])||s[2].charAt(0)!=="5")continue;
-        const kd=s[0],v=[num(r[q.pg]),num(r[q.km]),num(r[q.sp]),num(r[q.lk])];let g=r16.get(kd);if(!g){g=new Map();r16.set(kd,g)}
-        const o=g.get(key);if(o&&o.join()!==v.join())throw Error("Dua berkas memuat kode COA yang sama dengan angka berbeda (\""+nm+"\"). Pilih satu berkas per satker.");
-        g.set(key,v);nb++;if(akTs(w6)>akTs(wkt16[kd]))wkt16[kd]=w6}
-      if(!nb)throw Error("Berkas \""+nm+"\" tidak memuat baris belanja 16 segmen.");
-      continue}
-    const c={k:1,ps:ix("Pagu Sakti"),bs:ix("Blokir Sakti"),km:ix("Realisasi Kom Sakti"),sp:ix("Realisasi SPM Sakti"),pp:ix("Pagu SPAN"),bp:ix("Blokir SPAN")};
-    let wf="";const mw=/(\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2})/.exec(String((A[1]||[])[0]||""));if(mw){wf=mw[1]+" WITA";const t=akTs(mw[1]);if(t>ts){ts=t;waktu=mw[1]+" WITA"}}
-    const sat=new Set();
-    for(let i=hi+1;i<A.length;i++){const r=A[i];if(!r||!r[1])continue;const key=String(r[1]).trim();if(!/^\d{6}\./.test(key))continue;
-      const v=[num(r[c.ps]),num(r[c.bs]),num(r[c.km]),num(r[c.sp]),num(r[c.pp]),num(r[c.bp])],o=rows.get(key);
-      if(o){if(o.join()!==v.join())throw Error("Dua berkas memuat kode COA yang sama dengan angka berbeda (\""+nm+"\"). Pilih satu berkas per satker.");continue}
-      rows.set(key,v);sat.add(key.slice(0,6))}
-    sat.forEach(s=>{perSat.set(s,(perSat.get(s)||0)+1);if(akTs(wf)>akTs(wkt[s]))wkt[s]=wf});
+    /* Satu satker per berkas; pagunya sudah bersih dari blokir. Hanya akun belanja (awalan 5); akun penerimaan dilewati. */
+    const q={pg:ix("Pagu SAKTI"),km:ix("Realisasi Modul Komitmen"),sp:ix("Realisasi Modul Pembayaran"),lk:ix("Lock Pagu")},mw=/(\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2})/.exec(String((A[1]||[])[0]||"")),wf=mw?mw[1]+" WITA":"";let nb=0;
+    if(mw&&akTs(mw[1])>ts){ts=akTs(mw[1]);waktu=wf}
+    for(let i=hi+1;i<A.length;i++){const r=A[i],key=String(r&&r[1]||"").trim(),s=key.split(".");if(s.length!==16||!/^\d{6}$/.test(s[0])||s[2].charAt(0)!=="5")continue;
+      const kd=s[0],v=[num(r[q.pg]),num(r[q.km]),num(r[q.sp]),num(r[q.lk])];let g=r16.get(kd);if(!g){g=new Map();r16.set(kd,g)}
+      const o=g.get(key);if(o&&o.join()!==v.join())throw Error("Dua berkas memuat kode COA yang sama dengan angka berbeda (\""+nm+"\"). Pilih satu berkas per satker.");
+      g.set(key,v);nb++;if(akTs(wf)>akTs(wkt[kd]))wkt[kd]=wf}
+    if(!nb)throw Error("Berkas \""+nm+"\" tidak memuat baris belanja 16 segmen.");
   }
-  /* Satker yang punya berkas 16 segmen memakai berkas itu; berkas 12 segmennya (bila ikut dipilih) diabaikan. */
+  /* rows: kode COA tanpa RO dan item -> [pagu, komitmen, SPM]; d16: rincian item yang tidak nol per satker. */
   const d16=new Map();
   r16.forEach((g,kd)=>{
     let pg=0,px=0;g.forEach(v=>{pg+=v[0]});for(const x of X)if(x.code===kd)px+=Number(x.p)||0;
     if(px>0&&pg<px*0.9)throw Error("Berkas 16 segmen "+satName(kd)+" tidak lengkap (pagu Rp "+rp(pg)+" dari Rp "+rp(px)+"). Tombol mata di MyIntress hanya memuat satu kode COA; unduh dari halaman 16 segmen yang memuat seluruh kode COA satker.");
-    for(const k of [...rows.keys()])if(k.slice(0,6)===kd)rows.delete(k);
-    const B=new Map(),L=new Map();
-    g.forEach((v,key)=>{const s=key.split("."),pre=s.slice(0,12).join("."),b=B.get(pre)||[0,0,0,0,0,0];b[0]+=v[0];b[4]+=v[0];b[2]+=v[1];b[3]+=v[2];B.set(pre,b);if(v[1]||v[2]||v[3]){const l=L.get(pre)||[];l.push([s.slice(12).join("."),v[1],v[2],v[3]]);L.set(pre,l)}});
-    B.forEach((v,k)=>rows.set(k,v));d16.set(kd,[...L.entries()]);perSat.set(kd,1);wkt[kd]=wkt16[kd]||""});
+    const L=new Map();
+    g.forEach((v,key)=>{const s=key.split("."),pre=s.slice(0,12).join("."),b=rows.get(pre)||[0,0,0];b[0]+=v[0];b[1]+=v[1];b[2]+=v[2];rows.set(pre,b);if(v[1]||v[2]||v[3]){const l=L.get(pre)||[];l.push([s.slice(12).join("."),v[1],v[2],v[3]]);L.set(pre,l)}});
+    d16.set(kd,[...L.entries()])});
   if(!rows.size)throw Error("Tidak ada baris data pada berkas yang dipilih.");
-  return{d16,rows,sats:[...perSat.keys()],ts,waktu,wkt,nBerkas:bufs.length};
+  return{d16,rows,sats:[...r16.keys()],ts,waktu,wkt,nBerkas:bufs.length};
 }
-const AK_JML=["pagu_span","blokir_span","pagu_efektif","komitmen","spm_nonkontraktual","akrual","sisa","selisih_pagu_sakti"];
-const akTotal=(T0,sat)=>{const T={...T0};AK_JML.forEach(f=>{T[f]=sat.reduce((t,s)=>t+(s[f]||0),0)});return T};
+const AK_JML=["pagu_efektif","komitmen","spm_nonkontraktual","akrual","sisa","lock"];
+const akTotal=sat=>{const T={};AK_JML.forEach(f=>{T[f]=sat.reduce((t,s)=>t+(s[f]||0),0)});return T};
 const akTgl=(w,d)=>w?w.replace(/^(\d{2})-(\d{2})-(\d{4}).*/,(m,h,mo,y)=>(+h)+" "+akBulan[+mo-1]+" "+y):d;
 /* Satker hasil unggahan yang belum tersimpan di server (unggahan versi lama hanya mencatat satker_diperbarui). */
 const akBelum=o=>o&&o.diunggah?(o.belum||o.satker_diperbarui||[]):[];
 /* Waktu unduh data satu satker; kosong bila tidak tercatat. */
 const akWs=(D,s)=>s&&s.waktu||(s&&(D.satker_diperbarui||[]).includes(s.kode)?D.waktu_unduh||"":"");
 const akCapWaktu=D=>D.satker.map(s=>{const w=akWs(D,s);return w?{...s,waktu:w}:{...s}});
-/* Satker yang memakai data 16 segmen; total lock dihitung ulang bila ada. */
-const ak16Sat=D=>new Set((D&&D.d16||[]).map(e=>e[0].slice(0,6))),
-  ak16Lock=(T,sat,d16)=>d16&&d16.length?{...T,lock:sat.reduce((t,s)=>t+(s.lock||0),0)}:T;
-/* Selisih pagu efektif SAKTI - SPAN. Berkas 16 segmen tidak memuat pagu SPAN, jadi untuk satker itu dipakai selisih dari berkas 12 segmen terakhir beserta tanggalnya
-   (dicatat saat unggah di selisih_12, atau berkas situs selisih-sakti.json). null = tidak diketahui, bukan nol. */
-let AKSS=null;
-function akSelMuat(){if(AKSS)return;AKSS={};fetch((window.DSB_TAHUN?DSB_TAHUN.data:"data/")+"selisih-sakti.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.satker){AKSS=j.satker;if(AKR&&!AKR.vacant&&$("#ak_ket"))akrualView(true)}}).catch(()=>{})}
-function akSel(s){if(!ak16Sat(AKR).has(s.kode))return[Number(s.selisih_pagu_sakti)||0,akWs(AKR,s)||AKR.waktu_unduh||""];return s.selisih_12||(AKSS&&AKSS[s.kode])||null}
+/* Penjaga: hanya data dari berkas 16 segmen yang dipakai. Satkernya dikenali dari tanda seg:16 (unggahan baru) atau rincian d16.
+   Satker tanpa keduanya berasal dari laporan lama; datanya dibuang sehingga satker itu tampil belum punya data akrual, bukan dengan angka yang keliru. */
+const ak16Sat=D=>new Set((D.satker||[]).filter(s=>s.seg===16).map(s=>s.kode).concat((D.d16||[]).map(e=>e[0].slice(0,6))));
+function akBersih(D){
+  if(!D||D.vacant||!Array.isArray(D.satker)||!Array.isArray(D.coa))return D;
+  const S=ak16Sat(D),milik=l=>S.has(String(l[0]).slice(0,6)),kode=a=>(a||[]).filter(k=>S.has(k)),
+    sat=D.satker.filter(s=>S.has(s.kode)).map(({pagu_span,blokir_span,selisih_pagu_sakti,selisih_12,...s})=>({...s,seg:16}));
+  if(!sat.length)return akKosong();
+  const{catatan,kolom_coa,kolom_lock,sumber_lock,...R}=D;
+  return{...R,total:akTotal(sat),satker:sat,coa:D.coa.filter(milik),lock:(D.lock||[]).filter(milik),d16:D.d16||[],
+    ...(D.satker_diperbarui?{satker_diperbarui:kode(D.satker_diperbarui)}:{}),...(D.belum?{belum:kode(D.belum)}:{})}}
 /* Unggahan N dipasang di atas data dasar B (server terbaru): hanya satker yang diunggah yang diganti, kecuali server sudah punya unduhan yang lebih baru. */
 function akTimpa(B,N){
   if(!N||!N.diunggah||!B||B.vacant||!B.coa||!B.coa.length)return N;
   const bs=new Map(akCapWaktu(B).map(s=>[s.kode,s])),ns=new Map(akCapWaktu(N).map(s=>[s.kode,s])),
     pakai=akBelum(N).filter(k=>ns.has(k)&&(N.paksa||!bs.has(k)||!akTs(bs.get(k).waktu)||akTs(ns.get(k).waktu)>=akTs(bs.get(k).waktu))),P=new Set(pakai);
   if(!P.size)return B;
-  const sat=[...bs.values()].filter(s=>!P.has(s.kode));
-  pakai.forEach(k=>sat.push({...ns.get(k),lock:bs.has(k)?bs.get(k).lock||0:ns.get(k).lock||0}));
-  sat.sort((a,b)=>b.pagu_efektif-a.pagu_efektif);
-  /* Rincian 16 segmen dan lock pagunya ikut satker yang diunggah; satker unggahan 12 segmen kehilangan rincian lamanya. */
-  const N16=ak16Sat(N),lkB=(B.lock||[]).filter(l=>{const k=String(l[0]).slice(0,6);return !(P.has(k)&&N16.has(k))}),lkN=(N.lock||[]).filter(l=>{const k=String(l[0]).slice(0,6);return P.has(k)&&N16.has(k)});
-  pakai.forEach(k=>{if(N16.has(k)){const s=sat.find(q=>q.kode===k);s.lock=ns.get(k).lock||0}});
-  const d16=(B.d16||[]).filter(e=>!P.has(e[0].slice(0,6))).concat((N.d16||[]).filter(e=>P.has(e[0].slice(0,6))));
+  const sat=[...bs.values()].filter(s=>!P.has(s.kode)).concat(pakai.map(k=>ns.get(k))).sort((a,b)=>b.pagu_efektif-a.pagu_efektif),
+    milik=l=>P.has(String(l[0]).slice(0,6)),gab=f=>(B[f]||[]).filter(l=>!milik(l)).concat((N[f]||[]).filter(milik));
   const w=[...bs.keys()].every(k=>P.has(k))||akTs(N.waktu_unduh)>=akTs(B.waktu_unduh)?N.waktu_unduh:B.waktu_unduh;
-  return{...B,total:ak16Lock(akTotal(B.total,sat),sat,d16),d16,lock:lkB.concat(lkN),satker:sat,coa:B.coa.filter(c=>!P.has(c[0].slice(0,6))).concat(N.coa.filter(c=>P.has(c[0].slice(0,6)))),
+  return{...B,total:akTotal(sat),d16:gab("d16"),lock:gab("lock"),satker:sat,coa:gab("coa"),
     waktu_unduh:w,tgl_data:akTgl(w,B.tgl_data),sumber:N.sumber,diunggah:1,belum:pakai.sort(),satker_diperbarui:pakai.slice(),...(N.paksa?{paksa:1}:{})};
 }
 /* Unggahan yang masih tersimpan di browser, dipasang di atas data server D. */
-function akLokal(D){try{const o=JSON.parse(localStorage.getItem(AK_LS)||"null");if(o&&o.diunggah&&o.coa&&akTs(o.waktu_unduh)>akTs(D.waktu_unduh))return akTimpa(D,o)}catch(e){}return D}
+function akLokal(D){try{const o=akBersih(JSON.parse(localStorage.getItem(AK_LS)||"null"));if(o&&o.vacant)localStorage.removeItem(AK_LS);if(o&&o.diunggah&&o.coa&&akTs(o.waktu_unduh)>akTs(D.waktu_unduh))return akTimpa(D,o)}catch(e){}return D}
 /* Data akrual langsung dari server saat ini (bukan salinan browser atau berkas situs); null bila server belum punya data. */
 function akTerbaru(){return new Promise((res,rej)=>{
   const t=setTimeout(()=>rej(Error("server tidak menjawab dalam 45 detik")),45000),sl=f=>x=>{clearTimeout(t);f(x)};
-  google.script.run.withSuccessHandler(sl(r=>r&&r.success?res(r.data&&r.data.akrual||null):rej(Error(r&&r.message||"balasan server tidak dikenali"))))
+  google.script.run.withSuccessHandler(sl(r=>r&&r.success?res(akBersih(r.data&&r.data.akrual||null)):rej(Error(r&&r.message||"balasan server tidak dikenali"))))
     .withFailureHandler(sl(rej)).getAkrualTerbaru()})}
 function akGabung(R,D){
   const cap=akCapWaktu(D),lama=new Map(cap.map(s=>[s.kode,s])),agg=new Map(),coa=[];
-  for(const [k,[ps,bs,km,sp,pp,bp]] of R.rows){
-    const kd=k.slice(0,6);let s=agg.get(kd);if(!s){s={ps:0,bs:0,pp:0,bp:0,km:0,sp:0};agg.set(kd,s)}
-    s.ps+=ps;s.bs+=bs;s.pp+=pp;s.bp+=bp;s.km+=km;s.sp+=sp;
-    const pe=pp-bp;if(pe||km||sp)coa.push([k,pe,km,sp]);
+  for(const [k,[pg,km,sp]] of R.rows){
+    const kd=k.slice(0,6);let s=agg.get(kd);if(!s){s={pg:0,km:0,sp:0};agg.set(kd,s)}
+    s.pg+=pg;s.km+=km;s.sp+=sp;if(pg||km||sp)coa.push([k,pg,km,sp]);
   }
-  const baru=new Set(agg.keys()),sat=cap.filter(s=>!baru.has(s.kode));
-  const d16=(D.d16||[]).filter(e=>!baru.has(e[0].slice(0,6))),lk16=new Map();let lock=D.lock||[];
-  if(R.d16&&R.d16.size){lock=lock.filter(l=>!R.d16.has(String(l[0]).slice(0,6)));
-    R.d16.forEach((L,kd)=>{let t=0;for(const e of L){d16.push(e);const v=e[1].reduce((a,q)=>a+q[3],0);if(v){lock.push([e[0],v]);t+=v}}lk16.set(kd,t)})}
-  for(const [kd,s] of agg){const pe=s.pp-s.bp,ak=s.km+s.sp,l=lama.get(kd),w=R.wkt[kd]||R.waktu;
-    sat.push({kode:kd,satker:l?l.satker:satName(kd),pagu_span:s.pp,blokir_span:s.bp,pagu_efektif:pe,komitmen:s.km,spm_nonkontraktual:s.sp,akrual:ak,sisa:pe-ak,selisih_pagu_sakti:(s.ps-s.bs)-pe,...(lk16.has(kd)&&l&&(l.selisih_12||!ak16Sat(D).has(kd))?{selisih_12:l.selisih_12||[Number(l.selisih_pagu_sakti)||0,akWs(D,l)||D.waktu_unduh||""]}:{}),persen:pe?Math.round(ak/pe*10000)/100:null,lock:lk16.has(kd)?lk16.get(kd):l?(l.lock||0):0,...(w?{waktu:w}:{})})}
+  const baru=new Set(agg.keys()),sisa=l=>!baru.has(String(l[0]).slice(0,6)),sat=cap.filter(s=>!baru.has(s.kode)),d16=(D.d16||[]).filter(sisa),lock=(D.lock||[]).filter(sisa),lkS=new Map();
+  R.d16.forEach((L,kd)=>{let t=0;for(const e of L){d16.push(e);const v=e[1].reduce((a,q)=>a+q[3],0);if(v){lock.push([e[0],v]);t+=v}}lkS.set(kd,t)});
+  for(const [kd,s] of agg){const ak=s.km+s.sp,l=lama.get(kd),w=R.wkt[kd]||R.waktu;
+    sat.push({kode:kd,satker:l?l.satker:satName(kd),pagu_efektif:s.pg,komitmen:s.km,spm_nonkontraktual:s.sp,akrual:ak,sisa:s.pg-ak,persen:s.pg?Math.round(ak/s.pg*10000)/100:null,lock:lkS.get(kd)||0,seg:16,...(w?{waktu:w}:{})})}
   sat.sort((a,b)=>b.pagu_efektif-a.pagu_efektif);
-  const w=!cap.every(s=>baru.has(s.kode))&&akTs(D.waktu_unduh)>akTs(R.waktu)?D.waktu_unduh:(R.waktu||D.waktu_unduh);
-  return{...D,total:ak16Lock(akTotal(D.total,sat),sat,d16),d16,lock,satker:sat,coa:D.coa.filter(c=>!baru.has(c[0].slice(0,6))).concat(coa),waktu_unduh:w,tgl_data:akTgl(w,D.tgl_data),
-    sumber:"MyIntress: Ketersediaan Dana (Sisa Pagu Anggaran), unduh "+(R.waktu||"-")+", "+R.nBerkas+" berkas (diunggah pengguna)",diunggah:1,satker_diperbarui:[...baru].sort(),
+  const w=!cap.every(s=>baru.has(s.kode))&&akTs(D.waktu_unduh)>akTs(R.waktu)?D.waktu_unduh:(R.waktu||D.waktu_unduh),{vacant,...D0}=D;
+  return{...D0,total:akTotal(sat),d16,lock,satker:sat,coa:D.coa.filter(sisa).concat(coa),waktu_unduh:w,tgl_data:akTgl(w,D.tgl_data),
+    sumber:"MyIntress: Ketersediaan Dana 16 Segmen SAKTI, unduh "+(R.waktu||"-")+", "+R.nBerkas+" berkas (diunggah pengguna)",diunggah:1,satker_diperbarui:[...baru].sort(),
     belum:[...new Set([...akBelum(D),...baru])].sort()};
 }
 async function akUnggah(files){
@@ -3970,13 +3949,12 @@ async function akUnggah(files){
 /* Data akrual: server (per tahun) atau berkas situs. Balasan susulan (data server yang lebih baru) memperbarui tampilan bila belum ada unggahan lokal. */
 function akAmbilServer(){return new Promise((res,rej)=>{let awal=1;
   google.script.run.withSuccessHandler(r=>{if(awal){awal=0;res(r);return}akLive(r)}).withFailureHandler(e=>{if(awal){awal=0;rej(e)}}).getAkrual()})}
-function akLive(r){const n=r&&r.success&&r.data&&r.data.live?r.data.akrual:null;
-  if(!n||!n.coa||!AKR)return;
+function akLive(r){const n=akBersih(r&&r.success&&r.data&&r.data.live?r.data.akrual:null);
+  if(!n||n.vacant||!n.coa||!AKR)return;
   if(AKR.diunggah){if(!AK.busyS){AKR=akTimpa(n,AKR);if($("#ak_ket"))akrualView(true)}return}
   if(!AKR.vacant&&akTs(n.waktu_unduh)&&akTs(n.waktu_unduh)<=akTs(AKR.waktu_unduh))return;
   AKR=n;if($("#ak_ket"))akrualView(true);ewSegar()}
 /* Simpan hasil unggahan ke server (hanya Operator) agar terlihat semua pengguna. */
-const AK_LOCK_SUMBER={nama:"Data lock pagu per COA",tgl_data:"2026-12-16",catatan:"Lock pagu per satker x RO x akun x sumber dana, dibulatkan ribuan rupiah. Dicocokkan ke kode COA 12 segmen lewat data SP2D dashboard."};
 function akSimpanServer(){
   if(!AKR||!AKR.diunggah||AK.busyS)return;
   const L="Menyimpan data akrual ke server";
@@ -3985,7 +3963,7 @@ function akSimpanServer(){
     let G;try{G=akTimpa(await akTerbaru(),AKR)}
     catch(e){AK.busyS=0;akTombol("[data-ak-srv]",0,"Simpan ke server");akCatat("Belum disimpan: data server terbaru tidak dapat dibaca ("+errTxt(e)+"). Unggahan Anda tetap ada di browser ini; klik \"Simpan ke server\" untuk mencoba lagi.",1);return}
     if(!G.diunggah){AK.busyS=0;akTombol("[data-ak-srv]",0,"Simpan ke server");try{localStorage.removeItem(AK_LS)}catch(e){}AKR=G;akrualView(true);akCatat("Server sudah memiliki data yang lebih baru (unduh "+G.waktu_unduh+"), jadi tidak ada yang disimpan.",0);return}
-    const S={...G};delete S.diunggah;delete S.belum;delete S.paksa;if(S.sumber_lock)S.sumber_lock=AK_LOCK_SUMBER;S.sumber=String(S.sumber||"").replace("(diunggah pengguna)","(diunggah Operator)");
+    const S={...G};delete S.diunggah;delete S.belum;delete S.paksa;S.sumber=String(S.sumber||"").replace("(diunggah pengguna)","(diunggah Operator)");
     google.script.run
       .withSuccessHandler(res=>{AK.busyS=0;akTombol("[data-ak-srv]",0,"Simpan ke server");
         if(res&&res.success){AKR=S;try{localStorage.removeItem(AK_LS)}catch(e){}akrualView(true);
@@ -3999,32 +3977,31 @@ function akKembali(){try{localStorage.removeItem(AK_LS)}catch(e){}AKR=null;akrua
 function akUnduhJson(){const b=new Blob([JSON.stringify(AKR)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="akrual-sulsel.json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 async function akExport(){const T=akBuild();if(!T)return;const b=document.querySelector("[data-ak-xls]");const sp=b&&b.querySelector("span");if(b){b.disabled=true;if(sp)sp.textContent="Menyiapkan…"}
   try{await window.siapXlsx();
-    const hier=[["Satuan kerja","Seksi/Bidang","Uraian RO","Pagu efektif","Komitmen","SPM nonkontraktual","Koreksi SP2D","Realisasi akrual","Sisa pagu","Lock pagu","Sisa dapat digunakan","% Akrual"]],det=[["Kode satker","Satuan kerja","Seksi/Bidang","Uraian RO","Kode akun","Uraian akun","Sumber dana","Kode COA (12 segmen)","Pagu efektif","Komitmen","SPM nonkontraktual","Koreksi SP2D","Realisasi akrual","Sisa pagu","Lock pagu","Sisa dapat digunakan","% Akrual"]];
+    const hier=[["Satuan kerja","Seksi/Bidang","Uraian RO","Pagu efektif","Komitmen","SPM nonkontraktual","Koreksi SP2D","Realisasi akrual","Sisa pagu","Lock pagu","Sisa dapat digunakan","% Akrual"]],det=[["Kode satker","Satuan kerja","Seksi/Bidang","Uraian RO","Kode akun","Uraian akun","Sumber dana","Kode COA (tanpa RO dan item)","Pagu efektif","Komitmen","SPM nonkontraktual","Koreksi SP2D","Realisasi akrual","Sisa pagu","Lock pagu","Sisa dapat digunakan","% Akrual"]];
     const row=(a,b2,c,o)=>[a,b2,c,o.p,o.km,o.sp,o.kr,o.r,o.p-o.r,o.lk,o.p-o.r-o.lk,akPv(o.p,o.r)==null?null:+akPv(o.p,o.r).toFixed(2)];
     for(const s of akVals({c:T.S}).sort(akCmp)){hier.push(row(s.n,"","",s));for(const u of akVals(s).sort(akCmp)){hier.push(row(s.n,u.n,"",u));for(const o of akVals(u).sort(akCmp)){hier.push(row(s.n,u.n,o.n,o));for(const x of o.d)det.push([s.k,s.n,u.n,o.n,x.ak,x.akNm,x.sd,x.pre,x.p,x.km,x.sp,x.kr,x.r,x.p-x.r,x.lk,x.p-x.r-x.lk,akPv(x.p,x.r)==null?null:+akPv(x.p,x.r).toFixed(2)])}}}
     const itm=[["Kode satker","Satuan kerja","Seksi/Bidang","Kode RO","Uraian RO","Kode komponen","Uraian komponen","Kode sub komponen","Uraian sub komponen","Kode akun","Uraian akun","Sumber dana","Nomor item","Uraian item (POK)","Volume (POK)","Kode COA (16 segmen)","Pagu efektif","Komitmen","SPM nonkontraktual","Koreksi SP2D","Realisasi akrual","Sisa pagu","Lock pagu","Sisa dapat digunakan","% Akrual","Keterangan uraian"]];
     for(const s of akVals({c:T.S}).sort(akCmp))for(const u of akVals(s).sort(akCmp))for(const o of akVals(u).sort(akCmp))for(const a of akPohonRo(s.k,o)||[])for(const b of a.ch)for(const c of b.ch)for(const x of c.ch)
       itm.push([s.k,s.n,u.n,o.cd,o.tx,a.cd,a.tx,b.cd,b.tx,x.ak,c.tx,x.sd,x.no,x.tx||"",x.vol||"",x.coa,x.p,x.km,x.sp,x.kr,x.r,x.p-x.r,x.lk,x.p-x.r-x.lk,akPv(x.p,x.r)==null?null:+akPv(x.p,x.r).toFixed(2),x.kira?"Perkiraan: beberapa item berpagu sama":x.tx||!x.p?"":"Belum cocok dengan POK"]);
-    const rek=[["Kode satker","Satuan kerja","Pagu efektif (dashboard/SPAN)","Selisih pagu efektif SAKTI","Pagu efektif SAKTI","Selisih menurut berkas 12 segmen tanggal"]];for(const g of AKR.satker){const q=akSel(g);rek.push([g.kode,g.satker,g.pagu_efektif,q?q[0]:null,q?g.pagu_efektif+q[0]:null,q?q[1]:"Belum ada berkas 12 segmen"])}
-    const sl=[["Kode satker","Satuan kerja","Uraian akun","Kode akun","RO","Sumber dana","Kode COA (12 segmen)","Realisasi SP2D","Akrual SAKTI (asli)","Kurang"]],SL=akSelisih();if(SL)SL.G.forEach(q=>q.d.forEach(o=>sl.push([q.k,q.n,M.AK[o.ak]||"",o.ak,o.ro.join(" + "),o.sd,o.pre,o.r,o.a,o.kr])));
-    const wb=XLSX.utils.book_new();[["Ringkasan",hier],["Rincian Akun",det],...(itm.length>1?[["Rincian Item",itm]]:[]),["Rekonsiliasi Pagu",rek],["Akrual di bawah SP2D",sl]].forEach(([n,a])=>{const w=XLSX.utils.aoa_to_sheet(a);w["!cols"]=a[0].map((_,i)=>({wch:i<3?34:18}));XLSX.utils.book_append_sheet(wb,w,n)});
+    const sl=[["Kode satker","Satuan kerja","Uraian akun","Kode akun","RO","Sumber dana","Kode COA (tanpa RO dan item)","Realisasi SP2D","Akrual SAKTI (asli)","Kurang"]],SL=akSelisih();if(SL)SL.G.forEach(q=>q.d.forEach(o=>sl.push([q.k,q.n,M.AK[o.ak]||"",o.ak,o.ro.join(" + "),o.sd,o.pre,o.r,o.a,o.kr])));
+    const wb=XLSX.utils.book_new();[["Ringkasan",hier],["Rincian Akun",det],...(itm.length>1?[["Rincian Item",itm]]:[]),["Akrual di bawah SP2D",sl]].forEach(([n,a])=>{const w=XLSX.utils.aoa_to_sheet(a);w["!cols"]=a[0].map((_,i)=>({wch:i<3?34:18}));XLSX.utils.book_append_sheet(wb,w,n)});
     XLSX.writeFile(wb,"Realisasi-Akrual_Sulsel_"+new Date().toISOString().slice(0,10)+".xlsx",{compression:true})}
   catch(e){AK.note="Gagal export: "+(e&&e.message?e.message:e);akGambar()}
   finally{if(b){b.disabled=false;if(sp)sp.textContent="Export"}}}
-const akKosong=()=>({vacant:1,sumber:"",total:{pagu_span:0,blokir_span:0,pagu_efektif:0,komitmen:0,spm_nonkontraktual:0,akrual:0,sisa:0,selisih_pagu_sakti:0,lock:0},satker:[],coa:[],lock:[]});
+const akKosong=()=>({vacant:1,sumber:"",total:akTotal([]),satker:[],coa:[],lock:[],d16:[]});
 async function akrualView(){
-  const ket=$("#ak_ket"),cat=$("#ak_cat");if(!ket)return;akSelMuat();
+  const ket=$("#ak_ket"),cat=$("#ak_cat");if(!ket)return;
   if(!AKR){try{const rs=await akAmbilServer(),dt=rs&&rs.success&&rs.data?rs.data:{},lv=!!dt.live;
-      if(!dt.akrual||(!lv&&window.DSB_TAHUN&&DSB_TAHUN.kosong)){AKR=akKosong()}else{AKR=dt.akrual;if(!lv){const T=window.DSB_TAHUN&&DSB_TAHUN.tahun,ty=(String(AKR.tgl_data||AKR.waktu_unduh||"").match(/(20\d{2})/)||[])[1];if(T&&ty&&+ty!==T&&!(+ty===T+1&&/jan|feb|mar|-0[1-3]-/i.test(String(AKR.tgl_data||AKR.waktu_unduh))))AKR=akKosong()}}
+      if(!dt.akrual||(!lv&&window.DSB_TAHUN&&DSB_TAHUN.kosong)){AKR=akKosong()}else{AKR=akBersih(dt.akrual);if(!lv){const T=window.DSB_TAHUN&&DSB_TAHUN.tahun,ty=(String(AKR.tgl_data||AKR.waktu_unduh||"").match(/(20\d{2})/)||[])[1];if(T&&ty&&+ty!==T&&!(+ty===T+1&&/jan|feb|mar|-0[1-3]-/i.test(String(AKR.tgl_data||AKR.waktu_unduh))))AKR=akKosong()}}
       AKR=akLokal(AKR);}
     catch(e){ket.textContent="Data realisasi akrual belum dapat dimuat.";return}}
   if(!AKB){AKB=1;const sec=$("#akrual");sec.addEventListener("click",e=>akAktif(e.target));sec.addEventListener("change",e=>{const t=e.target.closest&&e.target.closest("select[data-akf]");if(t)akFiltUbah(t)});const rs=$("#ak-rs");if(rs)rs.addEventListener("click",akFiltReset);const fi=$("#ak_file");if(fi)fi.addEventListener("change",()=>akUnggah(fi.files));sec.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest("[data-ak],[data-aks]")){e.preventDefault();akAktif(e.target)}})}
   const T0=AKR.total,KRM=akKoreksi(),KRT=KRM.size?AKKR.t:0,T={...T0,akrual:T0.akrual+KRT,sisa:T0.sisa-KRT},pct=pc(T.akrual,T.pagu_efektif),LKT=akLockTot();
-  if(AKR.vacant){ket.innerHTML=`Belum ada data akrual tahun ${window.DSB_TAHUN?DSB_TAHUN.tahun:""}. Operator dapat mengunggahnya lewat tombol <b>Update data</b>: berkas Ketersediaan Dana 16 Segmen SAKTI atau Ketersediaan Dana (.xlsx atau .zip) dari MyIntress tahun ini.`}
+  if(AKR.vacant){ket.innerHTML=`Belum ada data akrual tahun ${window.DSB_TAHUN?DSB_TAHUN.tahun:""}. Operator dapat mengunggahnya lewat tombol <b>Update data</b>: berkas Ketersediaan Dana 16 Segmen SAKTI (.xlsx atau .zip) dari MyIntress tahun ini.`}
   else ket.innerHTML=`Pagu efektif <b>Rp ${rp(T.pagu_efektif)}</b> · Realisasi akrual <b>Rp ${rp(T.akrual)}</b> (<b>${pf(pct)}</b>) · Sisa <b>Rp ${rp(T.sisa)}</b> · Lock pagu <b>Rp ${rp(LKT.t)}</b> · Sisa dapat digunakan <b>Rp ${rp(T.sisa-LKT.t)}</b><br><span style="color:var(--muted)">Komitmen Rp ${rp(T.komitmen)} + SPM nonkontraktual Rp ${rp(T.spm_nonkontraktual)}${KRT?` + koreksi SP2D Rp ${rp(KRT)} (${nf.format(KRM.size)} kode COA)`:""}</span>`;
   const rb=document.querySelector("[data-ak-rst]"),jb=document.querySelector("[data-ak-json]"),sb=document.querySelector("[data-ak-srv]");if(rb)rb.hidden=!AKR.diunggah;if(jb)jb.hidden=!AKR.diunggah;if(sb)sb.hidden=!AKR.diunggah;
   const t=akGambar();
-  cat.innerHTML=`Pagu efektif sama dengan Ringkasan Eksekutif (pagu SPAN/ADK dikurangi blokir). Realisasi akrual = komitmen + SPM nonkontraktual dari MyIntress (Ketersediaan Dana, unduh ${AKR.waktu_unduh||"-"}); angka tidak dibulatkan atau dibagi ulang.${KRT?` Kode COA yang akrual SAKTI-nya lebih kecil dari SP2D dihitung sebesar SP2D-nya (tanda ▲); akrual SAKTI sebelum koreksi <b>Rp ${rp(T0.akrual)}</b>.`:""} ${(()=>{const Q=AKR.satker.map(akSel),ada=Q.filter(Boolean),t=ada.reduce((a,q)=>a+q[0],0);if(!ada.length)return"Selisih pagu SAKTI dengan SPAN/DIPA tidak diketahui karena berkas 16 segmen tidak memuatnya.";const w=ada.map(q=>q[1]).filter(Boolean).sort((a,b)=>akTs(a)-akTs(b)),a=(w[0]||"").slice(0,10),z=(w[w.length-1]||"").slice(0,10);return`Pagu SAKTI lebih tinggi <b>Rp ${rp(t)}</b> (belum ada di SPAN/DIPA dan belum direalisasikan), tidak ikut dihitung; menurut berkas Ketersediaan Dana 12 segmen ${a===z?a:a+" s.d. "+z}${ak16Sat(AKR).size?", karena berkas 16 segmen tidak memuat pembandingnya":""}${ada.length<Q.length?` (${ada.length} dari ${Q.length} satker)`:""}.`})()} Lock pagu (bagian pagu yang masih dalam proses revisi sehingga belum dapat digunakan, termasuk di dalam sisa pagu) tidak ada pada berkas Ketersediaan Dana 12 segmen. ${LKT.L.pok.length?`Untuk <b>${LKT.L.pok.length} satker</b> (${LKT.L.pok.map(esc).join(", ")}) angkanya dari <b>POK revisi</b> yang diunggah di menu Analisis ADK DIPA (penurunan pagu efektif item belanja non-pegawai dibanding POK berlaku)${LKT.L.lepas?`, termasuk Rp ${rp(LKT.L.lepas)} yang kode COA-nya belum ada di data akrual`:""}; satker lain`:"Angkanya"} berasal dari ${ak16Sat(AKR).size?"berkas 16 segmen SAKTI atau ":""}data lock pagu tanggal 16-12-2026 (dibulatkan ribuan rupiah), dicocokkan per satker, RO, akun, dan sumber dana. Sisa dapat digunakan = sisa pagu dikurangi lock pagu. ${(n=>(n?`Untuk <b>${n} satker</b> data akrual dan lock pagunya berasal dari berkas 16 segmen SAKTI, sehingga tepat per RO, komponen, dan item. Klik RO untuk melihat komponen, sub komponen, dan akunnya, lalu klik akun untuk melihat itemnya. Uraian item diambil dari POK dengan mencocokkan pagu; tanda ≈ berarti beberapa item berpagu sama sehingga uraiannya perkiraan${LKT.L.pok.length?" (lock pagu satker ber-POK revisi tetap dari POK)":""}. `:"")+(n>=AKR.satker.length?"":(n?"Untuk satker lain, berkas":"Berkas")+' Ketersediaan Dana 12 segmen tidak memuat nomor RO, sehingga kode COA yang dipakai beberapa RO ditampilkan sebagai satu baris "gabungan n RO" dengan akrual tidak dibagi per RO.'))(ak16Sat(AKR).size)}`}
+  cat.innerHTML=`Pagu efektif sama dengan Ringkasan Eksekutif (pagu SPAN/ADK dikurangi blokir). Realisasi akrual = komitmen + SPM nonkontraktual dari MyIntress (Ketersediaan Dana 16 Segmen SAKTI, unduh ${AKR.waktu_unduh||"-"}); angka tidak dibulatkan atau dibagi ulang.${KRT?` Kode COA yang akrual SAKTI-nya lebih kecil dari SP2D dihitung sebesar SP2D-nya (tanda ▲); akrual SAKTI sebelum koreksi <b>Rp ${rp(T0.akrual)}</b>.`:""} Lock pagu = bagian pagu yang masih dalam proses revisi sehingga belum dapat digunakan (termasuk di dalam sisa pagu). ${LKT.L.pok.length?`Untuk <b>${LKT.L.pok.length} satker</b> (${LKT.L.pok.map(esc).join(", ")}) angkanya dari <b>POK revisi</b> yang diunggah di menu Analisis ADK DIPA (penurunan pagu efektif item belanja non-pegawai dibanding POK berlaku)${LKT.L.lepas?`, termasuk Rp ${rp(LKT.L.lepas)} yang kode COA-nya belum ada di data akrual`:""}; satker lain`:"Angkanya"} dari berkas yang sama. Sisa dapat digunakan = sisa pagu dikurangi lock pagu. Klik RO untuk melihat komponen, sub komponen, dan akunnya, lalu klik akun untuk melihat itemnya. Uraian item diambil dari POK dengan mencocokkan pagu; tanda ≈ berarti beberapa item berpagu sama sehingga uraiannya perkiraan.`}
 /* ===== Early Warning: Perlu Perhatian Satker =====
    Daftar hal yang perlu ditindaklanjuti satker, dihitung dari data yang sudah ada di dashboard (SP2D, POK/RPD, akrual, kontrak, SHAT, PNBP).
    Hanya membaca; tidak mengubah angka apa pun. Ambang tiap peringatan tertulis di keterangannya. */
@@ -4129,7 +4106,7 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
 const OP_MENU=[
   ["","Rutin"],
   ["sp2d","SP2D","up","#fi","","Realisasi FA berdasarkan SP2D (.xlsx), semua satker"],
-  ["akrual","Realisasi Akrual","tren","#ak_file","akrual","Ketersediaan Dana 16 Segmen SAKTI atau Ketersediaan Dana per satker dari MyIntress (.xlsx, boleh banyak, atau .zip)"],
+  ["akrual","Realisasi Akrual","tren","#ak_file","akrual","Ketersediaan Dana 16 Segmen SAKTI per satker dari MyIntress (.xlsx, boleh banyak, atau .zip)"],
   ["kontrak","Data Kontrak","doc","#ko_file","kontrak","Monitoring Data Kontrak dari MyIntress (.xlsx)"],
   ["pnbp","PNBP","coin","#file-pnbp","","Realisasi Pendapatan per Satker (.xlsx)"],
   ["fisik","Fisik SHAT","sert","#shat3-fisik-fi","shat","Data Fisik SHAT ASN Kategori 3 (.xlsx, .xls, .csv)"],
@@ -4331,7 +4308,7 @@ function uploadShat3Fisik(f){
     }catch(e){msg("<b>Gagal membaca Data Fisik.</b> "+esc(errTxt(e)),1)}
   },30);
 }
-/* Realisasi keuangan SHAT = Realisasi Akrual (komitmen + SPM nonkontraktual), dialokasikan ke baris SP2D: realisasi SP2D dulu, sisa akrual menurut pagu (komponen 051-054). Estimasi per komponen; total per prefiks COA tetap = akrual. */
+/* Realisasi keuangan SHAT = Realisasi Akrual (komitmen + SPM nonkontraktual + koreksi SP2D), diambil langsung per baris SP2D dari rincian akrual (akD16), jadi komponen 051-054 bukan perkiraan. */
 let SHAK={st:0,al:null,key:null};
 function shatAkAktif(){return !!(AKR&&!AKR.vacant&&Array.isArray(AKR.coa)&&AKR.coa.length)}
 function shatAkMuat(){
@@ -4341,7 +4318,7 @@ function shatAkMuat(){
     const dt=rs&&rs.success&&rs.data?rs.data:{},lv=!!dt.live;
     if(!AKR){
       if(!dt.akrual||(!lv&&window.DSB_TAHUN&&DSB_TAHUN.kosong))AKR=akKosong();
-      else{AKR=dt.akrual;if(!lv){const T=window.DSB_TAHUN&&DSB_TAHUN.tahun,ty=(String(AKR.tgl_data||AKR.waktu_unduh||"").match(/(20\d{2})/)||[])[1];if(T&&ty&&+ty!==T&&!(+ty===T+1&&/jan|feb|mar|-0[1-3]-/i.test(String(AKR.tgl_data||AKR.waktu_unduh))))AKR=akKosong()}}
+      else{AKR=akBersih(dt.akrual);if(!lv){const T=window.DSB_TAHUN&&DSB_TAHUN.tahun,ty=(String(AKR.tgl_data||AKR.waktu_unduh||"").match(/(20\d{2})/)||[])[1];if(T&&ty&&+ty!==T&&!(+ty===T+1&&/jan|feb|mar|-0[1-3]-/i.test(String(AKR.tgl_data||AKR.waktu_unduh))))AKR=akKosong()}}
       AKR=akLokal(AKR);
     }
     SHAK.st=2;if(st.tab==="shat3"&&typeof render==="function")render();ewSegar();
@@ -4351,10 +4328,8 @@ function shatAkMuat(){
 function shatAkAlok(){
   if(!shatAkAktif())return null;
   if(SHAK.al&&SHAK.key===AKR&&SHAK.xr===X)return SHAK.al;
-  const ak=akPerCoa(),A16=akD16();
-  const grp=new Map(),al=new Map();
-  for(const x of X){if(!Array.isArray(x.det))continue;const t16=!!(A16&&A16.S.has(x.code));for(const d of x.det){if(t16){const v=A16.m.get(d);al.set(d,v[0]+v[1]+v[2]);continue}const pre=String(d[0]).split(".").slice(0,12).join(".");if(!ak.has(pre))continue;let g=grp.get(pre);if(!g){g={p:0,r:0,l:[]};grp.set(pre,g)}g.p+=Number(d[2])||0;g.r+=Number(d[3])||0;g.l.push(d)}}
-  for(const[pre,g]of grp){const A=ak.get(pre);for(const d of g.l){const pg=Number(d[2])||0,rl=Number(d[3])||0;let v;if(A>=g.r)v=rl+(g.p>0?(A-g.r)*pg/g.p:(A-g.r)/g.l.length);else v=g.r>0?A*rl/g.r:0;al.set(d,v)}}
+  const A16=akD16(),al=new Map();
+  for(const x of X){if(!Array.isArray(x.det)||!A16||!A16.S.has(x.code))continue;for(const d of x.det){const v=A16.m.get(d);al.set(d,v[0]+v[1]+v[2])}}
   SHAK.al=al;SHAK.key=AKR;SHAK.xr=X;return al;
 }
 function buildShat3Data(F){
@@ -4563,7 +4538,7 @@ function renderShat3(F){
     s3.hidden=false;
     const dsKey=String(meta.src||"")+"|"+String(meta.ts||"")+"|"+String(meta.raw||"")+"|"+String(fisSatCnt);
     let noteHtml="",isFadeOk=false;
-    const akNote=shatAkAktif()?`<div class="shat3-note info"><span><b>ℹ Realisasi Keuangan = Realisasi Akrual</b> (komitmen + SPM nonkontraktual, minimal sebesar SP2D per kode COA, data ${esc(AKR.tgl_data||"-")}). ${(n=>n>=AKR.satker.length?"Angka tiap komponen 051–054 diambil langsung dari data akrual 16 segmen SAKTI.":(n?`Untuk <b>${n} satker</b> angka tiap komponen diambil langsung dari data akrual 16 segmen SAKTI. Untuk satker lain, kode COA akrual`:"Kode COA akrual")+" tidak memuat komponen, sehingga pembagian 051–054 dialokasikan menurut <b>realisasi SP2D tiap komponen</b>, selisih akrual di atas SP2D dibagi menurut pagu (estimasi). Total per satker tetap sama dengan akrual.")(ak16Sat(AKR).size)}</span></div>`:`<div class="shat3-note info"><span><b>ℹ Data Realisasi Akrual belum tersedia</b> untuk tahun ini, realisasi keuangan sementara memakai data SP2D.</span></div>`;
+    const akNote=shatAkAktif()?`<div class="shat3-note info"><span><b>ℹ Realisasi Keuangan = Realisasi Akrual</b> (komitmen + SPM nonkontraktual, minimal sebesar SP2D per kode COA, data ${esc(AKR.tgl_data||"-")}). Angka tiap komponen 051–054 diambil langsung dari data akrual 16 segmen SAKTI.</span></div>`:`<div class="shat3-note info"><span><b>ℹ Data Realisasi Akrual belum tersedia</b> untuk tahun ini, realisasi keuangan sementara memakai data SP2D.</span></div>`;
     if(coaSatCnt>0&&coaSatCnt===rawRows.length&&fisSatCnt>0){
       if(_shat3NoteKey!==dsKey){
         isFadeOk=true;
@@ -4691,7 +4666,7 @@ async function mkShat3PDF(){
   d.setFillColor(...GO);d.rect(0,27,W,1,"F");
   T(8,1,GO);d.text("KEMENTERIAN ATR/BPN · PROVINSI SULAWESI SELATAN",M0,8.5);
   T(15,1,[255,255,255]);d.text(san("Laporan Progres Fisik & Keuangan SHAT PTSL ASN Kategori 3 (7971.QAA.U03)"),M0,16);
-  const subTxt=san(`${shatAkAktif()?"Realisasi: Akrual "+(AKR.tgl_data||"-")+" "+(ak16Sat(AKR).size>=AKR.satker.length?"(akrual 16 segmen SAKTI)":"(komponen 051-054 = alokasi menurut realisasi SP2D, estimasi"+(ak16Sat(AKR).size?", kecuali "+ak16Sat(AKR).size+" satker berdata 16 segmen":"")+")"):"Data SP2D: "+tglSp2d} | Data Fisik: ${tglFisik} | ${fl.length?"Filter: "+fl.join(" | "):rows.length+" Satuan Kerja"}`);
+  const subTxt=san(`${shatAkAktif()?"Realisasi: Akrual "+(AKR.tgl_data||"-")+" "+"(akrual 16 segmen SAKTI)":"Data SP2D: "+tglSp2d} | Data Fisik: ${tglFisik} | ${fl.length?"Filter: "+fl.join(" | "):rows.length+" Satuan Kerja"}`);
   T(8,0,[216,230,225]);d.text(d.splitTextToSize(subTxt,CW)[0],M0,22.5);
 
   /* 5 Kartu KPI Ringkas */
@@ -8111,10 +8086,9 @@ async function ekXls(){
 <script type="text/x-dsb">
 /* ===== Menu Rincian: Program → Kegiatan → KRO → RO → Komponen → Sub Komponen (format Laporan Ketersediaan Dana Detail) =====
    Pagu & realisasi: data SP2D per COA 16 segmen (st.f filter berlaku).
-   Lock pagu: POK revisi per sub komponen (satker ber-POK revisi); satker lain memakai lock pagu per COA 12 segmen (AKR.lock).
+   Lock pagu: POK revisi per sub komponen (satker ber-POK revisi); satker lain memakai lock pagu dari data akrual 16 segmen.
    Periode Lalu/Ini: snapshot akhir bulan sebelumnya dari server (bulan.json); Periode Ini = s.d. Periode − Periode Lalu.
-   Realisasi akrual (MyIntress Ketersediaan Dana) per COA 12 segmen: tampil di tingkat yang seluruh kodenya hanya milik baris itu.
-   Satker yang datanya diunggah dari berkas 16 segmen (AKR.d16): akrual dan lock tampil tepat di semua tingkat. */
+   Realisasi akrual (MyIntress Ketersediaan Dana 16 Segmen SAKTI): langsung dari item yang sama, tepat di semua tingkat. */
 (function(){
 "use strict";
 const FA_LV=["Program","Kegiatan","KRO","RO","Komponen","Sub Komponen","Akun","Satker"];
@@ -8161,26 +8135,24 @@ function muatBulan(){
 /* --- bangun pohon --- */
 function faBangun(F){
   namaAdk();
-  const N=new Map(),top=[],preNode=new Map(),rk=new Set(),soPg=new Map(),sats=new Set();
-  const A16=akD16(),akr=new Map(),lkPre=new Map(),pokL=typeof window.pokLockSub==="function"?window.pokLockSub():null,pokSat=new Set(pokL?pokL.sats:[]);
-  if(typeof AKR!=="undefined"&&AKR){akPerCoa().forEach((v,k)=>akr.set(k,v));for(const l of AKR.lock||[])if(!pokSat.has(String(l[0]).slice(0,6)))lkPre.set(l[0],(lkPre.get(l[0])||0)+(+l[1]||0))}
+  const N=new Map(),top=[],rk=new Set(),soPg=new Map(),sats=new Set();
+  const A16=akD16(),pokL=typeof window.pokLockSub==="function"?window.pokLockSub():null,pokSat=new Set(pokL?pokL.sats:[]);
   const nm=(lv,k,x)=>lv===0?(M.PRG[k]||""):lv===1?(M.KEG[k]||""):lv===2?(M.KRO[k]||""):lv===3?((M.SO[k]||[])[0]||""):lv===4?(_nmK&&_nmK.get(k)||""):lv===5?(_nmSK&&_nmSK.get(k)||""):lv===6?(M.AK[k.split(".")[0]]||""):(typeof satName==="function"?satName(k):"");
   const kode=(lv,k,pg)=>lv===0?k:lv===1?pg+"."+k:lv===2?k.slice(5):lv===3?k.slice(5):lv===4?k.slice(13):lv===5?(()=>{const sk=k.slice(17);return k.slice(13,16)+"."+(sk.length===1?"0"+sk:sk)})():lv===6?k.split(".")[0]:k;
   const jalur=(pg,so,komp,sk,ak,sd,code)=>{const kg=so.slice(0,4),kro=so.slice(0,8),kp=so+"."+komp;return[pg,kg,kro,so,kp,kp+"."+sk,ak+"."+sd,code]};
   const simpul=(path)=>{let par=null,out=[];for(let lv=0;lv<path.length;lv++){const id=path.slice(0,lv+1).join("/");let o=N.get(id);
-      if(!o){o={id,lv,k:path[lv],c:kode(lv,path[lv],path[0]),n:nm(lv,path[lv]),p:0,lk:0,la:0,r:0,ak:0,akOk:true,pres:new Set(),sat:new Set(),kids:[],par};N.set(id,o);(par?par.kids:top).push(o)}
+      if(!o){o={id,lv,k:path[lv],c:kode(lv,path[lv],path[0]),n:nm(lv,path[lv]),p:0,lk:0,la:0,r:0,ak:0,akOk:false,sat:new Set(),kids:[],par};N.set(id,o);(par?par.kids:top).push(o)}
       out.push(o);par=o}return out};
   for(const x of F){
     sats.add(x.code);soPg.set(x.so,x.pg);rk.add(x.code+"|"+x.so+"|"+x.ak+"|"+x.sd);
     const det=Array.isArray(x.det)&&x.det.length?x.det:[[null,"",x.p,x.r]];
     for(const d of det){
-      const s=d[0]?String(d[0]).split("."):[],komp=s[13]||"???",sk=skN(s[14]),pre=s.length>=12?s.slice(0,12).join("."):"";
+      const s=d[0]?String(d[0]).split("."):[],komp=s[13]||"???",sk=skN(s[14]);
       const ns=simpul(jalur(x.pg,x.so,komp,sk,x.ak,x.sd,x.code));
       if(!ns[6].q)ns[6].q={so:x.so,komp,sk,ak:x.ak,sd:x.sd};if(!ns[7].q)ns[7].q=ns[6].q;
-      for(const o of ns){o.p+=+d[2]||0;o.r+=+d[3]||0;o.sat.add(x.code);if(pre)o.pres.add(pre)}
-      /* satker dengan data 16 segmen: akrual & lock langsung dari item itu */
-      const v16=A16&&A16.m.get(d);if(v16){const a=v16[0]+v16[1]+v16[2],l=pokSat.has(x.code)?0:v16[3];for(const o of ns){o.ak+=a;o.lk+=l}continue}
-      if(pre){let pn=preNode.get(pre);if(!pn){pn=[0,1,2,3,4,5,6,7].map(()=>new Set());preNode.set(pre,pn)}ns.forEach((o,i)=>pn[i].add(o.id))}
+      for(const o of ns){o.p+=+d[2]||0;o.r+=+d[3]||0;o.sat.add(x.code)}
+      /* akrual & lock langsung dari item yang sama; akOk = ada satker di baris itu yang punya data akrual */
+      const v16=A16&&A16.m.get(d);if(v16){const a=v16[0]+v16[1]+v16[2],l=pokSat.has(x.code)?0:v16[3];for(const o of ns){o.ak+=a;o.lk+=l;o.akOk=true}}
     }
   }
   const tambahDi=(code,so,ak,sd,kp,v,f)=>{if(!v||!rk.has(code+"|"+so+"|"+ak+"|"+sd))return false;const pg=soPg.get(so);if(pg==null)return false;
@@ -8194,18 +8166,9 @@ function faBangun(F){
   const BL=bulanLalu();
   if(BL.ada&&!BL.nol)for(const code of sats){const S=BL.s[code];if(!S)continue;
     for(const key in S){const[path,ak,sd]=key.split("|"),ps=path.split("."),so=ps.slice(0,3).join(".");tambahDi(code,so,ak,sd,ps.slice(3).join("."),+S[key]||0,"la")}}
-  /* akrual & lock (AKR.lock) per COA 12 segmen: dipasang di simpul terdalam yang memuat seluruh kode itu sendirian */
-  preNode.forEach((pn,pre)=>{
-    let lv=7;while(lv>0&&pn[lv].size!==1)lv--;
-    const a=akr.get(pre)||0,l=lkPre.get(pre)||0;
-    if(pn[lv].size!==1)return;
-    let o=N.get([...pn[lv]][0]);
-    for(let u=o;u;u=u.par){u.ak+=a;u.lk+=l}
-    for(let j=lv+1;j<=7;j++)pn[j].forEach(id=>{const c=N.get(id);if(c)c.akOk=false});
-  });
   const urut=a=>{a.sort((x,y)=>x.k.localeCompare(y.k,"en",{numeric:true}));a.forEach(o=>urut(o.kids))};urut(top);
   const blSat=new Set(BL.ada&&!BL.nol?Object.keys(BL.s):[]),kurang=[...sats].filter(c=>BL.ada&&!BL.nol&&!blSat.has(c));
-  return{top,N,BL,sats,lkLepas,adaAkr:akr.size>0,blSat,kurang};
+  return{top,N,BL,sats,lkLepas,adaAkr:!!A16,blSat,kurang};
 }
 
 /* --- detail Akun / Satker: item POK, rencana penarikan (RPD) vs realisasi, kontrak --- */
@@ -8311,7 +8274,7 @@ function faTable(F){
       `<td class="n">${RP(o.p)}</td><td class="n${o.lk?" fa-lk":""}">${RP(o.lk)}</td>`+
       `<td class="n">${ada&&laOk(o)?RP(lalu(o)):ada?dashS:dash}</td><td class="n">${ada&&laOk(o)?RP(ini(o)):ada?dashS:dash}</td><td class="n">${RP(o.r)}</td>`+
       `<td class="n"><span class="pct-badge" style="${pillCss(pc(o.r,o.p),o.p>0)}">${PC(o.r,o.p)}</span></td>`+
-      `<td class="n${o.p-o.r<0?" neg":""}">${RP(o.p-o.r)}</td><td class="n">${!T.adaAkr?dash0:o.akOk?RP(o.ak):`<span class="fa-na" title="Kode akrual dipakai bersama baris lain; lihat tingkat di atasnya">–</span>`}</td></tr>`+(dOn?`<tr class="fa-detr"><td colspan="9" class="fa-dcell"><div class="fa-dp">${faDetail(o,T)}</div></td></tr>`:"")};
+      `<td class="n${o.p-o.r<0?" neg":""}">${RP(o.p-o.r)}</td><td class="n">${!T.adaAkr?dash0:o.akOk?RP(o.ak):`<span class="fa-na" title="Satker pada baris ini belum punya data akrual">–</span>`}</td></tr>`+(dOn?`<tr class="fa-detr"><td colspan="9" class="fa-dcell"><div class="fa-dp">${faDetail(o,T)}</div></td></tr>`:"")};
   const totRow=`<tr class="fa-tot"><td class="sticky-col fa-ur"><div class="fa-u"><b>JUMLAH SELURUHNYA</b></div></td><td class="n">${RP(tot.p)}</td><td class="n">${RP(tot.lk)}</td><td class="n">${ada&&!T.kurang.length?RP(tot.la):ada?dashS:dash}</td><td class="n">${ada&&!T.kurang.length?RP(tot.r-tot.la):ada?dashS:dash}</td><td class="n">${RP(tot.r)}</td><td class="n"><span class="pct-badge" style="${pillCss(pc(tot.r,tot.p),tot.p>0)}">${PC(tot.r,tot.p)}</span></td><td class="n">${RP(tot.p-tot.r)}</td><td class="n">${T.adaAkr?RP(tot.ak):dash0}</td></tr>`;
   setH("#tb",totRow+rows.map(sel).join("")+(rows.length?"":`<tr><td colspan="9" class="fa-kosong">Tidak ada data untuk filter/pencarian ini.</td></tr>`));
   setH("#tf","");setH("#pg","");faLebarPanel();
