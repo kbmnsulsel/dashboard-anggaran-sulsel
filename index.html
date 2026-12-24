@@ -3745,12 +3745,18 @@ async function akPdf(){
   const ym=y+4.5;
   nums(tot,ym,8.2,1,WHITE);
   y+=9+3;
-  need((POT?24:16)+(tot.kr?(POT?7.5:4):0));
-  Tx("Catatan:",M,y+1,{z:6.8,b:1,c:MUT});
-  const cat1="Pagu efektif: ADK SatuDJA (Pagu DIPA - Blokir), sama dengan Ringkasan Eksekutif \u00b7 Akrual = Komitmen + SPM nonkontraktual (MyIntress, Ketersediaan Dana). % Akrual terhadap Pagu Efektif.";
-  const cat2="Lock pagu: POK revisi (menu Analisis ADK DIPA); satker tanpa POK revisi memakai "+(ak16Sat(AKR).size?"berkas 16 segmen SAKTI atau ":"")+"data lock pagu per 16-12-2026 (dibulatkan ribuan); Sisa dapat digunakan = Sisa pagu - Lock pagu. Kode COA yang dipakai beberapa RO ditampilkan sebagai \"gabungan n RO\"."+(tree.some(s=>s.ch.some(u=>u.ch.some(r=>r.rin&&r.rin.some(b=>b.z.kira))))?" Tanda \u00b1 pada item: beberapa item berpagu sama, uraiannya perkiraan menurut urutan POK.":"");
-  const cat3=tot.kr?"Tanda segitiga: akrual SAKTI kode COA itu lebih kecil dari SP2D, sehingga dihitung sebesar SP2D-nya. Jumlah koreksi Rp "+rp(tot.kr)+"; akrual SAKTI sebelum koreksi Rp "+rp(tot.km+tot.sp)+".":"";
-  {let yy=y+1;[cat1,cat2,cat3].filter(Boolean).forEach(t=>wrap(t,CW-13,6.8,0,0,3).forEach(l=>{Tx(l,M+13,yy,{z:6.8,c:MUT});yy+=3.5}))}
+  /* Catatan kaki: hanya keterangan yang berlaku untuk isi cetakan ini */
+  {const s16=ak16Sat(AKR),sPok=new Set(akLockMap().pok),kd=tree.map(s=>String(s.o.k)),nPok=kd.filter(k=>sPok.has(k)).length,n16=kd.filter(k=>s16.has(k)).length,nB=kd.filter(k=>!sPok.has(k)&&s16.has(k)).length,nL=kd.length-nPok-nB,
+    semuaRo=f=>tree.some(s=>s.ch.some(u=>u.ch.some(f))),sumLk=[[nPok,"POK revisi"],[nB,"berkas SAKTI"],[nL,"data per 16-12-2026"]].filter(z=>z[0]),
+    C=[["Sumber","Pagu: ADK SatuDJA. Akrual: Ketersediaan Dana "+(n16===kd.length?"16 segmen ":n16?"12 dan 16 segmen ":"")+"MyIntress, unduh "+(AKR.waktu_unduh||"-")+"."],
+     ["Rumus","Pagu efektif = Pagu DIPA - Blokir. Akrual = Komitmen + SPM nonkontraktual. Sisa dapat digunakan = Pagu efektif - Akrual - Lock pagu."],
+     ["Lock pagu","Pagu yang masih dalam proses revisi, dari "+sumLk.map(z=>z[1]+(sumLk.length>1?" ("+z[0]+" satker)":"")).join(" dan ")+"."]];
+   if(tot.kr)C.push(["\u25B2","Akrual SAKTI lebih kecil dari SP2D, sehingga dihitung sebesar SP2D (total koreksi Rp "+rp(tot.kr)+")."]);
+   if(semuaRo(r=>r.rin&&r.rin.some(q=>q.z.kira)))C.push(["\u00b1","Uraian item perkiraan, karena beberapa item di akun yang sama berpagu sama."]);
+   if(semuaRo(r=>r.o.chip))C.push(["Gabungan RO","Kode COA dipakai beberapa RO dan akrualnya tidak dapat dipisah per RO."]);
+   const xt=M+(C.some(c=>c[0].length>9)?20:14),B=C.map(c=>[c[0],wrap(c[1],R-xt,6.8,0,0,3)]);
+   need(4+B.reduce((n,q)=>n+q[1].length*3.4+.5,0));y+=1;
+   for(const[lb,L]of B){if(lb==="\u25B2"){F([217,119,6]);d.triangle(M+.2,y+.75,M+2.2,y+.75,M+1.2,y-.95,"F")}else Tx(lb,M,y,{z:6.8,b:1,c:INK});L.forEach(l=>{Tx(l,xt,y,{z:6.8,c:MUT});y+=3.4});y+=.5}}
   const N=d.getNumberOfPages();
   for(let i=1;i<=N;i++){
    d.setPage(i);HL(M,R,H-9.5,GOLD,.35);
