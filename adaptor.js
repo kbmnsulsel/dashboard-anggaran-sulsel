@@ -19,11 +19,17 @@
   /* ---------- Tahun anggaran: tahun aktif = folder data/, tahun lain = data/<tahun>/ (keduanya disinkron dari Apps Script).
      Server menyimpan data per tahun: unggahan Operator masuk ke tahun yang sedang dipilih. ---------- */
   var T_AKTIF = Number(C.TAHUN_AKTIF) || new Date().getFullYear(), T_MIN = Number(C.TAHUN_MIN) || 2020, T_MAX = Number(C.TAHUN_MAX) || T_AKTIF;
+  /* Tanpa pilihan pengunjung: buka tahun terbaru yang sudah punya data (window.DSB_TAHUN_ISI dari data/tahun.js), bukan tahun aktif yang masih kosong. */
+  var T_BUKA = (function () {
+    var isi = Array.isArray(window.DSB_TAHUN_ISI) ? window.DSB_TAHUN_ISI.map(Number) : [], batas = new Date().getFullYear();
+    isi = isi.filter(function (t) { return t >= T_MIN && t <= T_MAX && t <= batas; });
+    return isi.length ? Math.max.apply(null, isi) : T_AKTIF;
+  })();
   function pilihTahun() {
     var t = NaN;
     try { t = parseInt(new URLSearchParams(location.search).get('tahun'), 10); } catch (e) {}
     if (!(t >= T_MIN && t <= T_MAX)) { try { t = parseInt(localStorage.getItem('dsb_tahun'), 10); } catch (e) { t = NaN; } }
-    return (t >= T_MIN && t <= T_MAX) ? t : T_AKTIF;
+    return (t >= T_MIN && t <= T_MAX) ? t : T_BUKA;
   }
   var TAHUN = pilihTahun(), ARSIP = TAHUN !== T_AKTIF;
   var DATA = ARSIP ? DATA0 + TAHUN + '/' : DATA0;
@@ -176,6 +182,20 @@
 
   /* ---------- Data "live" dari Apps Script (bila lebih baru dari berkas statis) ---------- */
   var live = {};          // name -> bentuk respons live
+  var liveV = {};         // name -> versi server dari live[name]
+  /* Data server yang sudah pernah diambil disimpan di perangkat ("live:<nama>" = {v, mv, x}) dan dipakai lagi saat halaman dimuat ulang,
+     supaya tampilan tidak mundur ke berkas situs yang lebih lama. mv = versi berkas situs saat disimpan: bila situs sudah disinkron ulang, simpanan dibuang. */
+  function simpanLive(n, v, mv, x) { live[n] = x; liveV[n] = String(v); IDB.set('live:' + n, { v: String(v), mv: String(mv), x: x }); }
+  function buangLive(n) { delete live[n]; delete liveV[n]; IDB.set('live:' + n, null); }
+  function pulihLive(man) {
+    var mv = man.ver || {};
+    return Promise.all(NAMES.map(function (n) {
+      return IDB.get('live:' + n).then(function (o) {
+        if (!o || !o.x) return;
+        if (o.mv === String(mv[n]) && o.v !== String(mv[n])) { live[n] = o.x; liveV[n] = o.v; } else IDB.set('live:' + n, null);
+      }, function () {});
+    }));
+  }
   var subs = {};          // name -> [{ok, build}]
   function subscribe(name, ok, build) { (subs[name] = subs[name] || []).push({ ok: ok, build: build }); }
   function notify(name) {
@@ -205,10 +225,12 @@
         if (!r || !r.success || !r.data || !r.data.ver) return;
         var lv = r.data.ver, mv = m.ver || {}, jobs = [];
         NAMES.forEach(function (n) {
-          if (lv[n] != null && String(lv[n]) !== String(mv[n])) {
+          if (lv[n] == null) return;
+          if (String(lv[n]) === String(mv[n])) { if (liveV[n]) { buangLive(n); notify(n === 'history' ? 'dataset' : n); } return; }
+          if (String(lv[n]) !== liveV[n]) {
             jobs.push(apiGetT({ action: 'live', name: n, v: lv[n] }).then(function (x) {
               if (x && x.success && x.data) {
-                live[n] = x.data;
+                simpanLive(n, lv[n], mv[n], x.data);
                 if (n === 'dataset' && x.data.hasServerData && STALE) {
                   /* Data tahun ini sudah diunggah ke server (belum tersinkron ke situs): lepas penanda kosong. */
                   window.DSB_TAHUN.kosong = false;
@@ -383,6 +405,8 @@
       });
       return apiPost(name, args);
     }).then(function (r) {
+      /* Setelah menyimpan ke server, muat ulang berikutnya harus memeriksa server lagi. */
+      if (!BACA_SAJA.test(name) && r && r.success) { try { localStorage.removeItem(LS_VCHK); } catch (e) {} }
       if (ok) ok(r);
     }, function (e) {
       var err = e instanceof Error ? e : new Error(String(e && e.message || e || 'Kesalahan tidak diketahui'));
@@ -442,7 +466,7 @@
   function setTahun(t) {
     try { localStorage.setItem('dsb_tahun', String(t)); } catch (e) {}
     var u = new URL(location.href);
-    if (t === T_AKTIF) u.searchParams.delete('tahun'); else u.searchParams.set('tahun', String(t));
+    if (t === T_BUKA) u.searchParams.delete('tahun'); else u.searchParams.set('tahun', String(t));
     var nu = u.toString();
     if (nu === location.href) location.reload(); else location.href = nu;
   }
@@ -502,6 +526,8 @@
         var td = tahunData(man);
         if ((td && td < TAHUN) || man._kosong) kosongkan(man);
         _manHas = !!man.hasServerData;
+        return (STALE ? Promise.resolve() : pulihLive(man)).then(function () { return man; });
+      }).then(function (man) {
         var h = man.h || {};
         return Promise.all([
           getStatic('base.json', h.base || '0'),

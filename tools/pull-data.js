@@ -55,6 +55,9 @@ const T_AKTIF = cfgNum('TAHUN_AKTIF') || new Date().getFullYear();
 /* Tahun data dari dd-mm-yyyy pada sig/ts (0 bila tak ada). */
 const tahunDari = s => { const m = /(\d{2})-(\d{2})-(\d{4})/.exec(String(s || '')); return m ? Number(m[3]) : 0; };
 
+/* Tahun yang sudah punya data SP2D di server: dibuka lebih dulu oleh adaptor.js bila pengunjung belum memilih tahun. */
+const TAHUN_ISI = [];
+
 async function tarikTahun(tahun, dir) {
   const q = tahun ? { tahun } : {};
   let v0 = await get({ action: 'ver', ...q });
@@ -137,6 +140,7 @@ async function tarikTahun(tahun, dir) {
   };
   if (writeIfChanged(dir + 'manifest.json', JSON.stringify(manifest))) changed.push(dir + 'manifest.json');
   const ds = out.dataset.dataset;
+  if (tahun && out.dataset.hasServerData && ds && (ds.rows || []).length) TAHUN_ISI.push(tahun);
   console.log(JSON.stringify({ tahun: tahun || '(server lama)', folder: 'data/' + dir, berubah: changed, versi: v0.ver, baris: ds ? ds.rows.length : 0, satker: ds ? ds.SAT.length : 0 }));
 }
 
@@ -153,4 +157,5 @@ async function tarikTahun(tahun, dir) {
     if (t !== T_AKTIF && !info.ada.includes(t)) continue;
     await tarikTahun(t, dir);
   }
+  if (TAHUN_ISI.length) writeIfChanged('tahun.js', 'window.DSB_TAHUN_ISI=' + JSON.stringify(TAHUN_ISI.sort()) + ';\n');
 })().catch(e => { console.error('GAGAL: ' + e.message); process.exit(1); });
