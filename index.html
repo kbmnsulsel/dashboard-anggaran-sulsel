@@ -6592,11 +6592,16 @@ function pokTerbaru(){return new Promise((res,rej)=>{
  google.script.run.withSuccessHandler(sl(r=>{if(!r||!r.success)return rej(Error(r&&r.message||"balasan server tidak dikenali"));const d=r.data&&r.data.pok;res(d&&d.sat&&typeof d.sat==="object"?d:null)}))
   .withFailureHandler(sl(rej)).getPokTerbaru()})}
 /* Pasang unggahan yang belum tersimpan di atas POK dasar B (server terbaru): hanya satker yang diunggah yang diganti, kecuali server sudah punya unggahan yang lebih baru. */
+/* Usulan revisi DIPA (kode A..) sudah terbit bila nomornya tidak lebih besar daripada DIPA berlaku (kode B..): A18 terbit sebagai B18.
+   Usulan yang sudah terbit dibuang dari data POK supaya lock pagu dan Rincian tidak memakai isi yang usang. Kode lain dibiarkan. */
+function pokTerbit(hR,hB){const a=/^A(\d+)$/.exec(hR||""),b=/^B(\d+)$/.exec(hB||"");return!!(a&&b&&+a[1]<=+b[1])}
+function pokBuangTerbit(D){const S=D&&D.sat,R=D&&D.rev;if(!S||!R)return[];const L=Object.keys(R).filter(k=>R[k]&&S[k]&&pokTerbit(R[k].h,S[k].h));if(L.length){D.rev=Object.assign({},R);L.forEach(k=>delete D.rev[k])}return L}
 function pokPasang(B){
  B=B||POKD||{};const D={sat:Object.assign({},B.sat),rev:Object.assign({},B.rev)},er=[];let w=B.waktu||"";
  ["sat","rev"].forEach(j=>Object.keys(POK_TUNDA[j]).forEach(k=>{const o=POK_TUNDA[j][k],l=D[j][k];
   if(l&&akTs(l.w)>akTs(o.w)){delete POK_TUNDA[j][k];er.push(k+": server sudah memiliki POK"+(j==="rev"?" revisi":"")+" yang lebih baru ("+l.w+"), unggahan ini tidak dipakai");return}
   D[j][k]=o;if(akTs(o.w)>akTs(w))w=o.w}));
+ const hR=D.rev;pokBuangTerbit(D).forEach(k=>{if(POK_TUNDA.sat[k]||POK_TUNDA.rev[k])er.push(k+": usulan revisi "+hR[k].h+" sudah terbit (POK berlaku "+D.sat[k].h+"), lock pagu dihapus")});
  POKD={sumber:POK_SUMBER,tahun:window.DSB_TAHUN&&DSB_TAHUN.tahun||B.tahun||0,waktu:w,sat:D.sat};POK_SESI=1;
  pokSatTunda().forEach(k=>{if(!D.rev[k])return;const c=pokKunci(k,D.rev[k]);if(c&&(c.sama||(c.h1&&c.h1===D.sat[k].h))){delete D.rev[k];er.push(k+": POK revisi sama dengan POK berlaku, lock pagu dihapus")}});
  if(Object.keys(D.rev).length)POKD.rev=D.rev;
@@ -6688,6 +6693,7 @@ async function pokUnggahRev(fs){
  Object.keys(baru).forEach(k=>{
   if(!SAT.some(s=>String(s[0])===k)){er.push(k+": bukan satker dashboard");return}
   if(!POKD||!POKD.sat||!POKD.sat[k]){er.push(k+": unggah POK berlaku satker ini dulu (tombol POK)");return}
+  if(pokTerbit(baru[k].h,POKD.sat[k].h)){er.push(k+": usulan "+baru[k].h+" sudah terbit (POK berlaku "+POKD.sat[k].h+"), bukan revisi berjalan");return}
   const o=Object.assign(baru[k],{w:wk,f:asal[k]}),c=pokKunci(k,o),nB=POKD.sat[k].i.length;
   if(c.sama||(c.h1&&c.h0&&c.h1===c.h0)){er.push(k+": berkas ini sama dengan POK berlaku"+(c.h1?" ("+c.h1+")":"")+", bukan POK revisi");return}
   if(c.cocok<nB*0.5){er.push(k+": isi POK revisi terlalu berbeda dari POK berlaku (beda tahun/satker?); tidak diterapkan");return}
@@ -6713,7 +6719,7 @@ function muatPok(){
   if(r&&r.success&&!(r.data&&r.data.live)&&window.DSB_TAHUN&&DSB_TAHUN.kosong)return;
   const D=d&&d.sat&&typeof d.sat==="object"?d:null;
   /* Balasan susulan tidak boleh menghapus unggahan yang belum tersimpan atau memundurkan POK yang baru disimpan. */
-  if(pokSatTunda().length)pokPasang(D);else if(POK_SESI&&POKD&&(!D||akTs(D.waktu)<akTs(POKD.waktu)))return;else POKD=D;
+  if(pokSatTunda().length)pokPasang(D);else if(POK_SESI&&POKD&&(!D||akTs(D.waktu)<akTs(POKD.waktu)))return;else{pokBuangTerbit(D);POKD=D}
   pokTerap();adkRender();adkKpis();if(typeof render==="function")render();akSegarLock();
  }).withFailureHandler(()=>{}).getPok();
 }
