@@ -7,8 +7,7 @@
  *
  * Tanpa kredensial apa pun (hanya endpoint GET publik). Berkas hanya ditulis bila
  * isinya berubah, sehingga `git diff` kosong bila tidak ada data baru.
- * Pengaman: gagal (tanpa menimpa) bila server membalas galat, dataset kosong, atau
- * data pejabat (KPA/Bendahara/PPSPM/NPWP/email) tidak kosong.
+ * Pengaman: gagal (tanpa menimpa) bila server membalas galat atau dataset kosong.
  * ========================================================================== */
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -36,12 +35,6 @@ async function get(params) {
   }
   throw new Error('GET ' + JSON.stringify(params) + ' gagal: ' + last.message);
 }
-function kpaBersih(adk) {
-  for (const [k, v] of Object.entries(adk || {})) {
-    const p = v && v.kpa; if (!p) continue;
-    for (const f of ['kpa', 'bendahara', 'ppspm', 'npwp', 'email']) if (p[f]) throw new Error('Data pejabat tidak kosong pada ADK ' + k + '.' + f + ' — dibatalkan');
-  }
-}
 function writeIfChanged(file, text) {
   const p = D(file);
   const old = fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null;
@@ -62,7 +55,7 @@ async function tarikTahun(tahun, dir) {
   const q = tahun ? { tahun } : {};
   let v0 = await get({ action: 'ver', ...q });
   const out = {};
-  for (const n of ['dataset', 'adk', 'shat3', 'monthly', 'pnbp', 'history']) out[n] = await get({ action: 'live', name: n, v: v0.ver[n], ...q });
+  for (const n of ['dataset', 'shat3', 'monthly', 'pnbp', 'history']) out[n] = await get({ action: 'live', name: n, v: v0.ver[n], ...q });
   /* Realisasi Akrual: hanya server per tahun yang punya (ver.akrual); '0' = belum pernah diunggah, berkas situs dibiarkan. */
   const adaAkrual = v0.ver.akrual != null && String(v0.ver.akrual) !== '0';
   if (adaAkrual) out.akrual = await get({ action: 'live', name: 'akrual', v: v0.ver.akrual, ...q });
@@ -84,10 +77,9 @@ async function tarikTahun(tahun, dir) {
       if (lama.hasServerData && (!tahun || !tl || tl === tahun || tl === tahun + 1)) throw new Error('Server membalas dataset ' + (tahun || '') + ' kosong padahal sebelumnya ada — tidak menimpa');
     }
   }
-  kpaBersih(out.adk.adk);
 
   const changed = [];
-  const files = { dataset: 'dataset.json', adk: 'adk.json', shat3: 'shat3.json', monthly: 'monthly.json', pnbp: 'pnbp.json' };
+  const files = { dataset: 'dataset.json', shat3: 'shat3.json', monthly: 'monthly.json', pnbp: 'pnbp.json' };
   for (const [n, f] of Object.entries(files)) if (writeIfChanged(dir + f, JSON.stringify(out[n]))) changed.push(dir + f);
   const ak = out.akrual && out.akrual.akrual;
   /* Akrual hanya dari berkas 16 segmen; keterangan peninggalan laporan lama tidak ikut ditulis. */
@@ -128,10 +120,9 @@ async function tarikTahun(tahun, dir) {
   }
 
   /* berkas bawaan: folder tahun memakai salinan milik data/ */
-  if (dir) for (const f of ['base.json', 'adk-base.json', 'paparan-aset.txt']) if (!fs.existsSync(D(dir + f))) { fs.copyFileSync(D(f), D(dir + f)); changed.push(dir + f); }
+  if (dir) for (const f of ['base.json', 'paparan-aset.txt']) if (!fs.existsSync(D(dir + f))) { fs.copyFileSync(D(f), D(dir + f)); changed.push(dir + f); }
   const h = {
     base: sha(fs.readFileSync(D(dir + 'base.json'), 'utf8')),
-    adkbase: sha(fs.readFileSync(D(dir + 'adk-base.json'), 'utf8')),
     paparan: sha(fs.readFileSync(D(dir + 'paparan-aset.txt'), 'utf8'))
   };
   const manifest = {

@@ -4,7 +4,7 @@
  * Kode dashboard asli memanggil `google.script.run.namaFungsi(...)`. Berkas ini
  * meniru antarmuka itu memakai fetch(), sehingga kode asli tidak perlu diubah.
  *
- *  - Data BACA (dataset, ADK, realisasi bulanan, PNBP, SHAT3, aset Paparan)
+ *  - Data BACA (dataset, realisasi bulanan, PNBP, SHAT3, aset Paparan)
  *    dilayani sebagai berkas JSON statis (data/*.json) + cache IndexedDB,
  *    sehingga buka & pindah menu tidak menunggu server.
  *  - Data BACA yang jarang dipakai (perbandingan riwayat, baseline Paparan)
@@ -33,7 +33,7 @@
   }
   var TAHUN = pilihTahun(), ARSIP = TAHUN !== T_AKTIF;
   var DATA = ARSIP ? DATA0 + TAHUN + '/' : DATA0;
-  var DIR_BASE = DATA;   /* folder base.json/adk-base.json/paparan-aset.txt; tahun tanpa folder memakai milik data/ */
+  var DIR_BASE = DATA;   /* folder base.json/paparan-aset.txt; tahun tanpa folder memakai milik data/ */
   var YP = ARSIP ? 'y' + TAHUN + ':' : '';
   window.DSB_TAHUN = { tahun: TAHUN, aktif: T_AKTIF, min: T_MIN, max: T_MAX, arsip: ARSIP, data: DATA };
   /* Penyimpanan peramban dipisah per tahun (kecuali tema, sesi Operator, pilihan tahun) agar data tahun lain tidak tercampur. */
@@ -52,8 +52,8 @@
   var LS_VCHK = 'dsb_vchk_v1';
   var LS_MAIN = 'dsb_sulsel_v3';          // sama dengan konstanta LS di JavaScript.html
   var VCHK_MS = (C.VER_CHECK_SEC != null ? C.VER_CHECK_SEC : 120) * 1000;
-  var NAMES = ['dataset', 'adk', 'shat3', 'monthly', 'pnbp', 'history', 'akrual', 'kontrak', 'pok', 'bulan'];
-  var FILE = { dataset: 'dataset.json', adk: 'adk.json', shat3: 'shat3.json', monthly: 'monthly.json', pnbp: 'pnbp.json' };
+  var NAMES = ['dataset', 'shat3', 'monthly', 'pnbp', 'history', 'akrual', 'kontrak', 'pok', 'bulan'];
+  var FILE = { dataset: 'dataset.json', shat3: 'shat3.json', monthly: 'monthly.json', pnbp: 'pnbp.json' };
   var SEC_PUBLIK = { authEnabled: true, authConfigured: true, authorized: false, authMethod: '', hasAllowedEmails: false, activeEmailMasked: '' };
 
   /* ---------- IndexedDB (cache perangkat) ---------- */
@@ -169,7 +169,7 @@
     if (_stat[key]) return _stat[key];
     _stat[key] = IDB.get(key).then(function (v) {
       if (v !== undefined) return v;
-      var dir = /^(base\.json|adk-base\.json|paparan-aset\.txt)$/.test(file) ? DIR_BASE : DATA;
+      var dir = /^(base\.json|paparan-aset\.txt)$/.test(file) ? DIR_BASE : DATA;
       return jfetch(dir + file + '?v=' + encodeURIComponent(ver)).then(function (r) {
         return /\.json$/.test(file) ? r.json() : r.text();
       }).then(function (v2) {
@@ -286,13 +286,6 @@
       if (token && !ARSIP) return apiPost('getInitialServerData', [token, csig]);   // Operator: diverifikasi server (tahun terpilih)
       if (token) return serverPerTahun().then(function (ya) { return ya ? apiPost('getInitialServerData', [token, csig]) : publik(); });
       return publik();
-    },
-    getAdkDatasets: function (args, ok) {
-      if (args[0] && !ARSIP) return apiPost('getAdkDatasets', [args[0]]);
-      if (args[0]) return serverPerTahun().then(function (ya) { return ya ? apiPost('getAdkDatasets', [args[0]]) : dataOf('adk').then(function (d) { return okEnv({ adk: d.adk || {} }); }); });
-      var build = function () { return dataOf('adk').then(function (d) { return okEnv({ adk: d.adk || {} }); }); };
-      subscribe('adk', ok, build);
-      return build();
     },
     getMonthlyRealisasi: function (args, ok) {
       var build = function () { return dataOf('monthly').then(function (d) { return okEnv({ monthly: d.monthly || null }); }); };
@@ -531,7 +524,6 @@
         var h = man.h || {};
         return Promise.all([
           getStatic('base.json', h.base || '0'),
-          getStatic('adk-base.json', h.adkbase || '0'),
           seedLocal(man)
         ]);
       }).then(function (a) {
@@ -545,8 +537,9 @@
           c0.BASE = { src: 'Belum ada data', ts: '', raw: 0 };
           c0.AUD0 = { n: 0, c: (c0.AUD0 && c0.AUD0.c || []).map(function () { return 0; }), over: [] };
         }
-        if (STALE && a[1] && a[1].let && a[1].let.ADKS) a[1].let.ADKS = {};
-        injectConsts(a[0]); injectConsts(a[1]);
+        injectConsts(a[0]); injectConsts({ let: { ADKS: {} } });   /* ADKS diisi dari POK */
+        /* Simpanan ADK SatuDJA lama di perangkat tidak dipakai lagi. */
+        IDB.delPrefix('s:adk', ''); IDB.delPrefix('live:adk', '');
         return domReady();
       }).then(function () {
         var blocks = Array.prototype.slice.call(document.querySelectorAll('script[type="text/x-dsb"]'));
