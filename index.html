@@ -2653,65 +2653,43 @@ async function ovXlsx(I){
   Z.file("xl/worksheets/sheet2.xml",sheet({freeze:1,w:[12,32,11,36,16,42,18,18,17,13],rows:B,merge:[],filter:`A1:J${Math.max(1,n-1)}`}));
   const blob=await Z.generateAsync({type:"blob",compression:"DEFLATE",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=I.file+".xlsx";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
-/* PDF F4 lanskap, gaya kepala sama dengan PDF Ringkasan Eksekutif */
+/* PDF F4 lanskap Realisasi Melebihi Pagu */
 async function ovPdf(I){
   await lib(JSPDF,hasPdf);
-  const FD=JSON.parse(document.getElementById("v2-font-data").textContent);let LG={};
-  try{LG=JSON.parse(document.getElementById("v2-logo-data").textContent)}catch(e){}
-  let logo=null;try{logo=await akUri("logo-atrbpn.png")}catch(e){logo=LG.bpn||null}
-  const W=330,H=215,M_=12,RX=W-M_,CW=W-2*M_,FOOT=13;
-  const d=new window.jspdf.jsPDF({orientation:"l",unit:"mm",format:[W,H],compress:true});
-  d.addFileToVFS("R400.ttf",FD.r400);d.addFont("R400.ttf","Roboto","normal");
-  d.addFileToVFS("R700.ttf",FD.r700);d.addFont("R700.ttf","Roboto","bold");
-  d.setProperties({title:"Realisasi Melebihi Pagu",subject:I.scope,author:"Dashboard Anggaran ATR/BPN Sulawesi Selatan",creator:"Dashboard Anggaran ATR/BPN Sulawesi Selatan"});
-  const NAVY=[17,45,89],GOLD=[201,162,39],INK=[30,36,48],MUT=[98,108,124],LINE=[222,227,236],WHITE=[255,255,255],RED=[190,30,45],GRP=[232,240,254],ZEB=[248,250,253];
-  const FT=(z,b)=>{d.setFont("Roboto",b?"bold":"normal");d.setFontSize(z)};
-  const Tx=(t,x,y,o)=>{o=o||{};FT(o.z||8,o.b);const c=o.c||INK;d.setTextColor(c[0],c[1],c[2]);d.text(String(t),x,y,{align:o.a||"left",baseline:"middle"})};
-  const RC=(x,y,w,h,c,r)=>{d.setFillColor(c[0],c[1],c[2]);if(r)d.roundedRect(x,y,w,h,r,r,"F");else d.rect(x,y,w,h,"F")};
-  const HL=(y,c,w)=>{d.setDrawColor(c[0],c[1],c[2]);d.setLineWidth(w||.15);d.line(M_,y,RX,y)};
-  const wrap=(t,w,z,b)=>{FT(z,b);return d.splitTextToSize(String(t),w)};
-  const logoAt=(cx,cy,r)=>{RC(cx-r,cy-r,2*r,2*r,WHITE,r);if(logo){try{d.addImage(logo,"PNG",cx-r+.9,cy-r+.9,2*r-1.8,2*r-1.8)}catch(e){}}};
-  const C=[["NO",10,"c"],["AKUN",17,"c"],["URAIAN AKUN",70,"l"],["SUB OUTPUT",93,"l"],["PAGU (Rp)",31,"r"],["REALISASI (Rp)",31,"r"],["SELISIH (Rp)",30,"r"],["% DI ATAS",24,"r"]];
-  let x0=M_;const P=C.map(c=>{const o={x:x0,w:c[1],a:c[2]};x0+=c[1];return o});
+  /* Gaya sama dengan cetakan Ringkasan dan Realisasi Akrual (ctkAlat) */
+  const FL_=hasAnyFilter()?activeFilterLabels():[],iS=FL_.findIndex(t=>/^Satker: /.test(t)&&!/ dipilih \(/.test(t)),fl=FL_.filter((t,i)=>i!==iS).map(t=>t.replace(": "," ")).join(", ");
+  const W=330,H=215,d=new window.jspdf.jsPDF({orientation:"l",unit:"mm",format:[W,H],compress:true});
+  const A=ctkAlat(d,{W,H,judul:"Realisasi Melebihi Pagu",jenis:"per Item",scope:iS>=0?FL_[iS].slice(8):"Seluruh Satuan Kerja",tgl:ctkWaktu(I.data).split(" pukul")[0],cetak:I.cetak}),{M:M_,R:RX,CW,C,T:Tx,RC,HL,fit,wrap}=A,FOOT=13;
+  const KL=[["No",10,"c"],["Akun",17,"l"],["Uraian Akun",72,"l"],["Suboutput",95,"l"],["Pagu",29,"r"],["Realisasi",29,"r"],["Selisih",28,"r"],["Di Atas Pagu",26,"r"]];
+  let x0=M_;const P=KL.map(c=>{const o={x:x0,w:c[1],a:c[2]};x0+=c[1];return o});
   const at=i=>P[i].a==="r"?P[i].x+P[i].w-2:P[i].a==="c"?P[i].x+P[i].w/2:P[i].x+2,al=i=>P[i].a==="r"?"right":P[i].a==="c"?"center":"left";
   let y=0;
-  const tHead=()=>{RC(M_,y,CW,8,NAVY);C.forEach((c,i)=>Tx(c[0],at(i),y+4,{z:7,b:1,c:WHITE,a:al(i)}));y+=8};
-  RC(0,0,W,28,NAVY);RC(0,28,W,1.2,GOLD);logoAt(M_+10,14,10);
-  Tx("KEMENTERIAN AGRARIA DAN TATA RUANG / BADAN PERTANAHAN NASIONAL · PROVINSI SULAWESI SELATAN",M_+25,6.5,{z:7,b:1,c:[232,206,128]});
-  Tx("Realisasi Melebihi Pagu per Item",M_+25,14,{z:16,b:1,c:WHITE});
-  Tx(wrap("Early Warning · "+I.scope,190,8.5)[0],M_+25,21.5,{z:8.5,c:[205,217,238]});
-  Tx("Data SP2D "+I.data,RX,11,{z:9,b:1,c:WHITE,a:"right"});Tx("Dicetak "+I.cetak,RX,17.5,{z:7,c:[190,203,226],a:"right"});
-  y=34;
-  const card=[["ITEM MELEBIHI PAGU",nf.format(I.n),"di "+I.G.length+" satuan kerja",NAVY,INK],["PAGU","Rp "+rp(I.T.p),"pagu baris yang terlampaui",[59,111,235],INK],["REALISASI","Rp "+rp(I.T.r),"realisasi baris yang sama",[13,148,136],INK],["SELISIH DI ATAS PAGU","Rp "+rp(I.T.d),ovPctTx(I.T.d,I.T.p)+" di atas pagu baris tersebut",RED,RED]];
-  const gap=4,cw=(CW-3*gap)/4;
-  card.forEach((c,i)=>{const x=M_+i*(cw+gap);RC(x,y,cw,20,ZEB,2);d.setDrawColor(LINE[0],LINE[1],LINE[2]);d.setLineWidth(.25);d.roundedRect(x,y,cw,20,2,2,"S");RC(x,y+2,1.3,16,c[3],.65);
-    Tx(c[0],x+5,y+5,{z:6.8,b:1,c:MUT});Tx(c[1],x+5,y+11.3,{z:13,b:1,c:c[4]});Tx(c[2],x+5,y+16.6,{z:6.8,c:MUT})});
-  y+=25;tHead();
-  const newPage=()=>{d.addPage();RC(0,0,W,13,NAVY);RC(0,13,W,.7,GOLD);logoAt(M_+4.5,6.5,4.6);Tx("Realisasi Melebihi Pagu per Item",M_+12,6.5,{z:9.5,b:1,c:WHITE});Tx("Data SP2D "+I.data,RX,6.5,{z:7.5,b:1,c:WHITE,a:"right"});y=18;tHead()};
-  const gHead=(q,lanjut)=>{RC(M_,y,CW,7,GRP);RC(M_,y,1.6,7,NAVY);const m=y+3.5;
-    Tx((lanjut?"Lanjutan · ":"")+q.n+"  ·  "+q.rows.length+" baris",M_+4,m,{z:8.5,b:1,c:NAVY});
-    Tx(rp(q.p),at(4),m,{z:8,b:1,c:NAVY,a:"right"});Tx(rp(q.r),at(5),m,{z:8,b:1,c:NAVY,a:"right"});Tx("+"+rp(q.d),at(6),m,{z:8,b:1,c:RED,a:"right"});Tx(ovPctTx(q.d,q.p),at(7),m,{z:8,b:1,c:NAVY,a:"right"});y+=7};
+  const tHead=()=>{KL.forEach((c,i)=>Tx(c[0],at(i),y+3,{z:7,m:1,c:C.AKS,a:al(i)}));y+=6.4;HL(M_,RX,y,C.INK,.3)};
+  const angka=(o,m,z,b,c)=>{[[rp(o.p),c],[rp(o.r),c],["+"+rp(o.d),C.MRH],[ovPctTx(o.d,o.p),c]].forEach((v,i)=>Tx(v[0],at(4+i),m,{z,b,c:v[1]||C.INK,a:"right"}))};
+  A.kop();
+  y=A.panel(30.5,"Selisih terhadap Pagu",null,ovPctTx(I.T.d,I.T.p),[["Selisih di Atas Pagu",I.T.d,C.MRH],["Pagu Item",I.T.p],["Realisasi Item",I.T.r],["Item Melebihi Pagu",nf.format(I.n)+" item",null,"pada "+I.G.length+" satuan kerja"]],{c:C.MRH,ket:"di atas pagu item"})+4;
+  if(fl){y+=1;Tx(fit("Filter: "+ctkNama(fl),CW,7.2),M_,y,{z:7.2,c:C.MUT});y+=3}
+  tHead();
+  const newPage=()=>{d.addPage();A.kopKecil();y=13;tHead()},need=h=>{if(y+h>H-FOOT)newPage();return y};
+  const gHead=(q,lanjut)=>{const h=7,m=y+h/2,n=ctkNama(q.n);RC(M_,y,CW,h,C.SOFT);Tx((lanjut?"Lanjutan: ":"")+n,M_+2,m,{z:8.6,b:1,c:C.AKS});
+    Tx(q.rows.length+" item",M_+2+A.TW((lanjut?"Lanjutan: ":"")+n,8.6,1)+3,m,{z:7,c:C.MUT});if(!lanjut)angka(q,m,8,1,C.AKS);y+=h;HL(M_,RX,y)};
   let no=0;
   for(const q of I.G){
-    const L=q.rows.map(x=>{const a=wrap(x.akNm,P[2].w-4,7.6),b=wrap(x.so+" "+x.soNm,P[3].w-4,7.6);return{x,a,b,h:Math.max(a.length,b.length,1)*3.05+2.5}});
+    const L=q.rows.map(x=>{const a=wrap(x.akNm||"-",P[2].w-4,7.2,0,0,3),b=wrap(x.so+" \u00b7 "+x.soNm,P[3].w-4,7.2,0,0,3);return{x,a,b,h:Math.max(a.length,b.length)*3.1+2.2}});
     /* judul satker tidak boleh tertinggal sendirian di dasar halaman */
     if(y+7+L[0].h>H-FOOT)newPage();
     gHead(q);
-    L.forEach((o,i)=>{
-      /* baris terakhir ikut pindah bersama TOTAL agar TOTAL tidak sendirian */
-      if(y+o.h+(no===I.n-1?19:0)>H-FOOT){newPage();gHead(q,1)}
-      no++;const x=o.x,m=y+o.h/2;if(i%2===1)RC(M_,y,CW,o.h,ZEB);
-      Tx(no,at(0),m,{z:7.2,c:MUT,a:"center"});Tx(x.ak,at(1),m,{z:7.6,b:1,c:NAVY,a:"center"});
-      [[o.a,2],[o.b,3]].forEach(([ls,j])=>ls.forEach((t,k)=>Tx(t,at(j),m+(k-(ls.length-1)/2)*3.2,{z:7.6})));
-      Tx(rp(x.p),at(4),m,{z:7.8,a:"right"});Tx(rp(x.r),at(5),m,{z:7.8,a:"right"});Tx("+"+rp(x.d),at(6),m,{z:7.8,b:1,c:RED,a:"right"});Tx(ovPctTx(x.d,x.p),at(7),m,{z:7.6,c:MUT,a:"right"});
-      y+=o.h;HL(y,LINE)});
-    y+=1.2}
-  if(y+9+10>H-FOOT)newPage();
-  RC(M_,y,CW,9,NAVY);const m=y+4.5;Tx("TOTAL · "+nf.format(I.n)+" baris · "+I.G.length+" satuan kerja",M_+4,m,{z:8.5,b:1,c:WHITE});
-  Tx(rp(I.T.p),at(4),m,{z:8.2,b:1,c:WHITE,a:"right"});Tx(rp(I.T.r),at(5),m,{z:8.2,b:1,c:WHITE,a:"right"});Tx("+"+rp(I.T.d),at(6),m,{z:8.2,b:1,c:[255,217,120],a:"right"});Tx(ovPctTx(I.T.d,I.T.p),at(7),m,{z:8.2,b:1,c:WHITE,a:"right"});
-  y+=13;Tx("Sumber: Realisasi FA berdasarkan SP2D (MyIntress). Selisih = realisasi dikurangi pagu. Angka ditampilkan apa adanya dari berkas sumber dan tidak diubah.",M_,y,{z:7,c:MUT});
-  const np=d.getNumberOfPages();for(let i=1;i<=np;i++){d.setPage(i);d.setDrawColor(GOLD[0],GOLD[1],GOLD[2]);d.setLineWidth(.35);d.line(M_,H-9.5,RX,H-9.5);
-    Tx("Dashboard Anggaran ATR/BPN Sulawesi Selatan",M_,H-6,{z:6.8,c:MUT});Tx("Halaman "+i+" dari "+np,RX,H-6,{z:6.8,b:1,c:NAVY,a:"right"})}
+    L.forEach(o=>{
+      /* baris terakhir ikut pindah bersama Total agar Total dan catatan tidak sendirian */
+      if(y+o.h+(no===I.n-1?27:0)>H-FOOT){newPage();gHead(q,1)}
+      no++;const x=o.x,m=y+o.h/2;
+      Tx(no,at(0),m,{z:6.8,c:C.MUT,a:"center"});Tx(x.ak,at(1),m,{z:7.2,m:1,c:C.AKS});
+      [[o.a,2],[o.b,3]].forEach(([ls,j])=>ls.forEach((t,k)=>Tx(t,at(j),m+(k-(ls.length-1)/2)*3.1,{z:7.2})));
+      angka(x,m,7.4,0);y+=o.h;HL(M_+10,RX,y,C.LINE,.1)})}
+  need(26);HL(M_,RX,y,C.INK,.3);RC(M_,y+.2,CW,9,C.SOFT);Tx("Total",M_+2,y+4.7,{z:9,b:1,c:C.AKS});angka(I.T,y+4.7,8.2,1,C.AKS);y+=9.4;
+  {const oa=overAkF();A.catatan(y,[["Sumber","SP2D MyIntress, data "+ctkWaktu(I.data)+". Angka ditampilkan sesuai dengan berkas sumber."],["Rumus","Selisih = realisasi \u2013 pagu. Di atas pagu = selisih \u00f7 pagu."],
+    ["Tingkat Akun",oa.length?oa.length+" akun melebihi pagu dengan selisih "+ctkRp(oa.reduce((s,l)=>s+l[5]-l[4],0))+".":"Tidak ada akun yang melebihi pagu karena kelebihan pada satu item masih tertutup oleh sisa pagu item lain dalam akun yang sama."]],need)}
+  A.kaki();
   d.save(I.file+".pdf")}
 let ovSibuk=0;
 document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-ov-exp]");if(!b||ovSibuk)return;
@@ -3270,143 +3248,63 @@ async function koExport(){
   const R=koRows(false),aoa=[["Monitoring Kontrak · unduh MyIntress "+(KOD.waktu_unduh||"-")],[],["Kode satker","Satuan kerja","Nomor kontrak","NRK SPAN","NRK SAKTI","Status NRK","Tanggal kontrak","Tanggal mulai","Tanggal selesai","Penyedia","Uraian","Sumber dana","Dasar sumber dana","Akun","Nilai kontrak","Terbayar","% Bayar","Sisa kontrak","Status progres"]];
   koSdHitung();koSort(R).forEach(r=>aoa.push([r.sat,satName(r.sat),r.no,r.nrk,r.nrkS,r.stNrk,r.tgl,r.mulai,r.selesai,r.pny||"",r.uraian,koSdLbl(r)==="–"?"":koSdLbl(r),r._sdc==="pasti"?"Satu sumber dana":r._sdc==="cocok"?"Cocok komitmen":r._sdc==="campuran"?"Belum pasti":"",r.akun,r.nilai,r.bayar,+koPb(r).toFixed(2),r.sisa,r.status]));
   const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(aoa);XLSX.utils.book_append_sheet(wb,ws,"Kontrak");XLSX.writeFile(wb,"Monitoring-Kontrak-"+(window.DSB_TAHUN?DSB_TAHUN.tahun:"")+".xlsx")}
-/* Cetak PDF Monitoring Kontrak: F4 lanskap, kop sama dengan Ringkasan Eksekutif, dikelompokkan per satuan kerja, urutan sesuai tabel */
+/* Cetak PDF Monitoring Kontrak: F4 lanskap, dikelompokkan per satuan kerja, urutan sesuai tabel */
 async function koPdf(){
  if(!KOD||!KOD.rows||!KOD.rows.length||KO.busyP)return;KO.busyP=1;koTombol("[data-ko-pdf]",1,"Cetak");koCatat("");
  try{
   await lib(JSPDF,hasPdf);koSdHitung();
   const L0=koSort(koRows(false));if(!L0.length)throw Error("Tidak ada kontrak sesuai filter.");
-  const FD=JSON.parse(document.getElementById("v2-font-data").textContent);let LG={};
-  try{LG=JSON.parse(document.getElementById("v2-logo-data").textContent)}catch(e){}
-  let logo=null;try{logo=await akUri("logo-atrbpn.png")}catch(e){logo=LG.bpn||null}
   const now=new Date(),iso=now.getFullYear()+"-"+("0"+(now.getMonth()+1)).slice(-2)+"-"+("0"+now.getDate()).slice(-2);
   const cap=t=>t.charAt(0)+t.slice(1).toLowerCase();
   /* kelompok per satker: urutan satker menurut nama, urutan kontrak di dalamnya mengikuti tabel */
   const GM=new Map();L0.forEach(r=>{if(!GM.has(r.sat))GM.set(r.sat,[]);GM.get(r.sat).push(r)});
   const GR=[...GM.entries()].map(([k,a])=>({k,n:satName(k),a})).sort((a,b)=>String(a.n).localeCompare(String(b.n),"id"));
   const fl=[];if(KO.st)fl.push("Status: "+cap(KO.st));if(KO.al)fl.push(KO_AL[KO.al][0]);if(KO.q)fl.push("Kata kunci \u201c"+KO.q+"\u201d");
-  const scope=(KO.sat?satName(KO.sat):"Seluruh satuan kerja ("+GR.length+" satker)")+(fl.length?" \u00b7 "+fl.join(" \u00b7 "):"");
   const tgl=KOD.waktu_unduh||"-",cetak=now.toLocaleString("id-ID",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
-  const W=330,H=215,MG=12,RX=W-MG,CW=W-2*MG,FOOT=14;
-  const d=new window.jspdf.jsPDF({orientation:"l",unit:"mm",format:[W,H],compress:true});
-  d.addFileToVFS("R400.ttf",FD.r400);d.addFont("R400.ttf","Roboto","normal");
-  d.addFileToVFS("R700.ttf",FD.r700);d.addFont("R700.ttf","Roboto","bold");
-  d.addFileToVFS("R500.ttf",FD.r500);d.addFont("R500.ttf","RobotoM","normal");
-  d.setProperties({title:"Monitoring Kontrak",subject:scope,author:"Dashboard Anggaran ATR/BPN Sulawesi Selatan",creator:"Dashboard Anggaran ATR/BPN Sulawesi Selatan"});
-  const NAVY=[17,45,89],GOLD=[201,162,39],INK=[30,36,48],MUT=[98,108,124],LINE=[222,227,236],TRACK=[226,230,238],WHITE=[255,255,255],ZEB=[248,250,253],GRP=[227,234,246];
-  const GOOD=[21,128,61],BAD=[190,30,45],WARN=[180,105,0];
-  const F=c=>d.setFillColor(c[0],c[1],c[2]),DRW=(c,w)=>{d.setDrawColor(c[0],c[1],c[2]);d.setLineWidth(w||.2)};
-  const FT=(z,b,m)=>{d.setFont(m?"RobotoM":"Roboto",b?"bold":"normal");d.setFontSize(z)};
-  const Tx=(s,x,y,o)=>{o=o||{};FT(o.z||7,o.b,o.m);const c=o.c||INK;d.setTextColor(c[0],c[1],c[2]);d.text(String(s),x,y,{align:o.a||"left",baseline:"middle"})};
-  const RC=(x,y,w,h,c,r)=>{F(c);if(r)d.roundedRect(x,y,w,h,r,r,"F");else d.rect(x,y,w,h,"F")};
-  const HL=(x1,x2,y,c,w)=>{DRW(c,w||.15);d.line(x1,y,x2,y)};
-  const TW=(s,z,b,m)=>{FT(z,b,m);return d.getTextWidth(String(s))};
-  const fit=(s,w,z,b,m)=>{s=String(s);if(TW(s,z,b,m)<=w)return s;while(s.length>1&&TW(s+"\u2026",z,b,m)>w)s=s.slice(0,-1);return s+"\u2026"};
-  const wrap=(s,w,z,b,m,mx)=>{FT(z,b,m);let L=d.splitTextToSize(String(s),w);if(L.length>mx){const rest=L.slice(mx-1).join(" ");L=L.slice(0,mx-1);L.push(fit(rest,w,z,b,m))}return L};
-  const PB=v=>v>=90?[34,170,98]:v>=70?[59,111,235]:v>=50?[236,168,18]:[225,70,85],PC=v=>v>=90?GOOD:v>=70?[29,78,216]:v>=50?WARN:BAD;
-  const STC={"SELESAI TEPAT WAKTU":[22,163,74],"SELESAI TERLAMBAT":[37,99,235],"BELUM SELESAI":[217,119,6],"BELUM SELESAI TERLAMBAT":[220,38,38],"BELUM SELESAI TERLAMBAT TERMIN":[220,38,38]};
-  const stc=s=>STC[s]||[100,116,139];
-  const ju=n=>"Rp "+akJu(n);
-  const logoAt=(cx,cy,r)=>{RC(cx-r,cy-r,2*r,2*r,WHITE,r);if(logo){try{d.addImage(logo,"PNG",cx-r+.9,cy-r+.9,2*r-1.8,2*r-1.8)}catch(e){}}};
-  const headFirst=()=>{
-   RC(0,0,W,30,NAVY);RC(0,30,W,1.2,GOLD);logoAt(MG+11,15,11);
-   Tx("KEMENTERIAN AGRARIA DAN TATA RUANG / BADAN PERTANAHAN NASIONAL",MG+27,6,{z:6.8,m:1,c:[232,206,128]});
-   Tx("PROVINSI SULAWESI SELATAN",MG+27,10.2,{z:6.8,m:1,c:[232,206,128]});
-   Tx("Monitoring Kontrak",MG+27,16.8,{z:16,b:1,c:WHITE});
-   Tx("(Monitoring Data Kontrak MyIntress)",MG+27,21.6,{z:9.5,b:1,c:[232,206,128]});
-   Tx(fit(scope,215,8.5,0,1),MG+27,27,{z:8.5,m:1,c:[205,217,238]});
-   Tx("Data per "+tgl,RX,10,{z:9,b:1,c:WHITE,a:"right"});
-   Tx("Dicetak "+cetak,RX,16.5,{z:7,c:[190,203,226],a:"right"});
-   Tx("Satuan: Rupiah (Rp)",RX,22.5,{z:7,c:[190,203,226],a:"right"});
-  };
-  const headSmall=()=>{
-   RC(0,0,W,13,NAVY);RC(0,13,W,.7,GOLD);logoAt(MG+4.5,6.5,4.6);
-   Tx("Monitoring Kontrak",MG+12,5.2,{z:9,b:1,c:WHITE});
-   Tx(fit(scope,200,7,0,1),MG+12,9.6,{z:7,m:1,c:[205,217,238]});
-   Tx("Data per "+tgl,RX,6.5,{z:7.5,b:1,c:WHITE,a:"right"});
-  };
-  /* ringkasan */
-  const sum=(a,k)=>a.reduce((t,r)=>t+r[k],0),tN=sum(L0,"nilai"),tB=sum(L0,"bayar"),tS=sum(L0,"sisa"),bl=L0.filter(r=>koBelum(r.status)),vT=tN>0?tB/tN*100:0;
-  const cards=y0=>{
-   const gap=4,cw=(CW-4*gap)/5,h=22;
-   const C=[["JUMLAH KONTRAK",nf.format(L0.length),KO.sat?"1 satuan kerja":GR.length+" satuan kerja",NAVY,INK],
-    ["NILAI KONTRAK","Rp "+rp(tN),ju(tN),[13,148,136],INK],
-    ["TERBAYAR","Rp "+rp(tB),pf(vT)+" dari nilai kontrak",[22,163,74],INK],
-    ["SISA KONTRAK","Rp "+rp(tS),ju(tS),[202,138,4],tS>0?WARN:INK],
-    ["BELUM SELESAI",nf.format(bl.length)+" kontrak","Sisa "+ju(sum(bl,"sisa")),[220,38,38],bl.length?BAD:INK]];
-   C.forEach((c,i)=>{const x=MG+i*(cw+gap);
-    RC(x,y0,cw,h,[248,250,253],2);DRW(LINE,.25);d.roundedRect(x,y0,cw,h,2,2,"S");RC(x,y0+2,1.3,h-4,c[3],.65);
-    Tx(c[0],x+5,y0+5.4,{z:6.8,b:1,c:MUT});Tx(c[1],x+5,y0+12.2,{z:13,b:1,c:c[4]});
-    if(i===2){const by=y0+16.4;RC(x+5,by,cw-10,1.8,TRACK,.9);if(vT>0)RC(x+5,by,Math.max(1.8,(cw-10)*Math.min(100,vT)/100),1.8,PB(vT),.9);Tx(c[2],x+cw-5,y0+5.4,{z:7,b:1,c:PC(vT),a:"right"});Tx("dari Rp "+rp(tN),x+5,y0+19.6,{z:6.2,c:MUT})}
-    else Tx(c[2],x+5,y0+18,{z:7.2,c:MUT});
-   });
-   return y0+h};
-  const strip=y=>{ /* status progres */
-   let x=MG;Tx("Status progres:",x,y,{z:7,b:1,c:MUT});x+=TW("Status progres:",7,1)+4;
-   KO_ST.forEach(([s])=>{const a=L0.filter(r=>r.status===s);if(!a.length)return;const t=cap(s)+"  "+nf.format(a.length)+" ("+ju(sum(a,"nilai"))+")";
-    RC(x,y-1.2,2.4,2.4,stc(s),1.2);x+=3.6;Tx(t,x,y,{z:7,c:INK});x+=TW(t,7)+6});
-   return y+3};
-  /* kolom tabel */
-  const COLS=[["no","NO",8,"c"],["pny","PENYEDIA",40,"l"],["ur","URAIAN KONTRAK",70,"l"],["sd","SUMBER\nDANA",15,"c"],["tg","TGL\nKONTRAK",17,"c"],["sl","TGL\nSELESAI",17,"c"],
-   ["nl","NILAI\nKONTRAK",25,"r"],["by","TERBAYAR",25,"r"],["pb","% BAYAR",22,"r"],["ss","SISA",22,"r"],["st","STATUS PROGRES",27,"l"],["hr","SISA\nHARI",18,"r"]];
+  /* Gaya sama dengan cetakan Ringkasan dan Realisasi Akrual (ctkAlat) */
+  const W=330,H=215,d=new window.jspdf.jsPDF({orientation:"l",unit:"mm",format:[W,H],compress:true}),satu=GR.length===1;
+  const A=ctkAlat(d,{W,H,judul:"Monitoring Kontrak",jenis:"MyIntress",scope:KO.sat||satu?GR[0].n:(fl.length?"Satuan Kerja Terpilih":"Seluruh Satuan Kerja")+" ("+GR.length+" satker)",tgl:ctkWaktu(tgl).split(" pukul")[0],cetak}),{M:MG,R:RX,CW,C,T:Tx,RC,HL,TW,fit,wrap}=A,FOOT=13;
+  /* warna hanya untuk yang perlu perhatian: kuning belum selesai, merah terlambat */
+  const stc=s=>/^BELUM SELESAI TERLAMBAT/.test(s)?C.MRH:koBelum(s)?C.KNG:C.INK;
+  const sum=(a,k)=>a.reduce((t,r)=>t+r[k],0),tN=sum(L0,"nilai"),tB=sum(L0,"bayar"),tS=sum(L0,"sisa"),bl=L0.filter(r=>koBelum(r.status)),vT=tN>0?tB/tN*100:null;
+  const COLS=[["no","No",9,"c"],["pny","Penyedia",42,"l"],["ur","Uraian Kontrak",72,"l"],["sd","Sumber\nDana",15,"c"],["tg","Tanggal\nKontrak",18,"c"],["sl","Tanggal\nSelesai",18,"c"],
+   ["nl","Nilai Kontrak",25,"r"],["by","Terbayar",25,"r"],["pb","Capaian",16,"r"],["ss","Sisa Kontrak",22,"r"],["st","Status Progres",26,"l"],["hr","Sisa Hari",18,"r"]];
   const X={};{let x=MG;COLS.forEach(c=>{X[c[0]]={x,w:c[2],a:c[3]};x+=c[2]})}
-  const cx=(k,pad)=>{const c=X[k];pad=pad==null?2:pad;return c.a==="r"?c.x+c.w-pad:c.a==="c"?c.x+c.w/2:c.x+pad};
-  let y=0,page=1,ctxG=null;
-  const tHead=()=>{RC(MG,y,CW,8.4,NAVY);COLS.forEach(([k,l])=>{const ls=l.split("\n"),a=X[k].a==="r"?"right":X[k].a==="c"?"center":"left";
-    ls.forEach((t,i)=>Tx(t,cx(k),y+4.2+(i-(ls.length-1)/2)*2.9,{z:5.9,b:1,c:WHITE,a}))});y+=8.4};
-  const gHead=(g,lanjut)=>{const h=7;RC(MG,y,CW,h,GRP);RC(MG,y,2.2,h,NAVY);const ym=y+h/2,a=g.a;
-   const nm=(lanjut?"Lanjutan \u00b7 ":"")+g.n;Tx(fit(nm,110,8.4,1),MG+5,ym,{z:8.4,b:1,c:NAVY});
-   const t2=nf.format(a.length)+" kontrak";const w2=TW(t2,6,1)+3.4,x2=MG+7+TW(fit(nm,110,8.4,1),8.4,1);RC(x2,ym-1.9,w2,3.8,WHITE,1.9);Tx(t2,x2+1.7,ym,{z:6,b:1,c:NAVY});
-   if(!lanjut){const n=sum(a,"nilai"),b=sum(a,"bayar"),v=n>0?b/n*100:0,o={z:7,b:1,c:NAVY,a:"right"};
-    Tx(rp(n),cx("nl"),ym,o);Tx(rp(b),cx("by"),ym,o);bar(v,ym,1);Tx(rp(sum(a,"sisa")),cx("ss"),ym,o);
-    const nb=a.filter(r=>koBelum(r.status)).length;Tx(nb?nb+" belum selesai":"Semua selesai",X.st.x+2,ym,{z:6.6,b:1,c:nb?BAD:GOOD})}
-   y+=h};
-  const bar=(v,ym,bold)=>{const bw=7,bx=X.pb.x+1.5;RC(bx,ym-.9,bw,1.8,TRACK,.9);if(v>0)RC(bx,ym-.9,Math.max(1.8,bw*Math.min(100,v)/100),1.8,PB(v),.9);Tx(pf(v),cx("pb"),ym,{z:bold?7:6.8,b:1,c:PC(v),a:"right"})};
-  const newPage=()=>{d.addPage();page++;headSmall();y=18;tHead();if(ctxG)gHead(ctxG,1)};
-  const need=h=>{if(y+h<=H-FOOT)return false;newPage();return true};
-  headFirst();y=36;y=cards(y)+6;y=strip(y)+3;tHead();
+  const cx=k=>{const c=X[k];return c.a==="r"?c.x+c.w-2:c.a==="c"?c.x+c.w/2:c.x+2};
+  let y=0,ctxG=null;
+  const tHead=()=>{const dua=8.6;COLS.forEach(([k,l])=>{const ls=l.split("\n"),a=X[k].a==="r"?"right":X[k].a==="c"?"center":"left";ls.forEach((t,i)=>Tx(t,cx(k),y+4+(i-(ls.length-1)/2)*3,{z:6.8,m:1,c:C.AKS,a}))});y+=dua;HL(MG,RX,y,C.INK,.3)};
+  const angka=(n,b,s,ym,z,tb,c)=>{const v=n>0?b/n*100:null,o={z,b:tb,c:c||C.INK,a:"right"};Tx(rp(n),cx("nl"),ym,o);Tx(rp(b),cx("by"),ym,o);Tx(v==null?"-":pf(v),cx("pb"),ym,{z,b:tb,m:!tb,c:v==null||v>=70?o.c:ctkTeks(v),a:"right"});Tx(rp(s),cx("ss"),ym,o)};
+  const gHead=(g,lanjut)=>{const h=7.4,ym=y+h/2,a=g.a,nm=fit((lanjut?"Lanjutan: ":"")+ctkNama(g.n),110,8.6,1);RC(MG,y,CW,h,C.SOFT);Tx(nm,MG+2,ym,{z:8.6,b:1,c:C.AKS});
+   Tx(nf.format(a.length)+" kontrak",MG+5+TW(nm,8.6,1),ym,{z:7,c:C.MUT});
+   if(!lanjut){angka(sum(a,"nilai"),sum(a,"bayar"),sum(a,"sisa"),ym,7.2,1,C.AKS);const nb=a.filter(r=>koBelum(r.status)).length;Tx(nb?nb+" belum selesai":"Semua selesai",X.st.x+2,ym,{z:6.8,b:1,c:nb?C.KNG:C.AKS})}
+   y+=h;HL(MG,RX,y)};
+  const newPage=()=>{d.addPage();A.kopKecil();y=12.4;tHead();if(ctxG)gHead(ctxG,1)};
+  const need=h=>{if(y+h>H-FOOT)newPage();return y};
+  A.kop();
+  y=A.panel(30.5,"Capaian Pembayaran",vT,vT==null?"-":pf(vT),[["Nilai Kontrak",tN],["Terbayar",tB],["Sisa Kontrak",tS],["Belum Selesai",nf.format(bl.length)+" kontrak",bl.length?C.KNG:null,"dari "+nf.format(L0.length)+" kontrak, sisa "+ctkSing(sum(bl,"sisa"))]])+4;
+  if(fl.length){y+=1;Tx(fit("Filter: "+fl.map(t=>t.replace(": "," ").replace("\u2264 7 hari","paling lama 7 hari")).join(", "),CW,7.2),MG,y,{z:7.2,c:C.MUT});y+=3}
+  tHead();
   let no=0;
-  GR.forEach((g,gi)=>{
-   ctxG=null;if(gi>0)y+=1.2;need(7+12);ctxG=g;gHead(g,0);
-   g.a.forEach((r,ri)=>{
-    const P=wrap(r.pny||"\u2013",X.pny.w-4,6.8,0,1,2),U=wrap(r.uraian||"\u2013",X.ur.w-4,6.8,0,0,3);
-    const sub=fit((r.no||"")+(r.nrk?" \u00b7 NRK "+r.nrk:""),X.ur.w-4,5.4,0,0);
-    const SL=wrap(cap(r.status||"-"),X.st.w-7,6.2,1,0,2);
-    const lines=Math.max(P.length,U.length+0.85,SL.length,1),h=Math.max(7,lines*3.05+2.6);
-    need(h);no++;
-    if(ri%2===1)RC(MG,y,CW,h,ZEB);
-    const top=y+2.9,ym=y+h/2;
-    Tx(no,cx("no"),ym,{z:6.6,c:MUT,a:"center"});
-    P.forEach((t,i)=>Tx(t,X.pny.x+2,top+i*3.05,{z:6.8,m:1,c:INK}));
-    U.forEach((t,i)=>Tx(t,X.ur.x+2,top+i*3.05,{z:6.8,c:INK}));Tx(sub,X.ur.x+2,top+U.length*3.05,{z:5.4,c:MUT});
-    const sdl=koSdLbl(r),SD=TW(sdl,6.6,1)<=X.sd.w-2?[sdl]:wrap(sdl.replace(/ \/ /g,"/ "),X.sd.w-2,5.8,1,0,3);SD.forEach((t,i)=>Tx(t,cx("sd"),ym+(i-(SD.length-1)/2)*2.6,{z:SD.length>1?5.8:6.6,b:1,c:r._sdc==="campuran"?WARN:INK,a:"center"}));
-    Tx(koTxt(r.tgl),cx("tg"),ym,{z:6.6,a:"center"});Tx(koTxt(r.selesai),cx("sl"),ym,{z:6.6,a:"center"});
-    Tx(rp(r.nilai),cx("nl"),ym,{z:6.8,a:"right"});Tx(rp(r.bayar),cx("by"),ym,{z:6.8,a:"right"});bar(koPb(r),ym,0);
-    Tx(rp(r.sisa),cx("ss"),ym,{z:6.8,a:"right",c:r.sisa>0?WARN:INK,b:r.sisa>0});
-    const c=stc(r.status);RC(X.st.x+2,ym-1.2,2.4,2.4,c,1.2);SL.forEach((t,i)=>Tx(t,X.st.x+5.6,ym+(i-(SL.length-1)/2)*2.9,{z:6.2,b:1,c}));
-    const hr=koBelum(r.status)&&r.selesai?koHari(r.selesai):null;
-    Tx(hr==null?"\u2013":hr<0?"lewat "+(-hr)+" hr":hr+" hr",cx("hr"),ym,{z:6.6,b:hr!=null&&hr<0,c:hr!=null&&hr<0?BAD:hr!=null&&hr<=7?WARN:INK,a:"right"});
-    HL(MG,RX,y+h,LINE,.12);y+=h;
-   });
-  });
+  GR.forEach(g=>{
+   ctxG=null;need(8+12);ctxG=g;gHead(g,0);
+   g.a.forEach(r=>{
+    const P=wrap(r.pny||"-",X.pny.w-4,6.9,0,1,2),U=wrap(r.uraian||"-",X.ur.w-4,6.9,0,0,3),sub=fit([r.no,r.nrk?"NRK "+r.nrk:""].filter(Boolean).join(" \u00b7 "),X.ur.w-4,5.8),SL=wrap(cap(r.status||"-"),X.st.w-3,6.6,0,1,2);
+    const nB=Math.max(P.length,U.length+(sub?1:0),SL.length),h=nB*3.05+2.2;need(h+(no===L0.length-1?31:0));no++;
+    const ym=y+h/2,tg=(L,x,o,j)=>L.forEach((t,i)=>Tx(t,x,ym+(i-(L.length-1)/2)*(j||3.05),o));
+    Tx(no,cx("no"),ym,{z:6.6,c:C.MUT,a:"center"});tg(P,cx("pny"),{z:6.9,m:1});
+    {const n=U.length+(sub?1:0);U.forEach((t,i)=>Tx(t,cx("ur"),ym+(i-(n-1)/2)*3.05,{z:6.9}));if(sub)Tx(sub,cx("ur"),ym+(n-1)/2*3.05,{z:5.8,c:C.MUT})}
+    const sdl=koSdLbl(r).replace("\u2013","-"),SD=TW(sdl,6.7)<=X.sd.w-2?[sdl]:wrap(sdl.replace(/ \/ /g,"/ "),X.sd.w-2,6,0,0,3);tg(SD,cx("sd"),{z:SD.length>1?6:6.7,c:r._sdc==="campuran"?C.KNG:C.INK,a:"center"},2.7);
+    Tx(koTxt(r.tgl),cx("tg"),ym,{z:6.7,a:"center"});Tx(koTxt(r.selesai),cx("sl"),ym,{z:6.7,a:"center"});
+    angka(r.nilai,r.bayar,r.sisa,ym,6.9,0);tg(SL,X.st.x+2,{z:6.6,m:1,c:stc(r.status)},2.9);
+    const hr=koBelum(r.status)&&r.selesai?koHari(r.selesai):null;Tx(hr==null?"-":hr<0?"lewat "+(-hr)+" hari":hr+" hari",cx("hr"),ym,{z:6.7,c:hr==null?C.MUT:hr<0?C.MRH:hr<=7?C.KNG:C.INK,a:"right"});
+    y+=h;HL(MG+9,RX,y,C.LINE,.1)})});
   ctxG=null;
-  /* total */
-  need(8.5+16);const th=8.5,ym=y+th/2;RC(MG,y,CW,th,NAVY);
-  Tx("TOTAL \u00b7 "+nf.format(L0.length)+" kontrak"+(GR.length>1?" \u00b7 "+GR.length+" satuan kerja":""),MG+4,ym,{z:7.6,b:1,c:WHITE});
-  Tx(rp(tN),cx("nl"),ym,{z:7.4,b:1,c:WHITE,a:"right"});Tx(rp(tB),cx("by"),ym,{z:7.4,b:1,c:WHITE,a:"right"});
-  {const bw=7,bx=X.pb.x+1.5;RC(bx,ym-.9,bw,1.8,[70,98,150],.9);if(vT>0)RC(bx,ym-.9,Math.max(1.8,bw*Math.min(100,vT)/100),1.8,GOLD,.9);Tx(pf(vT),cx("pb"),ym,{z:7.4,b:1,c:WHITE,a:"right"})}
-  Tx(rp(tS),cx("ss"),ym,{z:7.4,b:1,c:WHITE,a:"right"});Tx(nf.format(bl.length)+" belum selesai",X.st.x+2,ym,{z:6.8,b:1,c:[232,206,128]});
-  y+=th+4;
-  const n=KOSD.kod===KOD?KOSD.n:null;
-  const notes=["Sumber: Monitoring Data Kontrak MyIntress, unduh "+tgl+". % Bayar = Terbayar \u00f7 Nilai kontrak. Sisa hari dihitung dari tanggal cetak sampai tanggal selesai, hanya untuk kontrak yang belum selesai.",
-   n?"Sumber dana tidak tercantum di berkas kontrak, sehingga diturunkan dari komitmen SAKTI per kode COA (Realisasi Akrual, unduh "+(AKR.waktu_unduh||"-")+"): "+n.pasti+" kontrak pasti, "+n.cocok+" dari kecocokan nilai kontrak dengan komitmen"+(n.campuran?", "+n.campuran+" belum dapat dipastikan (tanda *)":"")+"."
-    :"Sumber dana belum terisi karena data Realisasi Akrual tahun ini belum tersedia."];
-  notes.forEach(t=>{const L=wrap(t,CW,6.6,0,0,3);need(L.length*3.4+1);L.forEach(l=>{Tx(l,MG,y,{z:6.6,c:MUT});y+=3.4})});
-  const NP=d.getNumberOfPages();
-  for(let i=1;i<=NP;i++){d.setPage(i);HL(MG,RX,H-9.5,GOLD,.35);
-   Tx("Dashboard Anggaran ATR/BPN Sulawesi Selatan",MG,H-6,{z:6.8,c:MUT});
-   Tx("Monitoring Kontrak \u00b7 Data per "+tgl,W/2,H-6,{z:6.8,c:MUT,a:"center"});
-   Tx("Halaman "+i+" dari "+NP,RX,H-6,{z:6.8,b:1,c:NAVY,a:"right"})}
+  need(30);HL(MG,RX,y,C.INK,.3);RC(MG,y+.2,CW,9,C.SOFT);Tx("Total",MG+2,y+4.7,{z:9,b:1,c:C.AKS});Tx(nf.format(L0.length)+" kontrak",MG+5+TW("Total",9,1),y+4.7,{z:7,c:C.MUT});angka(tN,tB,tS,y+4.7,7.4,1,C.AKS);Tx(nf.format(bl.length)+" belum selesai",X.st.x+2,y+4.7,{z:6.8,b:1,c:bl.length?C.KNG:C.AKS});y+=9.4;
+  {const n=KOSD.kod===KOD?KOSD.n:null,S=KO_ST.map(([s])=>[s,L0.filter(r=>r.status===s)]).filter(q=>q[1].length).map(([s,a],i)=>(i?s.toLowerCase():cap(s))+" "+nf.format(a.length)+" kontrak ("+ctkSing(sum(a,"nilai"))+")");
+   A.catatan(y,[["Sumber","Monitoring Data Kontrak MyIntress, diunduh "+ctkWaktu(tgl)+"."],...(S.length?[["Status",S.join(", ")+"."]]:[]),
+    ["Rumus","Capaian = terbayar \u00f7 nilai kontrak. Sisa hari dihitung dari tanggal cetak sampai tanggal selesai, khusus kontrak yang belum selesai."],
+    ["Sumber Dana",n?"Tidak tercantum di berkas kontrak sehingga diturunkan dari komitmen SAKTI (diunduh "+ctkWaktu(AKR.waktu_unduh)+"): "+nf.format(n.pasti)+" kontrak pasti, "+nf.format(n.cocok)+" kontrak berdasarkan kecocokan nilai"+(n.campuran?", dan "+nf.format(n.campuran)+" kontrak belum dapat dipastikan (tanda *)":"")+".":"Belum terisi karena data Realisasi Akrual tahun ini belum tersedia."]],need)}
+  A.kaki();
   d.save("Monitoring-Kontrak_"+(KO.sat?satName(KO.sat).replace(/[^\w]+/g,"-"):"Sulsel")+"_"+iso+".pdf");
  }catch(e){console.warn("Monitoring Kontrak PDF",e);koCatat("Gagal membuat PDF: "+(e&&e.message?e.message:e),1)}
  finally{KO.busyP=0;koTombol("[data-ko-pdf]",0,"Cetak")}}
@@ -3633,7 +3531,7 @@ function akPohon(T){const out=[];
   return out}
 const akUri=u=>fetch(u).then(r=>{if(!r.ok)throw Error("x");return r.blob()}).then(b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)}));
 function akTombolPdf(on){const b=document.querySelector("[data-ak-pdf]");if(!b)return;b.disabled=!!on;const s=b.querySelector("span");if(s)s.textContent=on?"Menyiapkan\u2026":"Cetak"}
-/* ===== Gaya cetak bersama untuk PDF Ringkasan dan Realisasi Akrual =====
+/* ===== Gaya cetak bersama untuk PDF Ringkasan, Realisasi Akrual, Monitoring Kontrak, dan Realisasi Melebihi Pagu =====
    Kertas putih, garis tipis, satu warna aksen. Kuning dan merah hanya untuk capaian yang perlu perhatian. */
 const CTK={INK:[28,33,45],MUT:[108,115,130],LINE:[224,227,234],TRACK:[226,230,240],SOFT:[244,246,252],AKS:[35,45,137],EMAS:[242,180,45],JDL:[200,134,0],KNG:[176,104,0],MRH:[190,30,45],KB:[236,168,18],MB:[214,62,78]};
 const ctkTeks=v=>v==null?CTK.MUT:v>=70?CTK.INK:v>=50?CTK.KNG:CTK.MRH,ctkBatang=v=>v==null?CTK.TRACK:v>=70?CTK.AKS:v>=50?CTK.KB:CTK.MB;
@@ -3645,6 +3543,11 @@ const ctkSing=n=>{const a=Math.abs(n),q=a>=999995e6?[1e12," T"]:a>=999995e3?[1e9
 const ctkWaktu=t=>{const m=/^(\d{1,2})-(\d{1,2})-(\d{4})(?:\s+(\d{1,2})[:.](\d{2}))?/.exec(t||"");return m?+m[1]+" "+["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"][m[2]-1]+" "+m[3]+(m[4]?" pukul "+m[4]+"."+m[5]+" Wita":""):t||"-"};
 /* Label filter tanpa titik dua ganda; filter satu satker cukup nama satkernya di bawah judul */
 const ctkFilter=(L,satu)=>satu&&L.length===1&&/^Satker: /.test(L[0])?"":L.map(t=>t.replace(": "," ")).join(", ");
+/* Nama berkas unduhan mengikuti filter aktif; tanda yang dilarang Windows diganti tanda hubung */
+function ctkBerkas(judul){
+  const NM={sat:"Satker",ro:"RO",ak:"Akun",sd:"Sumber Dana",jb:"Jenis Belanja",pg:"Program",kg:"Kegiatan",unit:"Unit Pengampu",kat:"Prioritas",kro:"KRO"};
+  const F=FDIMS.filter(k=>st.f[k]&&st.f[k].size).map(k=>{const a=[...st.f[k]],v=a[0];return a.length>1?a.length+" "+NM[k]:k==="sat"?ctkNama(satName(v)):k==="sd"&&M.SD[v]?M.SD[v][0]:LB[k](v).replace(" \u00b7 "," ")});
+  return(judul+" - "+(F.join(", ")||"Seluruh Satker")).replace(/[\\/:*?"<>|\u0000-\u001f]+/g,"-").replace(/\s+/g," ").slice(0,140).replace(/[ .,]+$/,"")}
 /* o: W, H, judul, jenis, scope, tgl, cetak */
 function ctkAlat(d,o){
   const FD=JSON.parse(document.getElementById("v2-font-data").textContent);
@@ -3666,16 +3569,16 @@ function ctkAlat(d,o){
   /* judul dua warna: biru, lalu basis data dengan kuning tua agar tetap terbaca di kertas putih */
   const jdl=(y,z)=>{T(o.judul,M,y,{z,b:1,c:C.AKS});const x=M+TW(o.judul+" ",z,1);T(o.jenis,x,y,{z,b:1,c:C.JDL});return x+TW(o.jenis,z,1)};
   const kop=()=>{jdl(14,17);T(fit(o.scope,CW-62,8.5),M,20.4,{z:8.5,c:C.MUT});
-    T("Data per "+o.tgl,R,14,{z:8.5,b:1,a:"right"});T("Dicetak "+o.cetak,R,20.4,{z:7,c:C.MUT,a:"right"});garis(25,1.1,26)};
-  const kopKecil=()=>{const x=jdl(9,8.5)+3;T(fit(o.scope,R-x-45,7.5),x,9,{z:7.5,c:C.MUT});T("Data per "+o.tgl,R,9,{z:7.5,c:C.MUT,a:"right"})};
-  /* panel: capaian besar di kiri, tiga nilai rupiah di kanan (singkat, lalu lengkap). K: [label, nilai, warna] */
-  const panel=(y,lbl,v,pf,K)=>{const h=26,L=W>H?62:47,g=(CW-L-6)/K.length,z=W>H?21:18;
-    RC(M,y,CW,h,C.SOFT,3);T(lbl,M+6,y+5.8,{z:7.2,c:C.MUT});T(pf,M+6,y+13.2,{z:21,b:1,c:v!=null&&v<70?ctkTeks(v):C.AKS});bar(M+6,y+20.6,L-14,v,1.8);
-    K.forEach((k,i)=>{const x=M+L+i*g;d.setDrawColor(214,219,232);d.setLineWidth(.2);d.line(x-3,y+5,x-3,y+h-5);T(k[0],x+1,y+5.8,{z:7.2,c:C.MUT});const a=ctkSing(k[1]),b=ctkRp(k[1]);T(a,x+1,y+13.2,{z,b:1,c:k[2]});if(a!==b)T(b,x+1,y+20.6,{z:8.6,m:1,c:C.MUT})});return y+h};
+    T("Data per "+o.tgl,R,12,{z:8.5,b:1,a:"right"});T("Dicetak "+o.cetak,R,16.5,{z:7,c:C.MUT,a:"right"});T("Satuan: rupiah",R,20.6,{z:7,c:C.MUT,a:"right"});garis(25,1.1,26)};
+  const kopKecil=()=>{const x=jdl(9,8.5)+3;T(fit(o.scope,R-x-68,7.5),x,9,{z:7.5,c:C.MUT});T("Data per "+o.tgl+"  \u00b7  Satuan: rupiah",R,9,{z:7.5,c:C.MUT,a:"right"})};
+  /* panel: capaian besar di kiri, tiga nilai rupiah di kanan (singkat, lalu lengkap). K: [label, nilai, warna] atau [label, teks, warna, keterangan] */
+  const panel=(y,lbl,v,pf,K,q)=>{q=q||{};const h=26,L=W>H?62:47,g=(CW-L-6)/K.length,z=W>H?21:18;
+    RC(M,y,CW,h,C.SOFT,3);T(lbl,M+6,y+5.8,{z:7.2,c:C.MUT});T(pf,M+6,y+13.2,{z:21,b:1,c:q.c||(v!=null&&v<70?ctkTeks(v):C.AKS)});if(q.ket)T(q.ket,M+6,y+20.6,{z:8.6,m:1,c:C.MUT});bar(M+6,y+20.6,L-14,v,1.8);
+    K.forEach((k,i)=>{const x=M+L+i*g;d.setDrawColor(214,219,232);d.setLineWidth(.2);d.line(x-3,y+5,x-3,y+h-5);T(k[0],x+1,y+5.8,{z:7.2,c:C.MUT});const tx=typeof k[1]==="string",a=tx?k[1]:ctkSing(k[1]),b=tx?k[3]:ctkRp(k[1]);T(a,x+1,y+13.2,{z,b:1,c:k[2]});if(a!==b)T(b,x+1,y+20.6,{z:8.6,m:1,c:C.MUT})});return y+h};
   /* catatan: [[label, isi]] */
   const catatan=(y,B,need)=>{const xt=M+Math.max(...B.map(b=>TW(b[0],6.8,1)))+4,L=B.map(b=>[b[0],wrap(b[1],R-xt,6.8,0,0,3)]);y=need(5+L.reduce((n,q)=>n+q[1].length*3.4+.6,0));y+=4;
     for(const[b,l]of L){if(b==="\u25B2"){d.setFillColor(...C.KB);d.triangle(M,y+.75,M+2,y+.75,M+1,y-.95,"F")}else T(b,M,y,{z:6.8,b:1,c:C.MUT});l.forEach(s=>{T(s,xt,y,{z:6.8,c:C.MUT});y+=3.4});y+=.6}return y};
-  const kaki=()=>{const N=d.getNumberOfPages();for(let i=1;i<=N;i++){d.setPage(i);HL(M,R,H-10);T(CTK_NAMA,M,H-6.4,{z:6.8,c:C.MUT});T("Satuan: rupiah",W/2,H-6.4,{z:6.8,c:C.MUT,a:"center"});T("Halaman "+i+" dari "+N,R,H-6.4,{z:6.8,c:C.MUT,a:"right"})}};
+  const kaki=()=>{const N=d.getNumberOfPages();for(let i=1;i<=N;i++){d.setPage(i);HL(M,R,H-10);T(CTK_NAMA,M,H-6.4,{z:6.8,c:C.MUT});T("Halaman "+i+" dari "+N,R,H-6.4,{z:6.8,c:C.MUT,a:"right"})}};
   return{W,H,M,R,CW,C,T,RC,HL,TW,fit,wrap,bar,kop,kopKecil,panel,catatan,kaki}}
 const ctkKet=V=>{const a=V.some(v=>v!=null&&v>=50&&v<70),b=V.some(v=>v!=null&&v<50);return a&&b?"Kuning berarti capaian 50\u201369%, sedangkan merah berarti capaian di bawah 50%.":a?"Kuning berarti capaian 50\u201369%.":b?"Merah berarti capaian di bawah 50%.":""};
 async function akPdf(){
@@ -3690,7 +3593,7 @@ async function akPdf(){
   const anyOpen=Object.keys(AK.open).length>0;
   const UR={n:"Nama",p:"Pagu efektif",km:"Komitmen",sp:"SPM nonkontraktual",r:"Akrual",s:"Sisa pagu",lk:"Lock pagu",u:"Sisa dapat digunakan",v:"% Akrual"};
   const info={scope:(hasAnyFilter()?"Terfilter: "+activeFilterLabels().join("; ")+" ("+tree.length+" satker)":"Seluruh satuan kerja ("+tree.length+" satker)"),tgl:AKR.tgl_data||"-",cetak:now.toLocaleString("id-ID",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}),
-   tampil:!anyOpen?"Semua ditutup":full&&any?"Semua dibuka":"Sebagian dibuka",urut:(UR[AK.sk]||"Pagu efektif")+(AK.sd<0?" (besar ke kecil)":" (kecil ke besar)"),file:"Realisasi-Akrual_Sulsel_"+iso};
+   tampil:!anyOpen?"Semua ditutup":full&&any?"Semua dibuka":"Sebagian dibuka",urut:(UR[AK.sk]||"Pagu efektif")+(AK.sd<0?" (besar ke kecil)":" (kecil ke besar)"),file:ctkBerkas("Realisasi Basis Akrual")};
   const fl=hasAnyFilter()?ctkFilter(activeFilterLabels(),tree.length===1):"",nS1=tree.length===1?tree[0].n:(hasAnyFilter()?"Satuan Kerja Terpilih":"Seluruh Satuan Kerja")+" ("+tree.length+" satker)";
   const POT=!anyOpen,W=POT?215:330,H=POT?330:215,J={W,H,judul:"Realisasi Anggaran",jenis:"Basis Akrual",scope:nS1,tgl:info.tgl,cetak:info.cetak};
   const d=new window.jspdf.jsPDF({orientation:POT?"p":"l",unit:"mm",format:[W,H],compress:true}),A=ctkAlat(d,J),{M,R,CW,C,T:Tx,RC,HL,TW,fit,wrap}=A,FOOT=13;
@@ -3902,7 +3805,7 @@ async function akExport(){const T=akBuild();if(!T)return;const b=document.queryS
       itm.push([s.k,s.n,u.n,o.cd,o.tx,a.cd,a.tx,b.cd,b.tx,x.ak,c.tx,x.sd,x.no,x.tx||"",x.vol||"",x.coa,x.p,x.km,x.sp,x.kr,x.r,x.p-x.r,x.lk,x.p-x.r-x.lk,akPv(x.p,x.r)==null?null:+akPv(x.p,x.r).toFixed(2),x.kira?"Perkiraan: beberapa item berpagu sama":x.tx||!x.p?"":"Belum cocok dengan POK"]);
     const sl=[["Kode satker","Satuan kerja","Uraian akun","Kode akun","RO","Sumber dana","Kode COA (tanpa RO dan item)","Realisasi SP2D","Akrual SAKTI (asli)","Kurang"]],SL=akSelisih();if(SL)SL.G.forEach(q=>q.d.forEach(o=>sl.push([q.k,q.n,M.AK[o.ak]||"",o.ak,o.ro.join(" + "),o.sd,o.pre,o.r,o.a,o.kr])));
     const wb=XLSX.utils.book_new();[["Ringkasan",hier],["Rincian Akun",det],...(itm.length>1?[["Rincian Item",itm]]:[]),["Akrual di bawah SP2D",sl]].forEach(([n,a])=>{const w=XLSX.utils.aoa_to_sheet(a);w["!cols"]=a[0].map((_,i)=>({wch:i<3?34:18}));XLSX.utils.book_append_sheet(wb,w,n)});
-    XLSX.writeFile(wb,"Realisasi-Akrual_Sulsel_"+new Date().toISOString().slice(0,10)+".xlsx",{compression:true})}
+    XLSX.writeFile(wb,ctkBerkas("Realisasi Basis Akrual")+".xlsx",{compression:true})}
   catch(e){AK.note="Gagal export: "+(e&&e.message?e.message:e);akGambar()}
   finally{if(b){b.disabled=false;if(sp)sp.textContent="Export"}}}
 const akKosong=()=>({vacant:1,sumber:"",total:akTotal([]),satker:[],coa:[],lock:[],d16:[]});
@@ -7521,7 +7424,7 @@ function ekInfo(tree){
   filter:fl.join(" \u00b7 "),nS:tree.length,nU:nU,nR:nR,nD:nD,
   tampil:!anyOpen?"Semua ditutup":full&&any?"Semua dibuka":"Sebagian dibuka",
   urut:({n:"Nama",p:"Pagu",r:"Realisasi",s:"Sisa pagu",v:"% Realisasi"})[EK.sk]+(EK.sd<0?" (besar ke kecil)":" (kecil ke besar)"),
-  file:"Ringkasan-Eksekutif_"+String(key).replace(/[^A-Za-z0-9]+/g,"-").replace(/^-+|-+$/g,"")+"_"+iso
+  file:ctkBerkas("Realisasi Basis SP2D")
  };
 }
 function ekUri(u){return fetch(u).then(function(r){if(!r.ok)throw Error("x");return r.blob()}).then(function(b){return new Promise(function(ok,no){var f=new FileReader();f.onload=function(){ok(f.result)};f.onerror=no;f.readAsDataURL(b)})})}
