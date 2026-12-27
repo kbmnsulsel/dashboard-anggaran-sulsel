@@ -1,4 +1,4 @@
-# Dashboard Anggaran Sulsel — versi statis (GitHub Pages)
+# Dashboard Anggaran ATR/BPN Sulawesi Selatan — versi statis (GitHub Pages)
 
 Tampilan, fitur, dan data sama dengan dashboard Apps Script. Bedanya:
 
