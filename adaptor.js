@@ -213,6 +213,7 @@
     return loadManifest().then(function (m) { return getStatic(FILE[name], (m.ver || {})[name] || '0'); });
   }
   var _vchkDone = false;
+  var tahu = {};          // name -> versi server yang sudah tampil di tab ini
   function checkLive() {
     if (_vchkDone || !API_OK) return;
     _vchkDone = true;
@@ -226,11 +227,12 @@
         var lv = r.data.ver, mv = m.ver || {}, jobs = [];
         NAMES.forEach(function (n) {
           if (lv[n] == null) return;
-          if (String(lv[n]) === String(mv[n])) { if (liveV[n]) { buangLive(n); notify(n === 'history' ? 'dataset' : n); } return; }
-          if (String(lv[n]) !== liveV[n]) {
+          if (String(lv[n]) === String(mv[n])) { tahu[n] = String(lv[n]); if (liveV[n]) { buangLive(n); notify(n === 'history' ? 'dataset' : n); } return; }
+          if (String(lv[n]) === liveV[n]) tahu[n] = liveV[n];
+          else {
             jobs.push(apiGetT({ action: 'live', name: n, v: lv[n] }).then(function (x) {
               if (x && x.success && x.data) {
-                simpanLive(n, lv[n], mv[n], x.data);
+                simpanLive(n, lv[n], mv[n], x.data); tahu[n] = String(lv[n]);
                 if (n === 'dataset' && x.data.hasServerData && STALE) {
                   /* Data tahun ini sudah diunggah ke server (belum tersinkron ke situs): lepas penanda kosong. */
                   window.DSB_TAHUN.kosong = false;
@@ -244,6 +246,55 @@
         return Promise.all(jobs);
       });
     }).catch(function () { _vchkDone = false; });
+  }
+
+  /* ---------- Tab yang dibiarkan terbuka: periksa data baru tiap 5 menit dan setiap kali tab dibuka kembali ---------- */
+  var SEGAR_MS = 300000, KEMBALI_MS = 30000, NAMA_DATA = { dataset: 'SP2D', pok: 'POK', akrual: 'realisasi akrual', kontrak: 'kontrak', pnbp: 'PNBP', shat3: 'fisik SHAT', monthly: 'realisasi per bulan', bulan: 'data akhir bulan' };
+  var _cekT = 0, _cekJalan = false, _simpan = 0;
+  function muatUlangSegar() { try { localStorage.removeItem(LS_VCHK); } catch (e) {} location.reload(); }
+  /* Muat ulang sendiri hanya bila tidak ada yang terganggu: bukan Operator, tanpa filter, tidak sedang layar penuh atau membuka jendela. */
+  function bolehOtomatis() {
+    try {
+      if (localStorage.getItem('dsb_op_tok_v1') || document.fullscreenElement || document.querySelector('[id$="md"]:not([hidden]).modal-backdrop')) return false;
+      var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
+      return (0, eval)('activeFilterLabels().length') === 0;
+    } catch (e) { return false; }
+  }
+  function pitaBaru(apa) {
+    var b = document.getElementById('data-baru');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'data-baru'; b.setAttribute('role', 'status');
+      b.style.cssText = 'position:fixed;left:12px;right:12px;margin:0 auto;width:fit-content;max-width:640px;z-index:9000;display:flex;align-items:center;gap:12px;box-sizing:border-box;padding:10px 12px 10px 16px;border-radius:10px;background:#10243f;color:#fff;border:1px solid rgba(255,255,255,.22);box-shadow:0 8px 24px rgba(0,0,0,.28);font-size:14px;line-height:1.35';
+      var s = document.createElement('span'), k = document.createElement('button'), c = document.createElement('style');
+      k.type = 'button'; k.textContent = 'Muat ulang'; k.onclick = muatUlangSegar;
+      k.style.cssText = 'flex:none;min-height:36px;padding:0 14px;border:0;border-radius:8px;background:#fff;color:#10243f;font:inherit;font-weight:600;cursor:pointer';
+      c.textContent = '#data-baru{bottom:18px}@media(max-width:900px){#data-baru{bottom:84px}}@media print{#data-baru{display:none!important}}';
+      b.appendChild(s); b.appendChild(k); b.appendChild(c); document.body.appendChild(b);
+    }
+    b.firstChild.textContent = 'Data ' + (apa.length <= 2 ? apa.join(' dan ') : 'baru') + (apa.length <= 2 ? ' sudah diperbarui.' : ' sudah tersedia.') + ' Angka di layar ini masih yang lama.';
+  }
+  function cekSegar(kembali) {
+    if (!API_OK || !window.__DSB_RUN || _cekJalan || _simpan || document.hidden) return;
+    if (Date.now() - _cekT < (kembali ? KEMBALI_MS : SEGAR_MS)) return;
+    _cekT = Date.now(); _cekJalan = true;
+    apiGetT({ action: 'ver', t: _cekT }).then(function (r) {
+      _cekJalan = false;
+      if (_simpan || !r || !r.success || !r.data || !r.data.ver) return;
+      var lv = r.data.ver, baru = [], belum = false;
+      NAMES.forEach(function (n) {
+        if (lv[n] == null || n === 'history') return;
+        if (tahu[n] === undefined) belum = true; else if (tahu[n] !== String(lv[n])) baru.push(NAMA_DATA[n] || n);
+      });
+      if (baru.length) { if (kembali && bolehOtomatis()) muatUlangSegar(); else pitaBaru(baru); return; }
+      /* Pemeriksaan saat halaman dibuka dilewati atau gagal: ulangi sekarang. */
+      if (belum) { try { localStorage.removeItem(LS_VCHK); } catch (e) {} _vchkDone = false; checkLive(); }
+    }, function () { _cekJalan = false; });
+  }
+  function pantauSegar() {
+    _cekT = Date.now();
+    setInterval(function () { cekSegar(false); }, 30000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) cekSegar(true); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) cekSegar(true); });
   }
 
   /* ---------- Implementasi fungsi server ---------- */
@@ -389,7 +440,16 @@
     return _perTahun;
   }
   var BACA_SAJA = /^(get|verify|login|logout|ping|check|auth|compare)/i;
+  function sesudahSimpan(beres) {
+    apiGetT({ action: 'ver', t: Date.now() }).then(function (r) {
+      var lv = r && r.success && r.data && r.data.ver;
+      if (lv) NAMES.forEach(function (n) { if (lv[n] != null) tahu[n] = String(lv[n]); });
+      beres();
+    }, beres);
+  }
   function dispatch(name, args, ok, fail) {
+    var tulis = !BACA_SAJA.test(name) && !IMPL[name], beres = function () { if (tulis) { tulis = false; _simpan--; } };
+    if (tulis) _simpan++;
     Promise.resolve().then(function () {
       if (IMPL[name]) return IMPL[name](args, ok);
       if (ARSIP && !BACA_SAJA.test(name)) return serverPerTahun().then(function (ya) {
@@ -398,10 +458,12 @@
       });
       return apiPost(name, args);
     }).then(function (r) {
+      if (tulis && r && r.success) sesudahSimpan(beres); else beres();
       /* Setelah menyimpan ke server, muat ulang berikutnya harus memeriksa server lagi. */
       if (!BACA_SAJA.test(name) && r && r.success) { try { localStorage.removeItem(LS_VCHK); } catch (e) {} }
       if (ok) ok(r);
     }, function (e) {
+      beres();
       var err = e instanceof Error ? e : new Error(String(e && e.message || e || 'Kesalahan tidak diketahui'));
       if (/Failed to fetch|NetworkError|Load failed/i.test(err.message)) err = new Error('Tidak dapat terhubung ke server. Periksa koneksi internet.');
       if (fail) fail(err); else if (window.console) console.warn('[adaptor] ' + name + ':', err.message);
@@ -551,6 +613,7 @@
         });
         window.__DSB_RUN = true;
         if ('requestIdleCallback' in window) requestIdleCallback(checkLive, { timeout: 2500 }); else setTimeout(checkLive, 1200);
+        pantauSegar();
         /* Hangatkan server hanya bila ada sesi Operator (pengunjung biasa tidak membutuhkan server). */
         try { if (API_OK && localStorage.getItem('dsb_op_tok_v1')) setTimeout(function () { apiGet({ action: 'ping' }).catch(function () {}); }, 800); } catch (e) {}
       }).catch(function (e) {
