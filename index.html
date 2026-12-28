@@ -6918,6 +6918,7 @@ window.buatMonev=function(S,n,j,bs,fmt){return fmt==="pptx"?buatPptx(S,n,j,bs):b
 #v2 .uc{margin-top:14px;flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:6px}
 #v2 .ur{display:grid;grid-template-columns:80px 1fr 62px;align-items:center;gap:10px;font-size:13px}
 #v2 .ur .ul{white-space:nowrap}
+#v2 .pj .ur{grid-template-columns:92px 1fr 58px;gap:8px}
 #v2 .ur .ua{height:16px;border-radius:8px;background:#E1E9F6;overflow:hidden}
 #v2 .ur .ua i{display:block;height:100%;border-radius:8px;background:var(--bt)}
 #v2 .ur b{text-align:right;font-weight:700}
@@ -6961,7 +6962,8 @@ window.buatMonev=function(S,n,j,bs,fmt){return fmt==="pptx"?buatPptx(S,n,j,bs):b
 #v2 .tr.t-tot>div.z{color:#fff}
 #v2 .tr.t-tot>div:last-child{color:#FFD166}
 #v2 .nt,#v2 .kosong{padding:36px 20px;text-align:center;color:var(--rd);font-size:15px}
-@media (min-width:1301px) and (max-width:1600px){#v2 .tr{grid-template-columns:minmax(260px,1fr) repeat(4,138px) 106px}}
+@media (min-width:1301px) and (max-width:1600px){#v2 .tr{grid-template-columns:minmax(260px,1fr) repeat(4,138px) 106px}#v2 .tr>div.n{padding-left:8px;padding-right:12px}}
+@media (min-width:1301px) and (max-width:1439px){#v2 .cd.r .s{font-size:11.5px}#v2 .cd.r .q{gap:6px}#v2 .pn h3{font-size:15.5px}#v2 .li .b{font-size:13.5px}#v2 .li .b small{font-size:10.5px}#v2 .li>div{gap:5px}#v2 .dpb{gap:12px}#v2 .pn.dp{padding-left:14px;padding-right:14px}}
 @media (max-width:900px){#v2 .t-rw .k{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px}}
 @media (max-width:1300px){#v2 .v2pn{grid-template-columns:1fr 1fr}#v2 .pnb svg{max-width:240px}#v2 .li .b{font-size:17px}#v2 .li .b small{font-size:12px}}
 @media (max-width:1100px){
@@ -7062,15 +7064,31 @@ function grupUnit(rows){
  return g;
 }
 const pctTeks=o=>o.p===0&&o.r===0?"–":fx2(o.v);
-function satNama(code){const s=(typeof SAT!=="undefined"?SAT:[]).find(x=>String(x[0])===String(code));return s?String(s[1]):String(code)}
+function satNama(code){if(code===SEMUA)return"Seluruh Satker Sulawesi Selatan";const s=(typeof SAT!=="undefined"?SAT:[]).find(x=>String(x[0])===String(code));return s?String(s[1]):String(code)}
 function judulSatker(code){
+ if(code===SEMUA)return"Seluruh Satuan Kerja ATR/BPN Provinsi Sulawesi Selatan";
  const n=ctkNama(satNama(code));
  if(/^Kanwil/i.test(n))return"Kantor Wilayah Badan Pertanahan Nasional Provinsi Sulawesi Selatan";
  const m=/^Kantah\s*(Kab|Kota)\.?\s*(.*)$/i.exec(n);
  if(m)return"Kantor Pertanahan "+(/^kab/i.test(m[1])?"Kabupaten ":"Kota ")+m[2].trim();
  return n;
 }
+/* Bidang n di Kanwil dan Seksi n di Kantah menangani kegiatan yang sama, jadi disatukan menjadi "Bidang/Seksi n". */
+const SEMUA="semua",BS_="Bidang/Seksi",uG=u=>u.replace(/^(Seksi|Bidang)(?=\s+\d)/,BS_),ordG=u=>ord(u.replace(BS_,"Seksi"));
+function gabung(sel){
+ const asal=new Set();sel.forEach(u=>{if(u.startsWith(BS_)){asal.add(u.replace(BS_,"Seksi"));asal.add(u.replace(BS_,"Bidang"))}else asal.add(u)});
+ const L=[...new Set(X.map(x=>String(x.code)))].map(c=>compute(c,asal)).filter(d=>!d.empty),ps=o=>{o.v=o.p>0?o.r/o.p*100:0;return o};
+ const satu=(arr,kunci,awal,jml)=>{const m=new Map();for(const o of arr){const k=kunci(o);let q=m.get(k);if(!q){q=awal(o);jml.forEach(f=>q[f]=0);m.set(k,q)}jml.forEach(f=>q[f]+=o[f])}return[...m.values()].map(ps)};
+ const rows=satu(L.flatMap(d=>d.rows),o=>uG(o.u)+"|"+o.kg,o=>({u:uG(o.u),kg:o.kg,nm:o.nm,kd:o.kd}),["pt","bl","p","r"]).sort((a,b)=>ordG(a.u)-ordG(b.u)||a.u.localeCompare(b.u)||b.pt-a.pt||b.p-a.p);
+ const tot=ps(L.reduce((t,d)=>{["pt","bl","p","r"].forEach(f=>t[f]+=d.tot[f]);return t},{pt:0,bl:0,p:0,r:0}));
+ const unitBars=satu(L.flatMap(d=>d.unitBars),o=>uG(o.u),o=>({u:uG(o.u)}),["p","r"]).sort((a,b)=>b.v-a.v);
+ const kel=f=>satu(L.flatMap(d=>d[f]),o=>o.n,o=>({n:o.n}),["p","r"]);
+ const est=L.reduce((t,d)=>t+d.pnbp.est,0),rea=L.reduce((t,d)=>t+d.pnbp.rea,0);
+ return{code:SEMUA,n:L.length,units:[...new Set(L.flatMap(d=>d.units).map(uG))].sort((a,b)=>ordG(a)-ordG(b)||a.localeCompare(b)),kind:BS_,rows,tot,unitBars,sd:kel("sd"),jb:kel("jb"),
+  pnbp:{est,rea,v:est>0?rea/est*100:0,has:L.some(d=>d.pnbp.has)},hasAdk:L.every(d=>d.hasAdk),tanpaPok:L.filter(d=>!d.hasAdk).length,empty:!L.length};
+}
 function compute(code,sel){
+ if(code===SEMUA)return gabung(sel);
  const A16=akr()?akD16():null,ada=!akr()||!!(A16&&A16.S.has(String(code)));
  const nR=x=>{if(!A16)return x.r;let t=0;for(const d of x.det||[]){const v=A16.m.get(d);if(v)t+=v[0]+v[1]+v[2]}return t};
  const all=ada?X.filter(x=>String(x.code)===String(code)):[];
@@ -7089,7 +7107,7 @@ function compute(code,sel){
  const tot=rows.reduce((t,o)=>(t.pt+=o.pt,t.bl+=o.bl,t.p+=o.p,t.r+=o.r,t),{pt:0,bl:0,p:0,r:0});
  tot.v=tot.p>0?tot.r/tot.p*100:0;
  const um=new Map();for(const x of Fr){let o=um.get(x.u);if(!o){o={u:x.u,p:0,r:0};um.set(x.u,o)}o.p+=x.p;o.r+=nR(x)}
- const unitBars=[...um.values()].filter(o=>o.p>0).map(o=>({u:o.u,v:o.r/o.p*100})).sort((a,b)=>b.v-a.v);
+ const unitBars=[...um.values()].filter(o=>o.p>0).map(o=>({u:o.u,p:o.p,r:o.r,v:o.r/o.p*100})).sort((a,b)=>b.v-a.v);
  const grp=(kf,names,order)=>{const g=new Map();for(const x of Fr){const n=names(x);let o=g.get(n);if(!o){o={n,p:0,r:0};g.set(n,o)}o.p+=x.p;o.r+=nR(x)}
   const out=order.map(n=>g.get(n)||{n,p:0,r:0});g.forEach((o,n)=>{if(order.indexOf(n)<0&&(o.p||o.r))out.push(o)});
   out.forEach(o=>{o.v=o.p>0?o.r/o.p*100:0});return out};
@@ -7156,14 +7174,14 @@ const mutu=v=>v>=90?"Sangat Baik":v>=80?"Baik":v>=60?"Cukup":v>=45?"Kurang":"Ren
 /* isi kartu sama dengan menu Dashboard: [label, nilai, kuning] */
 const kartu=T=>[["Pagu DIPA",T.pt],["Blokir",T.bl,1],["Pagu Efektif",T.p],[akr()?"Realisasi Akrual":"Total Realisasi",T.r],["Sisa Pagu",T.p-T.r,1]];
 const tglData=()=>{if(akr())return AKR&&AKR.tgl_data?"Data per "+AKR.tgl_data:"";let f=null;try{f=fdate()}catch(e){}return f?"Data per "+f.txt:""};
-const subJudul=D=>judulSatker(D.code)+(S.sel.size?" · "+D.units.filter(u=>S.sel.has(u)).join(", "):"");
+const subJudul=D=>judulSatker(D.code)+(D.n?" ("+D.n+" satker)":"")+(S.sel.size?" · "+D.units.filter(u=>S.sel.has(u)).join(", "):"");
 function pageHtml(D){
  const T=D.tot,kd=D.kind;
  const bars=D.unitBars.map(b=>'<div class="ur"><span class="ul">'+esc(b.u)+'</span><div class="ua"><i style="width:'+Math.max(0,Math.min(100,b.v))+'%"></i></div><b>'+fx2(b.v)+'</b></div>').join("");
  return'<div class="v2hd"><div><div class="t1">DASHBOARD ANGGARAN <span>'+basTeks()+'</span></div><div class="t2">'+esc(subJudul(D))+'</div></div><div><div class="tg1">'+esc(tglData())+'</div><div class="tg2">Satuan: rupiah</div></div></div><div class="grs"><i></i><i></i></div>'+
  '<div class="v2kp"><div class="cd r"><div class="l">'+(akr()?"Capaian Akrual":"Capaian Serapan")+'<b>'+(T.p>0?mutu(T.v):"")+'</b></div><div class="q"><div class="v">'+pctTeks(T)+'</div><div class="s">'+ctkSing(T.r)+' dari '+ctkSing(T.p)+'</div></div><div class="tk"><i style="width:'+Math.max(0,Math.min(100,T.v))+'%"></i></div></div>'+
  kartu(T).map(k=>'<div class="cd"><div class="l">'+k[0]+'</div><div class="v'+(k[2]?" k":"")+'">'+ctkSing(k[1])+'</div><div class="s">'+ctkRp(k[1])+'</div></div>').join("")+'</div>'+
- '<div class="v2pn"><div class="pn"><h3>Realisasi per Unit Kerja</h3><div class="uc">'+bars+'</div></div>'+
+ '<div class="v2pn"><div class="pn"><h3>Realisasi per Unit Kerja</h3><div class="uc'+(D.n?" pj":"")+'">'+bars+'</div></div>'+
  '<div class="pn pp"><h3>Penerimaan PNBP</h3><div class="pnb">'+pnbpSvg(D.pnbp)+'</div></div>'+
  donutPanel("Realisasi per Sumber Dana",D.sd)+donutPanel("Realisasi per Jenis Belanja",D.jb)+'</div>'+
  '<div class="v2tb"><div class="tbs"><button type="button" data-t="0" class="'+(S.tab===0?"on":"")+'">Realisasi Kegiatan per '+esc(kd)+'</button><button type="button" data-t="1" class="'+(S.tab===1?"on":"")+'">HKM Kegiatan per '+esc(kd)+'</button></div>'+tableHtml(D)+'</div>';
@@ -7172,10 +7190,10 @@ function barHtml(){
  const sats=(typeof SAT!=="undefined"?SAT:[]).map(s=>[String(s[0]),String(s[1])]).sort((a,b)=>(/^Kanwil/i.test(a[1])?0:1)-(/^Kanwil/i.test(b[1])?0:1)||a[1].localeCompare(b[1],"id"));
  const D=S.D,ts=akr()?(AKR&&AKR.waktu_unduh?AKR.waktu_unduh:""):(typeof meta!=="undefined"&&meta&&meta.ts)?meta.ts:"";
  const dd=S.open?'<div class="v2ddm" role="listbox" aria-multiselectable="true">'+D.units.map(u=>'<label><input type="checkbox" data-u="'+esc(u)+'"'+(S.sel.has(u)?" checked":"")+'>'+esc(u)+'</label>').join("")+'<div class="ft"><button type="button" data-a="clr">Hapus pilihan</button></div></div>':"";
- return'<div class="v2bar"><b>Paparan V2</b><label>Satker <select id="v2sat">'+sats.map(s=>'<option value="'+esc(s[0])+'"'+(s[0]===S.code?" selected":"")+'>'+esc(ctkNama(s[1]))+'</option>').join("")+'</select></label>'+
+ return'<div class="v2bar"><b>Paparan V2</b><label>Satker <select id="v2sat"><option value="'+SEMUA+'"'+(S.code===SEMUA?" selected":"")+'>Seluruh Satker</option>'+sats.map(s=>'<option value="'+esc(s[0])+'"'+(s[0]===S.code?" selected":"")+'>'+esc(ctkNama(s[1]))+'</option>').join("")+'</select></label>'+
   '<div class="v2sg" role="group" aria-label="Basis realisasi">'+[["sp2d","Realisasi Basis SP2D"],["akrual","Realisasi Basis Akrual"]].map(b=>'<button type="button" data-vb="'+b[0]+'" class="'+(S.bas===b[0]?"on":"")+'" aria-pressed="'+(S.bas===b[0])+'">'+b[1]+'</button>').join("")+'</div>'+
   '<div class="v2dd"><button type="button" class="v2ddb'+(S.sel.size?" on":"")+'" data-a="dd" aria-haspopup="listbox" aria-expanded="'+S.open+'">Unit Kerja'+(S.sel.size?" ("+S.sel.size+")":"")+'<i></i></button>'+dd+'</div>'+
-  '<span class="v2st">'+(ts?(akr()?"Data akrual: ":"Data SP2D: ")+esc(ts)+" · ":"")+(D&&D.hasAdk?"Blokir dari POK":"POK satker ini belum diunggah (blokir dianggap 0)")+(D&&!D.pnbp.has?" · PNBP belum diunggah":"")+'</span>'+
+  '<span class="v2st">'+(ts?(akr()?"Data akrual: ":"Data SP2D: ")+esc(ts)+" · ":"")+(D&&D.hasAdk?"Blokir dari POK":D&&D.tanpaPok?"POK "+D.tanpaPok+" satker belum diunggah (blokirnya dianggap 0)":"POK satker ini belum diunggah (blokir dianggap 0)")+(D&&!D.pnbp.has?" · PNBP belum diunggah":"")+'</span>'+
   '<button type="button" id="v2pdf"'+(S.busy?" disabled":"")+'>'+(S.busy?"Menyiapkan…":"Unduh PDF")+'</button><button type="button" id="v2x">Tutup</button></div>';
 }
 function render(){
@@ -7183,18 +7201,23 @@ function render(){
  fonts();
  S.D=compute(S.code,S.sel);
  const keep=box.scrollTop;
- box.innerHTML=barHtml()+(S.D.empty?'<div class="kosong">'+(akr()?(S.muat?'Memuat data akrual…':'Belum ada data akrual untuk satker ini.'):'Belum ada data realisasi untuk satker ini. Unggah data SP2D terlebih dahulu.')+'</div>':'<div class="v2pg">'+pageHtml(S.D)+'</div>');
+ box.innerHTML=barHtml()+(S.D.empty?'<div class="kosong">'+(akr()?(S.muat?'Memuat data akrual…':'Belum ada data akrual'+(S.code===SEMUA?'.':' untuk satker ini.')):'Belum ada data realisasi untuk satker ini. Unggah data SP2D terlebih dahulu.')+'</div>':'<div class="v2pg">'+pageHtml(S.D)+'</div>');
  box.scrollTop=keep;
 }
+/* Selama Paparan V2 terbuka: gambar ulang bila data aplikasi berganti, misalnya PNBP yang baru selesai dimuat dari server. */
+const sumber=()=>[X,typeof ADKS!=="undefined"&&ADKS?ADKS:null,typeof ADKS!=="undefined"&&ADKS?Object.keys(ADKS).length:0,typeof window.pnbpData==="function"?window.pnbpData():null,typeof AKR!=="undefined"?AKR:null,typeof meta!=="undefined"&&meta?meta.ts:""];
+let jaga=0,lalu=[];
+function pantau(){clearInterval(jaga);lalu=sumber();
+ jaga=setInterval(()=>{if(S.busy||S.muat)return;const k=sumber();if(k.every((v,i)=>v===lalu[i]))return;lalu=k;render()},400)}
 function buka(){
  if(typeof X==="undefined"||!X||!X.length){if(typeof window.toast==="function")window.toast("Data realisasi belum dimuat.",true);else alert("Data realisasi belum dimuat.");return}
- if(!S.code||!SAT.some(s=>String(s[0])===S.code)){const kw=SAT.find(s=>/^Kanwil/i.test(String(s[1])));S.code=String((kw||SAT[0])[0])}
+ if(S.code!==SEMUA&&(!S.code||!SAT.some(s=>String(s[0])===S.code))){const kw=SAT.find(s=>/^Kanwil/i.test(String(s[1])));S.code=String((kw||SAT[0])[0])}
  S.sel=new Set();S.tab=0;S.open=false;
  const box=$("#v2");box.classList.add("on");document.documentElement.style.overflow="hidden";
- render();box.scrollTop=0;
+ render();box.scrollTop=0;pantau();
 }
 async function basis(b){S.bas=b==="akrual"?"akrual":"sp2d";S.open=false;if(akr()&&!AKR){S.muat=true;render();try{await akrualView()}catch(e){}S.muat=false}render()}
-function tutup(){const box=$("#v2");if(box)box.classList.remove("on");document.documentElement.style.overflow=""}
+function tutup(){const box=$("#v2");if(box)box.classList.remove("on");document.documentElement.style.overflow="";clearInterval(jaga)}
 
 /* ---------- PDF (F4 lanskap 330 x 215 mm, vektor, koordinat desain 1863 px) ---------- */
 const W=1863,K=330/W,HP=215/K;
@@ -7243,7 +7266,7 @@ async function pdf(){
   const py=226,ph=236,jdl=(s,x,y)=>TX(s,x,y,{z:18,b:1,c:C_BD}),pn=(x,w,s)=>{RR(x,py,w,ph,12,BS);jdl(s,x+18,py+31)};
   pn(A,400,"Realisasi per Unit Kerja");
   {const n=Math.max(1,D.unitBars.length),st=Math.min(32,(ph-56)/n),y0=py+48+((ph-56)-st*n)/2;
-   D.unitBars.forEach((b,i)=>{const m=y0+st*(i+.5);TX(b.u,A+18,m+5,{z:14});batang(A+106,m-7,206,14,b.v,C_BT);TX(fx2(b.v),A+382,m+5,{z:14,b:1,a:"right"})})}
+   D.unitBars.forEach((b,i)=>{const m=y0+st*(i+.5);TX(b.u,A+18,m+5,{z:14});batang(A+(D.n?122:106),m-7,D.n?190:206,14,b.v,C_BT);TX(fx2(b.v),A+382,m+5,{z:14,b:1,a:"right"})})}
   pn(452,230,"Penerimaan PNBP");
   {const p=D.pnbp,base=py+184,H=112,mx=Math.max(p.est,p.rea)||1,ht=p.est/mx*H,hr=p.rea/mx*H;
    if(ht>0)RR(486,base-ht,64,ht,0,C_KN);if(hr>0)RR(584,base-hr,64,hr,0,C_BT);LN(470,base,664,base,"#BFD0EC",1.4);
