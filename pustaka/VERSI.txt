@@ -1,0 +1,28 @@
+Pustaka pihak ketiga yang dipakai dashboard, disalin tanpa ubahan dari sumber resminya.
+Saat menaikkan versi: ganti berkas, perbarui nama di index.html, daftar ini, dan LISENSI.txt.
+
+jsPDF 4.2.1
+  berkas : jspdf-4.2.1.min.js
+  sumber : npm jspdf, dist/jspdf.umd.min.js
+  sha256 : e6551fcdc32f09d6853b2c5126d18d01d9447e0da618a41a11ebeee0f6c20d54
+
+PptxGenJS 3.12.0
+  berkas : pptxgen-3.12.0.min.js
+  sumber : npm pptxgenjs, dist/pptxgen.bundle.js
+  sha256 : cd078ca9e91c6f9e061ee0a3c310d6ff157c3a71b1dea7f40fd53818017266ff
+
+JSZip 3.10.1
+  berkas : jszip-3.10.1.min.js
+  sumber : npm jszip, dist/jszip.min.js
+  sha256 : acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e
+
+Chart.js 4.4.1
+  berkas : chart-4.4.1.min.js
+  sumber : npm chart.js, dist/chart.umd.js
+  sha256 : 74401d738dd3e03ee5dfb3b6841210fe2c4ead8a960c4011ca4ba0b78a9fd8f3
+
+SheetJS CE 0.20.3
+  berkas : xlsx-0.20.3.min.js
+  sumber : cdn.sheetjs.com, xlsx-0.20.3.tgz, dist/xlsx.full.min.js (versi baru tidak terbit di npm)
+  sha256 : cc015130aa8521e7f088f88898eba949ccdcbfb38df0bd129b44b7273c3a6f41
+

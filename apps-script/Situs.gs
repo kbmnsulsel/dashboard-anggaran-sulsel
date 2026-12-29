@@ -16,6 +16,7 @@
  *   SITUS_OP_HASH, SITUS_OP_SALT   hash Kode Operator (dibuat oleh pasangKodeOperator)
  *   SITUS_OP_KUAT  '1' bila Kode Operator memenuhi sit_kodeKuat_ (diisi otomatis)
  *   SITUS_GEN      nomor generasi sesi (logoutAllOperators menaikkannya)
+ *   SITUS_CABUT    sesi yang sudah keluar { nomor sesi: waktu berakhir }; dibersihkan sendiri
  * Pengaturan (boleh diubah di Script Properties):
  *   SITUS_TAHUN_AKTIF  tahun bawaan bila klien tidak mengirim tahun (bawaan 2027)
  *   SITUS_FOLDER_ID    folder Drive induk (dibuat otomatis)
@@ -30,7 +31,7 @@ var SITUS_TAHUN_AKTIF_BAWAAN = 2027;
 var SITUS_TAHUN_MIN = 2020, SITUS_TAHUN_MAX = 2035;
 var SITUS_URL_SITUS = 'https://kbmnsulsel.github.io/dashboard-anggaran-sulsel/';
 var SITUS_NAMA = ['dataset', 'adk', 'shat3', 'monthly', 'pnbp', 'history', 'akrual', 'kontrak', 'pok', 'bulan'];
-var SITUS_SESI_HARI = 7;
+var SITUS_SESI_JAM = 12;
 var SITUS_MAKS_SNAP = 40;
 var SITUS_TZ = 'Asia/Makassar';
 
@@ -184,16 +185,27 @@ function sit_ttd_(payload) {
   return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(payload, sit_secret_())).replace(/=+$/, '');
 }
 function sit_buatToken_() {
-  var payload = sit_prop_('SITUS_GEN', '1') + '.' + (Date.now() + SITUS_SESI_HARI * 864e5);
+  /* generasi . nomor sesi . waktu berakhir . tanda tangan */
+  var payload = sit_prop_('SITUS_GEN', '1') + '.' + Utilities.getUuid().replace(/-/g, '').slice(0, 16) + '.' + (Date.now() + SITUS_SESI_JAM * 36e5);
   return payload + '.' + sit_ttd_(payload);
 }
 function sit_tokenSah_(tok) {
   tok = String(tok || '');
   var p = tok.split('.');
-  if (p.length !== 3) return false;
-  if (!sit_sama_(sit_ttd_(p[0] + '.' + p[1]), p[2])) return false;
+  if (p.length !== 4) return false;
+  if (!sit_sama_(sit_ttd_(p[0] + '.' + p[1] + '.' + p[2]), p[3])) return false;
   if (p[0] !== sit_prop_('SITUS_GEN', '1')) return false;
-  return Number(p[1]) > Date.now();
+  if (!(Number(p[2]) > Date.now())) return false;
+  return !Object.prototype.hasOwnProperty.call(sit_dicabut_(), p[1]);
+}
+function sit_dicabut_() { try { return JSON.parse(sit_prop_('SITUS_CABUT') || '{}') || {}; } catch (e) { return {}; } }
+/** Cabut satu sesi. Catatan sesi yang sudah lewat waktunya dibuang; bila tetap terlalu banyak, semua sesi dicabut sekaligus. */
+function sit_cabutSesi_(tok) {
+  var p = String(tok).split('.'), lama = sit_dicabut_(), baru = {}, kini = Date.now();
+  Object.keys(lama).forEach(function (k) { if (Number(lama[k]) > kini) baru[k] = lama[k]; });
+  baru[p[1]] = Number(p[2]);
+  if (Object.keys(baru).length > 150) { baru = {}; sit_setProp_('SITUS_GEN', String(Number(sit_prop_('SITUS_GEN', '1')) + 1)); }
+  sit_setProp_('SITUS_CABUT', JSON.stringify(baru));
 }
 function sit_terpasang_() { return !!(sit_prop_('SITUS_OP_HASH') && sit_prop_('SITUS_OP_SALT')); }
 function sit_keamanan_(tok) {
@@ -447,6 +459,11 @@ var SITUS_FN = {
     });
     var tok = sit_buatToken_();
     return sit_ok_({ token: tok, security: sit_keamanan_(tok) }, 'Kode Operator diperbarui. Sesi di perangkat lain dicabut.');
+  },
+  logoutOperator: function (t, a) {
+    /* Token yang sudah tidak berlaku tidak perlu dicabut lagi. */
+    if (sit_terpasang_() && sit_tokenSah_(a[0])) sit_kunci_(function () { sit_cabutSesi_(a[0]); });
+    return sit_ok_({ security: sit_keamanan_('') }, 'Sesi Operator diakhiri.');
   },
   logoutAllOperators: function (t, a) {
     sit_wajibOperator_(a[0]);

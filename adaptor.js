@@ -255,9 +255,9 @@
   /* Muat ulang sendiri hanya bila tidak ada yang terganggu: bukan Operator, tanpa filter, tidak sedang layar penuh atau membuka jendela. */
   function bolehOtomatis() {
     try {
-      if (localStorage.getItem('dsb_op_tok_v1') || document.fullscreenElement || document.querySelector('[id$="md"]:not([hidden]).modal-backdrop')) return false;
+      if (sessionStorage.getItem('dsb_op_tok_v1') || document.fullscreenElement || document.querySelector('[id$="md"]:not([hidden]).modal-backdrop')) return false;
       var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
-      return (0, eval)('activeFilterLabels().length') === 0;
+      return window.activeFilterLabels().length === 0;
     } catch (e) { return false; }
   }
   function pitaBaru(apa) {
@@ -615,7 +615,7 @@
         if ('requestIdleCallback' in window) requestIdleCallback(checkLive, { timeout: 2500 }); else setTimeout(checkLive, 1200);
         pantauSegar();
         /* Hangatkan server hanya bila ada sesi Operator (pengunjung biasa tidak membutuhkan server). */
-        try { if (API_OK && localStorage.getItem('dsb_op_tok_v1')) setTimeout(function () { apiGet({ action: 'ping' }).catch(function () {}); }, 800); } catch (e) {}
+        try { if (API_OK && sessionStorage.getItem('dsb_op_tok_v1')) setTimeout(function () { apiGet({ action: 'ping' }).catch(function () {}); }, 800); } catch (e) {}
       }).catch(function (e) {
         showFatal(e);
       });

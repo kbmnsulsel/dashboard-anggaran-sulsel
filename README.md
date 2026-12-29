@@ -14,6 +14,8 @@ Tampilan, fitur, dan data sama dengan dashboard Apps Script. Bedanya:
 | `adaptor.js` | Pengganti `google.script.run` → `fetch` ke API |
 | `config.js` | **Satu-satunya yang perlu diisi:** `API_URL` (alamat `/exec`) |
 | `data/` | Data publik (dihasilkan otomatis, jangan diedit tangan) |
+| `pustaka/` | Pustaka PDF, PowerPoint, Excel, ZIP, dan grafik; versi dan sidik jari di `pustaka/VERSI.txt` |
+| `vercel.json` | Header keamanan situs di Vercel (CSP masih mode laporan) |
 | `tools/pull-data.js` | Menarik data publik dari API (per tahun bila server mendukung) |
 | `apps-script/Situs.gs` | Modul server Apps Script: API situs dengan data per tahun anggaran |
 | `.github/workflows/sync-data.yml` | Sinkron otomatis tiap ±20 menit |
@@ -22,6 +24,7 @@ Tampilan, fitur, dan data sama dengan dashboard Apps Script. Bedanya:
 
 - Tidak ada token, kata sandi, atau kode Operator di repository ini. Semuanya hanya ada di Script Properties Apps Script.
 - Data pribadi pejabat (KPA, Bendahara, PPSPM, NPWP, email) dikosongkan di data publik; `pull-data.js` menolak menyimpan bila ada yang terisi.
+- Sesi Operator berlaku paling lama 12 jam dan hanya di tab tempat masuk; tombol "Keluar di Browser Ini" juga mencabutnya di server.
 - Email pengunggah disamarkan; tautan Drive berkas mentah hanya untuk Operator.
 
 ## Memperbarui data
