@@ -25,6 +25,8 @@ Tampilan, fitur, dan data sama dengan dashboard Apps Script. Bedanya:
 
 - Tidak ada token, kata sandi, atau kode Operator di repository ini. Semuanya hanya ada di Script Properties Apps Script.
 - Data pribadi pejabat (KPA, Bendahara, PPSPM, NPWP, email) tidak dimuat di data publik. Data itu hanya ada di ADK, yang tidak ditarik oleh `pull-data.js` dan hanya dilayani server kepada Operator yang sudah masuk.
+- **Kode per Operator**: kode yang dipasang lewat `pasangKodeOperator()` adalah kode **Pengelola**. Pengelola menambah, mengganti, dan mencabut kode Operator lain di dialog Operator (bagian **Kelola Operator**, paling banyak 25). Kode dibuat acak oleh server, tampil sekali, dan hanya hash-nya yang disimpan.
+- **Catatan perubahan**: setiap simpanan ke server dicatat dengan nama Operator (500 terakhir) dan hanya dapat dibaca Operator. Riwayat unggahan yang terbit di situs tetap berisi `operator`, tanpa nama orang.
 - Sesi Operator berlaku paling lama 12 jam dan hanya di tab tempat masuk; tombol "Keluar di Browser Ini" juga mencabutnya di server.
 - Permintaan umum ke server dilayani lewat cache 10 menit yang kuncinya memuat versi data, jadi unggahan baru tetap langsung terlihat.
 - Jangan menambahkan halaman HTML (`HtmlService`) ke project Apps Script ini, karena fungsi pengelola seperti `pasangKodeOperator()` akan dapat dipanggil pengunjung.

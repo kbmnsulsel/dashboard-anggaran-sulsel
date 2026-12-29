@@ -12,11 +12,14 @@
  *   pnbp.json.gz, akrual.json.gz, kontrak.json.gz, pok.json.gz, bulan.json.gz, history.json.gz, snap_<id>.json.gz, raw/ (Excel asli)
  *   bulan = realisasi SP2D kumulatif akhir tiap bulan per satker & sub komponen (untuk kolom Periode Lalu/Ini)
  * Versi tiap data: Script Property SV_<tahun> (JSON).
+ * Catatan perubahan (siapa mengubah apa): folder "catatan", hanya dilayani kepada Operator. Nama Operator jangan
+ * ditulis ke history, karena history ikut terbit di situs dan repository publik.
  *
  * Rahasia hanya di Script Properties (tidak ada di kode ini):
  *   SITUS_SECRET   kunci tanda tangan token (dibuat otomatis)
- *   SITUS_OP_HASH, SITUS_OP_SALT   hash Kode Operator (dibuat oleh pasangKodeOperator)
- *   SITUS_OP_KUAT  '1' bila Kode Operator memenuhi sit_kodeKuat_ (diisi otomatis)
+ *   SITUS_OP_HASH, SITUS_OP_SALT   hash kode Pengelola (dibuat oleh pasangKodeOperator)
+ *   SITUS_OP_KUAT  '1' bila kode Pengelola memenuhi sit_kodeKuat_ (diisi otomatis)
+ *   SITUS_OPERATOR daftar Operator { nomor: { n: nama, s: salt, h: hash kode, v: versi sesi, b: waktu dibuat } }
  *   SITUS_GEN      nomor generasi sesi (logoutAllOperators menaikkannya)
  *   SITUS_CABUT    sesi yang sudah keluar { nomor sesi: waktu berakhir }; dibersihkan sendiri
  * Pengaturan (boleh diubah di Script Properties):
@@ -239,19 +242,99 @@ function sit_secret_() {
 function sit_ttd_(payload) {
   return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(payload, sit_secret_())).replace(/=+$/, '');
 }
-function sit_buatToken_() {
-  /* generasi . nomor sesi . waktu berakhir . tanda tangan */
-  var payload = sit_prop_('SITUS_GEN', '1') + '.' + Utilities.getUuid().replace(/-/g, '').slice(0, 16) + '.' + (Date.now() + SITUS_SESI_JAM * 36e5);
+function sit_punya_(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+/** Token sesi untuk Pengelola (id kosong) atau satu Operator. */
+function sit_buatToken_(id) {
+  /* generasi . nomor sesi . waktu berakhir . pemilik . tanda tangan */
+  var payload = [sit_prop_('SITUS_GEN', '1'), Utilities.getUuid().replace(/-/g, '').slice(0, 16), Date.now() + SITUS_SESI_JAM * 36e5, id ? id + '-' + sit_daftarOp_()[id].v : SITUS_PENGELOLA].join('.');
   return payload + '.' + sit_ttd_(payload);
 }
-function sit_tokenSah_(tok) {
-  tok = String(tok || '');
-  var p = tok.split('.');
-  if (p.length !== 4) return false;
-  if (!sit_sama_(sit_ttd_(p[0] + '.' + p[1] + '.' + p[2]), p[3])) return false;
-  if (p[0] !== sit_prop_('SITUS_GEN', '1')) return false;
-  if (!(Number(p[2]) > Date.now())) return false;
-  return !Object.prototype.hasOwnProperty.call(sit_dicabut_(), p[1]);
+/** Pemilik sesi: { id, n: nama, utama: Pengelola atau bukan }; null bila token tidak berlaku. */
+function sit_pemilik_(tok) {
+  var p = String(tok || '').split('.');
+  if (p.length !== 5) return null;
+  if (!sit_sama_(sit_ttd_(p.slice(0, 4).join('.')), p[4])) return null;
+  if (p[0] !== sit_prop_('SITUS_GEN', '1')) return null;
+  if (!(Number(p[2]) > Date.now())) return null;
+  if (sit_punya_(sit_dicabut_(), p[1])) return null;
+  if (p[3] === SITUS_PENGELOLA) return { id: '', n: 'Pengelola', utama: true };
+  /* Operator yang dicabut atau berganti kode: versi sesinya tidak cocok lagi. */
+  var q = p[3].split('-'), d = sit_daftarOp_();
+  return sit_punya_(d, q[0]) && d[q[0]].v === q[1] ? { id: q[0], n: d[q[0]].n, utama: false } : null;
+}
+function sit_tokenSah_(tok) { return !!sit_pemilik_(tok); }
+
+/* ---------- Kode per Operator ----------
+ * Kode dibuat acak oleh server (20 huruf/angka, 4 pertama = nomor Operator) dan hanya ditampilkan sekali; yang disimpan hash-nya. */
+var SITUS_PENGELOLA = 'utama', SITUS_MAKS_OPERATOR = 25;
+var SITUS_HURUF_KODE = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; /* tanpa 0, 1, I, O supaya tidak tertukar */
+function sit_acak_(n) {
+  var b = Utilities.computeHmacSha256Signature(Utilities.getUuid() + Utilities.getUuid(), sit_secret_()), o = '';
+  for (var i = 0; i < n; i++) o += SITUS_HURUF_KODE.charAt(b[i] & 31);
+  return o;
+}
+/** ubah = true: dipakai sebelum menyimpan. Daftar yang rusak tidak boleh tertimpa daftar kosong. */
+function sit_daftarOp_(ubah) {
+  try { var d = JSON.parse(sit_prop_('SITUS_OPERATOR') || '{}'); if (d && typeof d === 'object' && !Array.isArray(d)) return d; } catch (e) {}
+  if (ubah) throw sit_galat_('ERROR', 'Daftar Operator di server tidak terbaca (Script Property SITUS_OPERATOR). Tidak ada yang diubah.');
+  return {};
+}
+function sit_simpanDaftarOp_(d) { sit_setProp_('SITUS_OPERATOR', JSON.stringify(d)); }
+/** Pasang kode baru untuk satu Operator; sesi lamanya ikut berakhir. Mengembalikan kode polos untuk ditampilkan sekali. */
+function sit_pasangKodeOp_(o, id) {
+  var kode = id + sit_acak_(16);
+  o.s = Utilities.getUuid(); o.h = sit_hash_(kode, o.s); o.v = sit_acak_(8);
+  return kode.match(/.{4}/g).join('-');
+}
+/** Nomor Operator pemilik kode ini, atau '' bila bukan kode Operator. */
+function sit_cariKodeOp_(kode) {
+  var k = String(kode || '').slice(0, 60).toUpperCase().replace(/[^A-Z0-9]/g, ''), id = k.slice(0, 4), d = sit_daftarOp_();
+  return k.length === 20 && sit_punya_(d, id) && sit_sama_(sit_hash_(k, d[id].s), d[id].h) ? id : '';
+}
+function sit_daftarOpAman_() {
+  var d = sit_daftarOp_();
+  return Object.keys(d).map(function (id) { return { id: id, nama: d[id].n, dibuat: d[id].b || '' }; }).sort(function (a, b) { return a.nama < b.nama ? -1 : 1; });
+}
+function sit_namaOp_(v) {
+  var n = String(v || '').replace(/\s+/g, ' ').trim();
+  if (n.length < 2 || n.length > 40 || !/^[A-Za-z0-9 .,'()\/-]+$/.test(n) || !/[A-Za-z]/.test(n)) throw sit_galat_('VALIDATION', 'Nama Operator 2 sampai 40 karakter, berisi huruf, angka, spasi, atau tanda baca biasa.');
+  return n;
+}
+
+/* ---------- Catatan perubahan (hanya untuk Operator) ---------- */
+var SITUS_CATATAN = 'catatan', SITUS_MAKS_CATATAN = 500;
+var _SIT_OP = null; /* pemilik sesi pada permintaan yang sedang berjalan */
+var SITUS_CATAT = {
+  saveUploadedDataset: ['Unggah SP2D', function (a) { return (a[0].meta || {}).ts; }],
+  saveSp2dRawFile: ['Simpan berkas Excel SP2D', function (a) { return a[1]; }],
+  restoreDefaultDataset: ['Kosongkan data SP2D'],
+  activateHistoryDataset: ['Aktifkan SP2D versi lain', function (a, d) { return (d.dataset.meta || {}).ts; }],
+  saveBulanSnapshot: ['Unggah SP2D akhir bulan', function (a) { return a[0].ym; }],
+  saveShat3Fisik: ['Unggah Fisik SHAT', function (a) { return (a[0].meta || {}).ts; }],
+  savePnbp: ['Unggah PNBP', function (a) { return (a[0].meta || {}).waktu; }],
+  saveMonthlyRealisasi: ['Unggah Realisasi per Bulan', function (a) { var m = a[0].meta || {}; return m.ts || m.waktu || m.uploadedAt; }],
+  saveAkrual: ['Unggah Realisasi Akrual', function (a, d) { return d.waktu_unduh; }],
+  saveKontrak: ['Unggah Kontrak', function (a, d) { return d.waktu_unduh; }],
+  savePok: ['Unggah POK', function (a, d) { return d.satker + ' satker'; }],
+  saveAdkBatch: ['Unggah ADK', function (a, d) { return d.saved + ' satker'; }],
+  authTambahOperator: ['Tambah Operator', function (a, d) { return d.nama; }],
+  authGantiKode: ['Buat kode baru Operator', function (a, d) { return d.nama; }],
+  authCabutOperator: ['Cabut Operator', function (a, d) { return d.nama; }],
+  changeOperatorCode: ['Ganti kode Pengelola'],
+  logoutAllOperators: ['Cabut semua sesi']
+};
+/** Dicatat setelah perubahan berhasil disimpan. Gagal mencatat tidak membatalkan perubahan itu, tetapi terlihat di log Apps Script. */
+function sit_catat_(fn, tahun, a, d) {
+  var c = SITUS_CATAT[fn], op = _SIT_OP;
+  try {
+    var ket = c[1] ? String(c[1](a, d || {}) || '').slice(0, 80) : '';
+    sit_kunci_(function () {
+      var L = sit_baca_(SITUS_CATATAN, SITUS_CATATAN);
+      L = Array.isArray(L) ? L : [];
+      L.push({ w: sit_waktu_(), o: op.n, id: op.id, a: c[0], k: ket, t: /^(auth|change|logout)/.test(fn) ? 0 : tahun });
+      sit_tulis_(SITUS_CATATAN, SITUS_CATATAN, L.slice(-SITUS_MAKS_CATATAN));
+    });
+  } catch (e) { console.error('Catatan perubahan gagal disimpan (' + fn + '): ' + ((e && e.message) || e)); }
 }
 function sit_dicabut_() { try { return JSON.parse(sit_prop_('SITUS_CABUT') || '{}') || {}; } catch (e) { return {}; } }
 /** Cabut satu sesi. Catatan sesi yang sudah lewat waktunya dibuang; bila tetap terlalu banyak, semua sesi dicabut sekaligus. */
@@ -264,12 +347,19 @@ function sit_cabutSesi_(tok) {
 }
 function sit_terpasang_() { return !!(sit_prop_('SITUS_OP_HASH') && sit_prop_('SITUS_OP_SALT')); }
 function sit_keamanan_(tok) {
-  var sah = sit_terpasang_() && sit_tokenSah_(tok);
-  return { authEnabled: true, authConfigured: sit_terpasang_(), hasAllowedEmails: false, authorized: sah, authMethod: sah ? 'token' : '', activeEmailMasked: sah ? 'Operator' : '' };
+  var op = sit_terpasang_() ? sit_pemilik_(tok) : null, sah = !!op;
+  var o = { authEnabled: true, authConfigured: sit_terpasang_(), hasAllowedEmails: false, authorized: sah, authMethod: sah ? 'token' : '', activeEmailMasked: sah ? 'Operator' : '' };
+  if (sah) { o.nama = op.n; o.pengelola = op.utama; }
+  return o;
 }
 function sit_wajibOperator_(tok) {
   if (!sit_terpasang_()) throw sit_galat_('AUTH_NOT_SETUP', 'Kode Operator belum dipasang di server. Jalankan pasangKodeOperator() di editor Apps Script.');
-  if (!sit_tokenSah_(tok)) throw sit_galat_('AUTH_REQUIRED', 'Sesi Operator berakhir. Masukkan Kode Operator kembali.');
+  _SIT_OP = sit_pemilik_(tok);
+  if (!_SIT_OP) throw sit_galat_('AUTH_REQUIRED', 'Sesi Operator berakhir. Masukkan Kode Operator kembali.');
+  return _SIT_OP;
+}
+function sit_wajibPengelola_(tok) {
+  if (!sit_wajibOperator_(tok).utama) throw sit_galat_('FORBIDDEN', 'Hanya Pengelola yang dapat melakukan ini.');
 }
 function sit_cocokKode_(kode) {
   return sit_terpasang_() && sit_sama_(sit_hash_(String(kode || ''), sit_prop_('SITUS_OP_SALT')), sit_prop_('SITUS_OP_HASH'));
@@ -545,14 +635,16 @@ var SITUS_FN = {
   /* --- Operator --- */
   loginOperator: function (t, a) {
     if (!sit_terpasang_()) return sit_gagal_('Kode Operator belum dipasang di server. Jalankan pasangKodeOperator() di editor Apps Script.', 'AUTH_NOT_SETUP');
-    var salah = sit_periksaKode_(a[0]); if (salah) return salah;
-    var tok = sit_buatToken_();
+    var id = sit_cariKodeOp_(a[0]);
+    if (!id) { var salah = sit_periksaKode_(a[0]); if (salah) return salah; }
+    var tok = sit_buatToken_(id);
     return sit_ok_({ token: tok, security: sit_keamanan_(tok) }, 'Verifikasi berhasil.');
   },
+  /* Ganti kode Pengelola. Kode Operator lain dibuat lewat authGantiKode. */
   changeOperatorCode: function (t, a) {
-    sit_wajibOperator_(a[2]);
+    sit_wajibPengelola_(a[2]);
     var baru = String(a[1] || '');
-    if (!sit_kodeKuat_(baru)) return sit_gagal_('Kode Operator baru ' + SITUS_ATURAN_KODE + '.', 'VALIDATION');
+    if (!sit_kodeKuat_(baru)) return sit_gagal_('Kode Pengelola baru ' + SITUS_ATURAN_KODE + '.', 'VALIDATION');
     var salah = sit_periksaKode_(a[0]); if (salah) return salah;
     sit_kunci_(function () {
       var salt = Utilities.getUuid();
@@ -560,7 +652,7 @@ var SITUS_FN = {
       sit_setProp_('SITUS_GEN', String(Number(sit_prop_('SITUS_GEN', '1')) + 1));
     });
     var tok = sit_buatToken_();
-    return sit_ok_({ token: tok, security: sit_keamanan_(tok) }, 'Kode Operator diperbarui. Sesi di perangkat lain dicabut.');
+    return sit_ok_({ token: tok, security: sit_keamanan_(tok) }, 'Kode Pengelola diperbarui. Semua sesi lain berakhir; kode Operator lain tidak berubah.');
   },
   logoutOperator: function (t, a) {
     /* Token yang sudah tidak berlaku tidak perlu dicabut lagi. */
@@ -568,9 +660,54 @@ var SITUS_FN = {
     return sit_ok_({ security: sit_keamanan_('') }, 'Sesi Operator diakhiri.');
   },
   logoutAllOperators: function (t, a) {
+    var op = sit_wajibOperator_(a[0]);
+    sit_kunci_(function () {
+      if (op.utama) { sit_setProp_('SITUS_GEN', String(Number(sit_prop_('SITUS_GEN', '1')) + 1)); return; }
+      var d = sit_daftarOp_(true); if (sit_punya_(d, op.id)) { d[op.id].v = sit_acak_(8); sit_simpanDaftarOp_(d); }
+    });
+    return sit_ok_({ security: sit_keamanan_('') }, op.utama ? 'Semua sesi Operator dicabut.' : 'Semua sesi Anda dicabut.');
+  },
+
+  /* --- kelola Operator (Pengelola). Membuat kode meminta kode Pengelola lagi, supaya sesi yang tercuri tidak dapat dipakai membuat akses tetap. --- */
+  getDaftarOperator: function (t, a) { sit_wajibPengelola_(a[0]); return sit_ok_({ daftar: sit_daftarOpAman_() }); },
+  authTambahOperator: function (t, a) {
+    sit_wajibPengelola_(a[2]);
+    var nama = sit_namaOp_(a[0]), salah = sit_periksaKode_(a[1]); if (salah) return salah;
+    return sit_kunci_(function () {
+      var d = sit_daftarOp_(true), ids = Object.keys(d), id;
+      if (/^pengelola$/i.test(nama) || ids.some(function (k) { return d[k].n.toLowerCase() === nama.toLowerCase(); })) return sit_gagal_('Nama ini sudah dipakai. Beri nama yang berbeda.', 'VALIDATION');
+      if (ids.length >= SITUS_MAKS_OPERATOR) return sit_gagal_('Paling banyak ' + SITUS_MAKS_OPERATOR + ' Operator. Cabut yang tidak dipakai lagi.', 'VALIDATION');
+      do { id = sit_acak_(4); } while (sit_punya_(d, id));
+      var o = { n: nama, b: sit_waktu_() }, kode = sit_pasangKodeOp_(o, id);
+      d[id] = o; sit_simpanDaftarOp_(d);
+      return sit_ok_({ nama: nama, kode: kode, daftar: sit_daftarOpAman_() }, 'Operator ' + nama + ' ditambahkan.');
+    });
+  },
+  authGantiKode: function (t, a) {
+    sit_wajibPengelola_(a[2]);
+    var id = String(a[0] || ''), salah = sit_periksaKode_(a[1]); if (salah) return salah;
+    return sit_kunci_(function () {
+      var d = sit_daftarOp_(true);
+      if (!sit_punya_(d, id)) return sit_gagal_('Operator tidak ditemukan.', 'NOT_FOUND');
+      var kode = sit_pasangKodeOp_(d[id], id); sit_simpanDaftarOp_(d);
+      return sit_ok_({ nama: d[id].n, kode: kode, daftar: sit_daftarOpAman_() }, 'Kode baru untuk ' + d[id].n + ' dibuat. Kode dan sesi lamanya tidak berlaku lagi.');
+    });
+  },
+  authCabutOperator: function (t, a) {
+    sit_wajibPengelola_(a[1]);
+    var id = String(a[0] || '');
+    return sit_kunci_(function () {
+      var d = sit_daftarOp_(true);
+      if (!sit_punya_(d, id)) return sit_gagal_('Operator tidak ditemukan.', 'NOT_FOUND');
+      var nama = d[id].n; delete d[id]; sit_simpanDaftarOp_(d);
+      return sit_ok_({ nama: nama, daftar: sit_daftarOpAman_() }, 'Akses ' + nama + ' dicabut.');
+    });
+  },
+  /* Catatan perubahan terbaru, paling baru di atas. */
+  getCatatan: function (t, a) {
     sit_wajibOperator_(a[0]);
-    sit_kunci_(function () { sit_setProp_('SITUS_GEN', String(Number(sit_prop_('SITUS_GEN', '1')) + 1)); });
-    return sit_ok_({ security: sit_keamanan_('') }, 'Semua sesi Operator dicabut.');
+    var L = sit_baca_(SITUS_CATATAN, SITUS_CATATAN);
+    return sit_ok_({ catatan: (Array.isArray(L) ? L : []).slice(-100).reverse().map(function (c) { return { w: c.w, o: c.o, a: c.a, k: c.k, t: c.t }; }) });
   },
 
   /* --- tulis (Operator) --- */
@@ -760,11 +897,13 @@ var SITUS_FN = {
 };
 
 function situsPost_(req) {
-  _SIT_P = null;
+  _SIT_P = null; _SIT_OP = null;
   try {
-    var nama = String(req.fn || ''), f = Object.prototype.hasOwnProperty.call(SITUS_FN, nama) ? SITUS_FN[nama] : null;
+    var nama = String(req.fn || ''), f = sit_punya_(SITUS_FN, nama) ? SITUS_FN[nama] : null;
     if (!f) return sit_gagal_('Fungsi tidak dikenal: ' + req.fn, 'VALIDATION');
-    return f(sit_tahun_(req.tahun), Array.isArray(req.args) ? req.args : []);
+    var tahun = sit_tahun_(req.tahun), args = Array.isArray(req.args) ? req.args : [], hasil = f(tahun, args);
+    if (hasil.success && _SIT_OP && sit_punya_(SITUS_CATAT, nama)) sit_catat_(nama, tahun, args, hasil.data);
+    return hasil;
   } catch (e) {
     return sit_gagal_(String((e && e.message) || e), (e && e.code) || 'ERROR');
   }
@@ -800,7 +939,7 @@ function sit_rapikanSnap_(tahun, hist) {
  * Fungsi editor (dijalankan sendiri oleh pemilik)
  * ===================================================================== */
 
-/** Pasang/ganti Kode Operator: isi Script Property KODE_OPERATOR_BARU (min. 12 karakter, huruf dan angka), lalu jalankan fungsi ini. Nilai polos dihapus otomatis. */
+/** Pasang/ganti kode Pengelola (kode Operator lain tidak berubah): isi Script Property KODE_OPERATOR_BARU (min. 12 karakter, huruf dan angka), lalu jalankan fungsi ini. Nilai polos dihapus otomatis. */
 function pasangKodeOperator() {
   var p = sit_props_(), kode = String(p.getProperty('KODE_OPERATOR_BARU') || '');
   if (!sit_kodeKuat_(kode)) throw new Error('Isi dulu Script Property KODE_OPERATOR_BARU (' + SITUS_ATURAN_KODE + '), lalu jalankan lagi.');
@@ -855,7 +994,7 @@ function imporTahunDariSitus_(tahun, jalur, timpa) {
 /** Ringkasan isi server per tahun (tanpa rahasia). */
 function cekSitus() {
   var ada = sit_tahunAda_();
-  Logger.log('Tahun aktif bawaan: ' + sit_tahunAktif_() + ' · Kode Operator ' + (sit_terpasang_() ? 'terpasang' : 'BELUM dipasang'));
+  Logger.log('Tahun aktif bawaan: ' + sit_tahunAktif_() + ' · Kode Operator ' + (sit_terpasang_() ? 'terpasang' : 'BELUM dipasang') + ' · Operator tambahan ' + Object.keys(sit_daftarOp_()).length);
   if (!ada.length) Logger.log('Belum ada data tahun mana pun.');
   ada.forEach(function (t) {
     var ds = sit_datasetAktif_(t), adk = sit_baca_(t, 'adk') || {};

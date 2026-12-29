@@ -694,6 +694,12 @@ button.ew-kt{cursor:pointer}button.ew-kt:hover{border-color:var(--w)}.ew-kt:focu
 .auth-fld{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
 .auth-fld label{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
 .auth-box{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:13px}
+.auth-lipat{border:1px solid var(--line);border-radius:12px;padding:0 14px;margin-bottom:12px;font-size:13px}
+.auth-lipat>summary{cursor:pointer;font-weight:700;padding:11px 0}
+.auth-lipat[open]{padding-bottom:12px}
+.op-baris{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.op-baris>div{flex:1 1 150px;min-width:0;overflow-wrap:anywhere}
+.op-kode{display:block;font-family:ui-monospace,Consolas,monospace;font-size:15px;font-weight:700;letter-spacing:.5px;margin:6px 0;user-select:all;overflow-wrap:anywhere}
 select,input[type=search],input[type=password],input[type=text]{
   font:inherit;font-size:13px;color:var(--text);background:var(--surface);
   border:1px solid var(--line);border-radius:10px;padding:7px 11px;width:100%;min-width:0;
@@ -1891,7 +1897,7 @@ function updateAuthUI(){
   btn.classList.remove("auth-ok","auth-warn");
   if(secState.authorized){
     btn.classList.add("auth-ok");
-    tls("Operator Aktif<small>Kelola sesi atau keluar</small>");
+    tls("Operator Aktif<small>"+(secState.nama?esc(secState.nama):"Kelola sesi atau keluar")+"</small>");
     btn.title=secState.authMethod==="email"?"Otomatis terverifikasi lewat email Workspace":"Terverifikasi via token sesi operator";
   }else if(!secState.authConfigured){
     btn.classList.add("auth-warn");
@@ -1926,17 +1932,30 @@ function openAuthModal(desc,onReady){
       Di <b>Apps Script</b>, buka Project Settings, lalu isi Script Property <code>KODE_OPERATOR_BARU</code> dengan kode minimal 12 karakter (huruf dan angka). Setelah itu jalankan fungsi <code>pasangKodeOperator()</code> satu kali dari editor.
     </div>`;
   }else if(secState.authorized){
+    /* pengelola: true = Pengelola, false = Operator dengan kode sendiri, tidak ada = server versi lama (satu kode). */
+    const kl=secState.pengelola,sebut=kl===undefined?"Kode Operator":"Kode Pengelola",
+      ganti=`<div class="auth-fld"><label for="auth-old">${sebut} saat ini</label><input id="auth-old" type="password" autocomplete="current-password" placeholder="Masukkan kode saat ini"></div>
+    <div class="auth-fld"><label for="auth-new">${sebut} baru (min. 12 karakter, huruf + angka)</label><input id="auth-new" type="password" autocomplete="new-password" placeholder="Jangan memakai nama kantor atau tahun"></div>
+    <button class="btn sm pri" id="auth-chg-btn" type="button">Simpan Kode Baru</button>`;
     html+=`<div class="auth-box" style="border-left:4px solid var(--g)">
-      <b>Status:</b> Terverifikasi (${secState.authMethod==="email"?"Email Workspace "+esc(secState.activeEmailMasked):"Token Sesi Operator"}).
-    </div>
-    <div style="font-weight:700;font-size:13px;margin-bottom:8px">Ganti Kode Operator</div>
-    <div class="auth-fld"><label for="auth-old">Kode Operator saat ini</label><input id="auth-old" type="password" autocomplete="current-password" placeholder="Masukkan kode saat ini"></div>
-    <div class="auth-fld"><label for="auth-new">Kode Operator baru (min. 12 karakter, huruf + angka)</label><input id="auth-new" type="password" autocomplete="new-password" placeholder="Jangan memakai nama kantor atau tahun"></div>
-    <div id="auth-msg" class="sub" style="min-height:18px;margin-bottom:10px"></div>
+      ${secState.nama?"Masuk sebagai <b>"+esc(secState.nama)+"</b>."+(kl===false?" Bila perlu kode baru, hubungi Pengelola.":""):"<b>Status:</b> Terverifikasi ("+(secState.authMethod==="email"?"Email Workspace "+esc(secState.activeEmailMasked):"Token Sesi Operator")+")."}
+    </div>`;
+    if(kl===undefined)html+=`<div style="font-weight:700;font-size:13px;margin-bottom:8px">Ganti Kode Operator</div>${ganti}`;
+    else{
+      if(kl)html+=`<details class="auth-lipat" id="op-kelola"><summary>Kelola Operator</summary>
+      <div class="sub" style="margin-bottom:10px">Tiap orang memakai kodenya sendiri, sehingga perubahan data tercatat atas namanya dan aksesnya dapat dicabut tanpa mengganggu yang lain.</div>
+      <div class="auth-fld"><label for="op-kp">Kode Pengelola Anda (untuk membuat kode)</label><input id="op-kp" type="password" autocomplete="off" placeholder="Masukkan kode Pengelola"></div>
+      <div class="auth-fld"><label for="op-nama">Nama Operator baru</label><input id="op-nama" type="text" maxlength="40" autocomplete="off" placeholder="Nama orang yang memakai kode ini"></div>
+      <button class="btn sm pri" id="op-tambah" type="button">Tambah Operator</button>
+      <div id="op-msg" class="sub" role="status" style="min-height:18px;margin:8px 0"></div>
+      <div id="op-hasil"></div><div id="op-daftar"></div></details>
+      <details class="auth-lipat"><summary>Ganti Kode Pengelola</summary>${ganti}</details>`;
+      html+=`<details class="auth-lipat" id="op-catatan"><summary>Catatan perubahan data</summary><div id="op-catatan-isi" class="sub">Memuat…</div></details>`;
+    }
+    html+=`<div id="auth-msg" class="sub" style="min-height:18px;margin:8px 0 10px"></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn sm pri" id="auth-chg-btn" type="button">Simpan Kode Baru</button>
       ${secState.authMethod==="token"?'<button class="btn sm" id="auth-local-out" type="button">Keluar di Browser Ini</button>':""}
-      <button class="btn sm" id="auth-logout-btn" type="button" style="color:var(--r)">Cabut Semua Sesi</button>
+      <button class="btn sm" id="auth-logout-btn" type="button" style="color:var(--r)">${kl===false?"Keluar di Semua Perangkat":"Cabut Semua Sesi"}</button>
     </div>`;
   }else{
     html+=`<div class="auth-fld"><label for="auth-code">Kode Operator</label><input id="auth-code" type="password" autocomplete="current-password" placeholder="Masukkan Kode Operator…"></div>
@@ -1951,6 +1970,7 @@ function openAuthModal(desc,onReady){
   document.body.style.overflow="hidden";
 
   const setAM=(txt,err)=>{const el=$("#auth-msg");if(!el)return;el.style.color=err?"var(--r)":"var(--g)";el.textContent=txt};
+  opKelola();
   if($("#auth-cancel-btn"))$("#auth-cancel-btn").onclick=closeAuthModal;
   if($("#auth-code")){
     setTimeout(()=>{const el=$("#auth-code");if(el)el.focus()},40);
@@ -2022,6 +2042,40 @@ function openAuthModal(desc,onReady){
         .logoutAllOperators(opToken);
     };
   }
+}
+/* Kelola Operator dan catatan perubahan di dialog sesi (isinya hanya diambil saat bagian itu dibuka). */
+function opKelola(){
+  const panggil=(fn,args,ok)=>{
+    const tok=opToken,gagal=t=>ok(null,t);
+    google.script.run.withSuccessHandler(r=>{
+      if(tok!==opToken)return; /* sesi sudah berganti selagi menunggu */
+      if(r&&r.success){ok(r.data,r.message);return}
+      if(window.handleAuthRejection(r,fn==="getCatatan"?"Melihat catatan perubahan data":"Kelola Operator"))return;
+      gagal(r&&r.data&&r.data.code==="AUTH_FAILED"?"Kode Pengelola salah.":(r&&r.message)||"Permintaan gagal.")
+    }).withFailureHandler(e=>gagal(errTxt(e)))[fn](...args,tok)};
+  const ct=$("#op-catatan");
+  if(ct)ct.ontoggle=()=>{if(!ct.open)return;const w=$("#op-catatan-isi");w.textContent="Memuat…";
+    panggil("getCatatan",[],(d,m)=>{if(!w.isConnected)return;
+      if(!d){w.textContent=m;return}
+      w.innerHTML=d.catatan.length?d.catatan.map(c=>`<div class="op-baris"><div><b>${esc(c.a)}</b>${c.k?" · "+esc(c.k):""}${c.t?" · TA "+esc(c.t):""}<br>${esc(c.o)} · ${esc(c.w)}</div></div>`).join(""):"Belum ada catatan. Catatan dimulai sejak tiap Operator memakai kode sendiri."})};
+  const kl=$("#op-kelola");if(!kl)return;
+  const kp=$("#op-kp"),nm=$("#op-nama"),bt=$("#op-tambah"),ms=$("#op-msg"),hs=$("#op-hasil"),df=$("#op-daftar");let sibuk=false;
+  const pesan=(t,err)=>{ms.style.color=err?"var(--r)":"var(--g)";ms.textContent=t||""};
+  const jalan=(fn,args,ok)=>{if(sibuk)return;sibuk=true;pesan("");ms.textContent="Memproses…";ms.style.color="";
+    panggil(fn,args,(d,m)=>{sibuk=false;if(!kl.isConnected)return;if(!d){pesan(m,true);return}pesan(fn==="getDaftarOperator"?"":m);daftar(d.daftar);if(ok)ok(d)})};
+  const tampilKode=d=>{kp.value="";nm.value="";
+    hs.innerHTML=`<div class="auth-box" style="border-left:4px solid var(--a)">Kode untuk <b>${esc(d.nama)}</b>:<span class="op-kode">${esc(d.kode)}</span>Kode ini hanya tampil sekali. Salin sekarang, lalu berikan langsung kepada orangnya.<br><button class="btn sm" type="button" style="margin-top:8px">Salin Kode</button></div>`;
+    hs.querySelector("button").onclick=e=>{const b=e.currentTarget;Promise.resolve().then(()=>navigator.clipboard.writeText(d.kode)).then(()=>{b.textContent="Tersalin"},()=>{getSelection().selectAllChildren(hs.querySelector(".op-kode"));b.textContent="Tekan Ctrl+C untuk menyalin"})}};
+  const perluKode=()=>{if(kp.value.trim())return true;pesan("Masukkan kode Pengelola Anda terlebih dahulu.",true);kp.focus();return false};
+  const daftar=L=>{df.innerHTML=L.length?L.map(o=>`<div class="op-baris" data-id="${esc(o.id)}"><div><b>${esc(o.nama)}</b><br><span class="sub">Dibuat ${esc(o.dibuat)}</span></div><button class="btn sm" type="button" data-a="ganti">Kode Baru</button><button class="btn sm" type="button" data-a="cabut" style="color:var(--r)">Cabut</button></div>`).join(""):'<div class="sub">Belum ada Operator lain. Hanya kode Pengelola yang dapat masuk.</div>'};
+  df.onclick=e=>{const b=e.target.closest("button");if(!b||sibuk)return;const id=b.closest("[data-id]").dataset.id,ganti=b.dataset.a==="ganti";
+    if(ganti&&!perluKode())return;
+    if(!b.dataset.yakin){b.dataset.yakin=1;const t=b.textContent;b.textContent=ganti?"Yakin ganti kode?":"Yakin cabut?";setTimeout(()=>{if(b.isConnected){delete b.dataset.yakin;b.textContent=t}},4000);return}
+    hs.innerHTML="";if(ganti)jalan("authGantiKode",[id,kp.value.trim()],tampilKode);else jalan("authCabutOperator",[id])};
+  bt.onclick=()=>{if(sibuk||!perluKode())return;if(nm.value.trim().length<2){pesan("Masukkan nama Operator.",true);nm.focus();return}
+    hs.innerHTML="";jalan("authTambahOperator",[nm.value.trim(),kp.value.trim()],tampilKode)};
+  nm.onkeydown=e=>{if(e.key==="Enter")bt.click()};
+  kl.ontoggle=()=>{if(kl.open&&!df.innerHTML)jalan("getDaftarOperator",[])};
 }
 window.requireOperatorAuth=(desc,onReady)=>{
   if(!isGAS){onReady("");return}
