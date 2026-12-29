@@ -1441,7 +1441,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       <div class="sub" id="ak_cat" style="margin-top:10px"></div>
     </section>
   </div>
-  <!-- Module View: Monitoring Kontrak (MyIntress, tanpa nama/nomor register penyedia) -->
+  <!-- Module View: Monitoring Kontrak (MyIntress, tanpa nomor register penyedia; nama perorangan disamarkan untuk umum) -->
   <div class="view" data-view="kontrak" hidden>
     <section class="card" id="kontrak">
       <style>
@@ -3135,7 +3135,8 @@ function showView(v){
 }
 /* ===== Monitoring Kontrak (Monitoring Data Kontrak MyIntress) =====
    Disimpan per tahun di server (saveKontrak, Operator) atau berkas situs data[/tahun]/kontrak.json.
-   Nama penyedia ditampilkan (permintaan pengguna); nomor register penyedia tidak dibaca/disimpan.
+   Nama penyedia yang tampaknya perorangan disamarkan server untuk umum (KOD.samar = jumlah baris); Operator mengambil nama lengkap
+   lewat koLengkap, hanya di memori tab. Nomor register penyedia tidak dibaca/disimpan.
    Sumber dana tidak ada di berkas kontrak: diturunkan dari komitmen SAKTI per COA (Realisasi Akrual), lihat koSdHitung. */
 let KOD=null,KOB=0;const KO={sat:"",st:"",q:"",al:"",sk:"sisa",sd:-1,busyU:0,busyS:0},KO_LS="dsb_kontrak_"+(window.DSB_TAHUN?DSB_TAHUN.tahun:"");
 const KO_ST=[["SELESAI TEPAT WAKTU","var(--k-good,#16a34a)"],["SELESAI TERLAMBAT","var(--k-mid,#2563eb)"],["BELUM SELESAI","var(--k-warn,#d97706)"],["BELUM SELESAI TERLAMBAT","var(--k-bad,#dc2626)"],["BELUM SELESAI TERLAMBAT TERMIN","var(--k-bad,#dc2626)"]];
@@ -3171,14 +3172,25 @@ function koCatat(t,err){const n=$("#ko_note");if(!n)return;n.hidden=!t;n.textCon
 function koTombol(sel,on,lbl){const b=document.querySelector(sel);if(!b)return;b.disabled=!!on;const sp=b.querySelector("span");if(sp)sp.textContent=on?"Memproses…":lbl}
 function koAmbil(){return new Promise((res,rej)=>{let awal=1;
   google.script.run.withSuccessHandler(r=>{if(awal){awal=0;res(r);return}
-      const n=r&&r.success&&r.data&&r.data.live?r.data.kontrak:null;if(n&&n.rows&&KOD&&!KOD.diunggah&&(KOD.vacant||koTs(n.waktu_unduh)>koTs(KOD.waktu_unduh))){KOD=n;koView(true);ewSegar()}})
+      const n=r&&r.success&&r.data&&r.data.live?r.data.kontrak:null;if(n&&n.rows&&KOD&&!KOD.diunggah&&(KOD.vacant||koTs(n.waktu_unduh)>koTs(KOD.waktu_unduh))){KOD=n;koView(true);ewSegar();koLengkap()}})
     .withFailureHandler(e=>{if(awal){awal=0;rej(e)}}).getKontrak()})}
+function koSegarSemua(){return koView().then(()=>{ewSegar();if(typeof faSegarDet==="function"&&st.tab==="fa")faSegarDet()})}
+/* Operator: ganti data tersamar dengan nama lengkap. Gagal atau server lama: data tersamar tetap dipakai. */
+let koLJalan=0;
+function koLengkap(){
+  if(koLJalan||!secState.authorized||!opToken||!KOD||!KOD.samar||KOD.diunggah)return;koLJalan=1;
+  google.script.run.withSuccessHandler(r=>{koLJalan=0;const n=r&&r.success&&r.data&&r.data.kontrak;
+      if(n&&Array.isArray(n.rows)&&secState.authorized&&KOD&&KOD.samar&&!KOD.diunggah&&koTs(n.waktu_unduh)>=koTs(KOD.waktu_unduh)){n.lengkap=1;KOD=n;koSegarSemua()}})
+    .withFailureHandler(()=>{koLJalan=0}).getKontrakLengkap(opToken)}
+/* Sesi Operator berakhir: nama lengkap dibuang dari layar, data umum dimuat lagi. */
+function koTutupLengkap(){if(KOD&&KOD.lengkap){KOD=null;koSegarSemua()}}
 /* Balasan data kontrak menjadi KOD: data tahun lain ditolak, unggahan lokal yang lebih baru dipakai. */
 function koNormal(rs){
   const dt=rs&&rs.success&&rs.data?rs.data:{},lv=!!dt.live;
   let K=dt.kontrak&&Array.isArray(dt.kontrak.rows)&&!(!lv&&window.DSB_TAHUN&&DSB_TAHUN.kosong)?dt.kontrak:{vacant:1,rows:[]};
   if(!K.vacant&&!lv){const T=window.DSB_TAHUN&&DSB_TAHUN.tahun,ty=(String(K.waktu_unduh||"").match(/(20\d{2})/)||[])[1];if(T&&ty&&+ty!==T&&!(+ty===T+1&&/-0[1-3]-/.test(K.waktu_unduh)))K={vacant:1,rows:[]}}
   try{const o=JSON.parse(localStorage.getItem(KO_LS)||"null");if(o&&o.diunggah&&o.rows&&koTs(o.waktu_unduh)>koTs(K.waktu_unduh))K=o}catch(e){}
+  if(K.samar)setTimeout(koLengkap,0);
   return K}
 async function koView(){
   const ket=$("#ko_ket");if(!ket)return;
@@ -3244,7 +3256,7 @@ function koGambar(){
   const ket=$("#ko_ket"),body=$("#ko_body");if(!ket||!KOD)return;
   if(KOD.vacant||!KOD.rows.length){ket.innerHTML=`Belum ada data kontrak tahun ${window.DSB_TAHUN?DSB_TAHUN.tahun:""}. Operator dapat mengunggah berkas <b>Monitoring Data Kontrak</b> (.xlsx) dari MyIntress lewat tombol <b>Update data</b>.`;body.innerHTML="";koIsiFilter();return}
   koIsiFilter();
-  ket.innerHTML=`Data unduhan MyIntress <b>${esc(KOD.waktu_unduh||"-")}</b> · ${nf.format(KOD.rows.length)} kontrak${KOD.diunggah?' · <b style="color:var(--k-warn,#d97706)">unggahan lokal (belum di server)</b>':""}.`;koSdHitung();
+  ket.innerHTML=`Data unduhan MyIntress <b>${esc(KOD.waktu_unduh||"-")}</b> · ${nf.format(KOD.rows.length)} kontrak${KOD.diunggah?' · <b style="color:var(--k-warn,#d97706)">unggahan lokal (belum di server)</b>':""}.${KOD.samar?" Nama penyedia yang tampaknya perorangan disamarkan; nama lengkap hanya untuk Operator.":""}`;koSdHitung();
   const R=koRows(false),RS=koRows(true),sum=(a,k)=>a.reduce((t,r)=>t+r[k],0);
   const nk=sum(R,"nilai"),by=sum(R,"bayar"),ss=sum(R,"sisa"),bl=R.filter(r=>koBelum(r.status)),hTA=koSisaHariTA();
   /* proyeksi realisasi (SP2D + sisa kontrak), per satker terpilih */
@@ -3296,7 +3308,7 @@ function koSimpan(){
   if(!KOD||!KOD.diunggah||KO.busyS)return;const S={...KOD};delete S.diunggah;const L="Menyimpan data kontrak ke server";
   const go=tok=>{KO.busyS=1;koTombol("[data-ko-srv]",1,"Simpan ke server");
     google.script.run.withSuccessHandler(res=>{KO.busyS=0;koTombol("[data-ko-srv]",0,"Simpan ke server");
-        if(res&&res.success){KOD=S;try{localStorage.removeItem(KO_LS)}catch(e){}koView();koCatat("Data kontrak tersimpan di server (unduh "+(S.waktu_unduh||"-")+"). Pengguna lain melihatnya saat memuat ulang halaman.")}
+        if(res&&res.success){KOD={...S,lengkap:1};try{localStorage.removeItem(KO_LS)}catch(e){}koView();koCatat("Data kontrak tersimpan di server (unduh "+(S.waktu_unduh||"-")+"). Pengguna lain melihatnya saat memuat ulang halaman.")}
         else if(!window.handleAuthRejection(res,L,go)){const m=String(res&&res.message||"");koCatat(/Fungsi tidak dikenal/.test(m)?"Server belum diperbarui ke versi yang menyimpan data kontrak. Data tetap tersimpan di browser ini.":"Gagal menyimpan ke server: "+m,1)}})
       .withFailureHandler(err=>{KO.busyS=0;koTombol("[data-ko-srv]",0,"Simpan ke server");koCatat("Error server: "+errTxt(err),1)}).saveKontrak(S,tok)};
   window.requireOperatorAuth(L,go)}
@@ -4067,7 +4079,7 @@ window.opMenuBuat=function(list,A){
 };
 /* Dipanggil saat status sesi Operator berubah */
 window.opSesi=function(ya){
-  document.body.classList.toggle("op-on",ya);if(!ya)return;opMenu();
+  document.body.classList.toggle("op-on",ya);if(!ya){koTutupLengkap();return}opMenu();koLengkap();
   setTimeout(()=>{if(!AKR&&typeof shatAkMuat==="function")shatAkMuat();ewKontrakMuat()},1500);
 };
 function navBadges(){
@@ -7820,7 +7832,7 @@ function faMuatKontrak(){
       let K=dt.kontrak&&Array.isArray(dt.kontrak.rows)&&!(!lv&&window.DSB_TAHUN&&DSB_TAHUN.kosong)?dt.kontrak:{vacant:1,rows:[]};
       if(!K.vacant&&!lv){const Th=window.DSB_TAHUN&&DSB_TAHUN.tahun,ty=(String(K.waktu_unduh||"").match(/(20\d{2})/)||[])[1];if(Th&&ty&&+ty!==Th&&!(+ty===Th+1&&/-0[1-3]-/.test(K.waktu_unduh)))K={vacant:1,rows:[]}}
       try{const o=JSON.parse(localStorage.getItem(KO_LS)||"null");if(o&&o.diunggah&&o.rows&&koTs(o.waktu_unduh)>koTs(K.waktu_unduh))K=o}catch(e){}
-      KOD=K}
+      KOD=K;koLengkap()}
     FA.koSt=2;ulang()}).catch(()=>{FA.koSt=3;ulang()});
 }
 function faDetail(o){

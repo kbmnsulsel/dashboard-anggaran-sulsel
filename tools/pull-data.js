@@ -93,7 +93,9 @@ async function tarikTahun(tahun, dir) {
   }
 
   const ko = out.kontrak && out.kontrak.kontrak;
-  if (ko && Array.isArray(ko.rows) && ko.rows.length) {
+  /* Repository ini publik: hanya data yang namanya sudah disamarkan server (bertanda samar) yang ditulis. */
+  if (ko && Array.isArray(ko.rows) && ko.rows.length && typeof ko.samar !== 'number') console.log('Kontrak server belum disamarkan (Situs.gs versi lama): tidak ditulis.');
+  else if (ko && Array.isArray(ko.rows) && ko.rows.length) {
     const tsK = w => { const m = /(\d{2})-(\d{2})-(\d{4})\s+(\d{2}):(\d{2})/.exec(String(w || '')); return m ? m[3] + m[2] + m[1] + m[4] + m[5] : ''; };
     let lama = null; try { lama = JSON.parse(fs.readFileSync(D(dir + 'kontrak.json'), 'utf8')); } catch (e) {}
     if (lama && tsK(lama.waktu_unduh) > tsK(ko.waktu_unduh)) console.log('Kontrak server (' + ko.waktu_unduh + ') lebih lama dari berkas situs (' + lama.waktu_unduh + '): tidak menimpa.');

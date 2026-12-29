@@ -429,6 +429,38 @@ function sit_bacaVersi_(tahun, id) {
   return sit_baca_(tahun, 'snap_' + id);
 }
 
+/* ---------- Penyamaran nama penyedia perorangan (data kontrak untuk umum) ----------
+ * Yang tampil untuk umum hanya nama yang dikenali sebagai badan usaha; nama lain disamarkan. Jadi nama baru yang
+ * belum dikenal ikut tersamar. Bila sebuah usaha ikut tersamar, tambahkan namanya ke SITUS_USAHA_DIKENAL.
+ * Repository ini publik: jangan menulis nama orang di sini. Operator melihat nama lengkap lewat getKontrakLengkap. */
+var SITUS_SAMAR = 'Nama disamarkan';
+var SITUS_USAHA_BADAN = /(^|[^A-Z])(PT|CV|UD|TBK|PERSERO|PERUM|PERUMDA|BUMDES|KJSB|KOPERASI|YAYASAN|UNIVERSITAS|BANK|TOKO|HOTEL|KLINIK|APOTEK|RSUD)(?![A-Z])/;
+var SITUS_USAHA_KATA = /(^|[^A-Z])(INDONESIA|MEDIA|MEDIALINK|DIGITAL|SYSTEM|INFORMASI|INFORMATIKA|SOLUSI|SOLUSINDO|SURVEY|SURVEI|GEO|GEOMETRI|GEOTEKNIK|KONSTRUKSI|KONSULTAN|CONSULTAMA|COMMUNICATION|COMNETS|NETWORKING|TELKOM|TELEKOMUNIKASI|DISTRIBUSI|DIAGNOSTIKA|KOMPUT[A-Z]*|TEKNO[A-Z]*|TECHNO[A-Z]*)(?![A-Z])/;
+var SITUS_USAHA_DIKENAL = ['AERO VISI UTAMA', 'ALIF JAYA MANDIRI', 'AMANAH ABADI PEST', 'ANDALAN MAJU BERSAMA', 'CITA MULIA', 'CITRA PRAMITA SEJAHTERA', 'CITRA REKA GRAHA',
+  'DAKARA INTER NASIONAL', 'DUNIA MAYA COMUNICA', 'DZARUNI JAYA SEMESTA', 'ELEXTRA', 'GERHANA TIRTA TRANS', 'GLOBAL PROFEX SYNERGY', 'INDO OTOGENIUS', 'INDOCARE PACIFIC',
+  'KAPIMA RENCANATAMA', 'LIMAS KARYA', 'LIZZAZ TANGGUH SEJAHTERA', 'LONTARA USAHA CELEBES', 'MAMMINASA DECENG', 'MANDALA CIPTA', 'MULTI ADI GUNA', 'NASINDO KOMUNIKA', 'NIAGO',
+  'PANTERO SELARAS UTAMA', 'PRODIA WIDYAHUSADA', 'PUTRADUTA BUANASENTOSA', 'RESOVITA SINERGI', 'RODA SAUDARA SULAWESI', 'SAFARI JAYA', 'SHASTA ADHIJAYA', 'SIMPUL KARYA',
+  'SURYO PLANINDO', 'TIGA NUR PARE', 'TRICON', 'WINOLA UTAMA'];
+/** Nama tanpa bentuk badan usaha, spasi, dan tanda baca: "PT. SERASI AUTORAYA" = "SERASI AUTO RAYA". */
+function sit_intiNama_(v) { return String(v || '').toUpperCase().replace(/(^|[^A-Z])(PT|CV|UD|TBK|PERSERO)(?![A-Z])/g, '$1').replace(/[^A-Z0-9]/g, ''); }
+/** Salinan data kontrak untuk umum. samar = jumlah baris yang namanya disamarkan; pull-data.js hanya menulis data yang punya tanda ini. */
+function sit_samarKontrak_(k) {
+  if (!k || !Array.isArray(k.rows)) return k;
+  var kenal = {}, n = 0, o = {};
+  SITUS_USAHA_DIKENAL.forEach(function (x) { kenal['n' + sit_intiNama_(x)] = 1; });
+  k.rows.forEach(function (r) { if (r && SITUS_USAHA_BADAN.test(String(r.pny || '').toUpperCase())) kenal['n' + sit_intiNama_(r.pny)] = 1; });
+  Object.keys(k).forEach(function (x) { o[x] = k[x]; });
+  o.rows = k.rows.map(function (r) {
+    var nm = String(r && r.pny || '').toUpperCase();
+    if (!nm.trim() || /^PARA PENERIMA /.test(nm) || SITUS_USAHA_BADAN.test(nm) || SITUS_USAHA_KATA.test(nm) || kenal['n' + sit_intiNama_(nm)]) return r;
+    var c = {}; Object.keys(r).forEach(function (x) { c[x] = r[x]; });
+    c.pny = SITUS_SAMAR; n++;
+    return c;
+  });
+  o.samar = n;
+  return o;
+}
+
 /* ---------- Bentuk data "live" publik ---------- */
 function sit_live_(tahun, nama) {
   if (nama === 'dataset') { var ds = sit_datasetUmum_(tahun); return { hasServerData: !!ds, dataset: ds, sig: sit_sig_(ds) }; }
@@ -438,7 +470,7 @@ function sit_live_(tahun, nama) {
   if (nama === 'pnbp') return { pnbp: sit_bacaUmum_(tahun, 'pnbp') };
   if (nama === 'history') return { history: sit_riwayatUmum_(tahun) };
   if (nama === 'akrual') return { akrual: sit_bacaUmum_(tahun, 'akrual') };
-  if (nama === 'kontrak') return { kontrak: sit_bacaUmum_(tahun, 'kontrak') };
+  if (nama === 'kontrak') return { kontrak: sit_samarKontrak_(sit_bacaUmum_(tahun, 'kontrak')) };
   if (nama === 'pok') return { pok: sit_bacaUmum_(tahun, 'pok') };
   if (nama === 'bulan') return { bulan: sit_bacaUmum_(tahun, 'bulan') };
   throw sit_galat_('VALIDATION', 'Nama data tidak dikenal: ' + nama);
@@ -484,7 +516,9 @@ var SITUS_FN = {
   getShat3Fisik: function (t) { return sit_ok_({ fisik: sit_bacaUmum_(t, 'shat3') }); },
   getPnbp: function (t) { return sit_ok_({ pnbp: sit_bacaUmum_(t, 'pnbp') }); },
   getAkrual: function (t) { return sit_ok_({ akrual: sit_bacaUmum_(t, 'akrual') }); },
-  getKontrak: function (t) { return sit_ok_({ kontrak: sit_bacaUmum_(t, 'kontrak') }); },
+  getKontrak: function (t) { return sit_ok_({ kontrak: sit_samarKontrak_(sit_bacaUmum_(t, 'kontrak')) }); },
+  /* Nama penyedia lengkap, khusus Operator. */
+  getKontrakLengkap: function (t, a) { sit_wajibOperator_(a[0]); return sit_ok_({ kontrak: sit_baca_(t, 'kontrak') }); },
   getPok: function (t) { return sit_ok_({ pok: sit_bacaUmum_(t, 'pok') }); },
   getBulan: function (t) { return sit_ok_({ bulan: sit_bacaUmum_(t, 'bulan') }); },
   compareUploadHistory: function (t, a) { return sit_banding_(t, String(a[0] || ''), String(a[1] || '')); },
@@ -649,7 +683,7 @@ var SITUS_FN = {
     delete d.diunggah;
     return sit_kunci_(function () { sit_cekAkrualUsang_(d, sit_baca_(t, 'akrual')); sit_tulis_(t, 'akrual', d); sit_naikVersi_(t, 'akrual'); return sit_ok_({ akrual: true, waktu_unduh: d.waktu_unduh || '' }); });
   },
-  /* Monitoring Data Kontrak (MyIntress). Nama penyedia disimpan (kolom 'pny'); nomor register penyedia TIDAK disimpan. */
+  /* Monitoring Data Kontrak (MyIntress). Nama penyedia disimpan lengkap (kolom 'pny') dan disamarkan saat dibaca umum; nomor register penyedia TIDAK disimpan. */
   saveKontrak: function (t, a) {
     var d = a[0]; sit_wajibOperator_(a[1]);
     if (!d || !Array.isArray(d.rows) || !d.rows.length) return sit_gagal_('Data kontrak kosong.', 'VALIDATION');
@@ -657,7 +691,8 @@ var SITUS_FN = {
     sit_cekTahunData_(d.waktu_unduh, t, 'Data kontrak');
     var KOLOM = ['sat', 'kppn', 'no', 'nrk', 'nrkS', 'stNrk', 'tgl', 'mulai', 'selesai', 'uraian', 'nilai', 'bayar', 'sisa', 'status', 'akun', 'pny'];
     d.rows = d.rows.map(function (r) { var o = {}; KOLOM.forEach(function (k) { if (r[k] != null) o[k] = r[k]; }); return o; });
-    delete d.diunggah;
+    if (d.rows.some(function (r) { return r.pny === SITUS_SAMAR; })) return sit_gagal_('Data ini sudah disamarkan, sehingga nama penyedia asli akan hilang. Unggah berkas Monitoring Data Kontrak dari MyIntress. Data di server tidak diubah.', 'VALIDATION');
+    delete d.diunggah; delete d.samar; delete d.lengkap;
     return sit_kunci_(function () { sit_tulis_(t, 'kontrak', d); sit_naikVersi_(t, 'kontrak'); return sit_ok_({ kontrak: true, waktu_unduh: d.waktu_unduh || '' }); });
   },
   /* Data Detail Penganggaran (POK) per item, 25 satker: sumber angka rincian/RPD; ADK hanya pelengkap nama & keterangan.
@@ -794,7 +829,7 @@ function imporTahunDariSitus_(tahun, jalur, timpa) {
     try { var ak = ambil('akrual-sulsel.json'); if (ak && Array.isArray(ak.coa) && ak.coa.length) { delete ak.diunggah; sit_tulis_(tahun, 'akrual', ak); naik.push('akrual'); } } catch (e) { /* tahun ini belum punya berkas akrual di situs */ }
     try { var bl = ambil('bulan.json'); if (bl && typeof bl === 'object' && Object.keys(bl).length) { sit_tulis_(tahun, 'bulan', bl); naik.push('bulan'); } } catch (e) { /* tahun ini belum punya berkas bulan.json */ }
     try { var pk = ambil('pok.json'); if (pk && pk.sat && Object.keys(pk.sat).length) { delete pk.diunggah; sit_tulis_(tahun, 'pok', pk); naik.push('pok'); } } catch (e) { /* tahun ini belum punya berkas pok.json */ }
-    try { var ko = ambil('kontrak.json'); if (ko && Array.isArray(ko.rows) && ko.rows.length) { delete ko.diunggah; sit_tulis_(tahun, 'kontrak', ko); naik.push('kontrak'); } } catch (e) { /* tahun ini belum punya berkas kontrak di situs */ }
+    try { var ko = ambil('kontrak.json'); if (ko && Array.isArray(ko.rows) && ko.rows.length) { delete ko.diunggah; delete ko.samar; /* nama perorangan dari situs sudah tersamar: unggah ulang kontrak agar lengkap */ sit_tulis_(tahun, 'kontrak', ko); naik.push('kontrak'); } } catch (e) { /* tahun ini belum punya berkas kontrak di situs */ }
     sit_naikVersi_(tahun, naik);
     Logger.log('✅ Impor tahun ' + tahun + ': ' + naik.join(', ') + '. Riwayat ' + hist.length + ' entri. Nama pejabat ADK kosong (situs publik tidak memuatnya); unggah ulang ADK bila perlu.');
   });
