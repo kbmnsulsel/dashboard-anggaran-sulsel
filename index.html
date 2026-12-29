@@ -3089,7 +3089,7 @@ function showView(v){
 let KOD=null,KOB=0;const KO={sat:"",st:"",q:"",al:"",sk:"sisa",sd:-1,busyU:0,busyS:0},KO_LS="dsb_kontrak_"+(window.DSB_TAHUN?DSB_TAHUN.tahun:"");
 const KO_ST=[["SELESAI TEPAT WAKTU","var(--k-good,#16a34a)"],["SELESAI TERLAMBAT","var(--k-mid,#2563eb)"],["BELUM SELESAI","var(--k-warn,#d97706)"],["BELUM SELESAI TERLAMBAT","var(--k-bad,#dc2626)"],["BELUM SELESAI TERLAMBAT TERMIN","var(--k-bad,#dc2626)"]];
 const koHariIni=()=>{const t=new Date();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")};
-const KO_AL={lewat:["Lewat tanggal selesai, masih bersisa",r=>r.sisa>0&&r.selesai&&r.selesai<koHariIni()],dekat:["Jatuh tempo ≤ 7 hari, belum selesai",r=>koBelum(r.status)&&r.sisa>0&&r.selesai>=koHariIni()&&koHari(r.selesai)<=7],
+const KO_AL={lewat:["Lewat tanggal selesai, masih bersisa",r=>r.sisa>=1000&&r.selesai&&r.selesai<koHariIni()],dekat:["Jatuh tempo ≤ 7 hari, belum selesai",r=>koBelum(r.status)&&r.sisa>=1000&&r.selesai>=koHariIni()&&koHari(r.selesai)<=7],
   nrk:["NRK SPAN dan SAKTI tidak sesuai",r=>r.stNrk&&!/^SESUAI$/i.test(r.stNrk)],kecil:["Sisa < Rp 1.000 tetapi belum selesai",r=>koBelum(r.status)&&r.sisa>0&&r.sisa<1000]};
 const koWarna=s=>(KO_ST.find(x=>x[0]===s)||[0,"var(--k-sub,#64748b)"])[1],koBelum=s=>/^BELUM/.test(String(s||""));
 const koBln={januari:1,februari:2,maret:3,april:4,mei:5,juni:6,juli:7,agustus:8,september:9,oktober:10,november:11,desember:12};
@@ -3858,26 +3858,32 @@ function ewHitung(){
   /* 2. serapan di bawah target RPD (di luar blokir) sampai tanggal data */
   const rT=[],pB=new Set(typeof window.pokBeda==="function"?window.pokBeda():[]);if(bl&&window.rpdEf&&typeof ADKS!=="undefined")for(const o of sats){const a=ADKS[o.c];if(!a||!(o.p>0)||pB.has(o.c))continue;const R=window.rpdEf(a),n=new Date(+tData.slice(0,4),bl,0).getDate();
     let t=0;["51","52","53"].forEach(j=>{for(let m=0;m<bl;m++)t+=R[j][m]*(m===bl-1?hr/n:1)});const g=(t-o.r)/o.p*100;if(g>EW_AMBANG.rpd)rT.push(br(o.c,"Serapan "+pf(pc(o.r,o.p))+", target "+pf(pc(t,o.p)),Math.round(t-o.r),"Kurang "+pf(g).replace("%","")+" poin dari rencana penarikan"))}
-  add({k:"rpd",lewati:pB.size,j:"Serapan di bawah target RPD",p:"err",u:"Rp",vl:"Kurang dari target",saran:"Percepat pengajuan SPM. Target = rencana penarikan dana di luar pagu terblokir, dihitung harian sampai tanggal data. Muncul bila tertinggal lebih dari "+EW_AMBANG.rpd+" poin."+(pB.size?" "+pB.size+" satker belum dinilai karena pagu POK-nya belum sama dengan SP2D; perbarui POK.":""),rows:rT,go:["adk","Buka Analisis DIPA"]});
+  add({k:"rpd",kosong:!(typeof ADKS!=="undefined"&&ADKS&&Object.keys(ADKS).length),lewati:pB.size,j:"Serapan di bawah target RPD",p:"err",u:"Rp",vl:"Kurang dari target",saran:"Percepat pengajuan SPM. Target = rencana penarikan dana di luar pagu terblokir, dihitung harian sampai tanggal data. Muncul bila tertinggal lebih dari "+EW_AMBANG.rpd+" poin."+(pB.size?" "+pB.size+" satker belum dinilai karena pagu POK-nya belum sama dengan SP2D; perbarui POK.":""),rows:rT,go:["adk","Buka Analisis DIPA"]});
   /* 3. sisa belanja pegawai menjelang akhir tahun */
   add({k:"peg",j:"Sisa belanja pegawai besar",p:"warn",u:"Rp",vl:"Sisa pagu pegawai",saran:"Hitung kebutuhan gaji dan tunjangan sampai Desember; kelebihannya berisiko tidak terserap. Muncul mulai Oktober bila sisanya lebih dari "+EW_AMBANG.peg+"% pagu belanja pegawai.",
     rows:bl>=10?sats.filter(o=>o.p5>0&&(o.p5-o.r5)/o.p5*100>EW_AMBANG.peg).map(o=>br(o.c,"Sisa "+pf((o.p5-o.r5)/o.p5*100)+" dari pagu belanja pegawai",o.p5-o.r5,"Pagu Rp "+rp(o.p5)+" · realisasi Rp "+rp(o.r5))):[]});
   /* 4-5. kontrak */
   const ko=KOD&&!KOD.vacant?KOD.rows:[],kr=(f,x)=>ko.filter(f).map(r=>br(r.sat,r.uraian+(r.pny?" · "+r.pny:""),r.sisa,x(r)));
-  add({k:"lewat",j:"Kontrak lewat tanggal, belum lunas",p:"err",u:"Rp",vl:"Sisa kontrak",tunggu:tKo,gagal:EW.koSt===3,saran:"Selesaikan serah terima dan pembayaran, atau proses perpanjangan serta denda sesuai ketentuan. Sisa receh perlu dirapikan di SAKTI.",
+  const nR=ko.filter(KO_AL.kecil[1]).length,tR=nR?" "+nf.format(nR)+" kontrak lain hanya bersisa di bawah Rp 1.000 (pembulatan) sehingga tidak dihitung di sini; daftarnya di Monitoring Kontrak.":"",kK=!!KOD&&!ko.length;
+  add({k:"lewat",kosong:kK,j:"Kontrak lewat tanggal, belum lunas",p:"err",u:"Rp",vl:"Sisa kontrak",tunggu:tKo,gagal:EW.koSt===3,saran:"Selesaikan serah terima dan pembayaran, atau proses perpanjangan serta denda sesuai ketentuan."+tR,
     rows:kr(KO_AL.lewat[1],r=>"Selesai "+koTxt(r.selesai)+", lewat "+nf.format(-koHari(r.selesai))+" hari"),go:["kontrak","Buka Monitoring Kontrak","lewat"]});
-  add({k:"dekat",j:"Kontrak jatuh tempo ≤ 7 hari",p:"warn",u:"Rp",vl:"Sisa kontrak",tunggu:tKo,gagal:EW.koSt===3,saran:"Siapkan berita acara serah terima dan SPM sebelum batas pengajuan akhir tahun.",
+  add({k:"dekat",kosong:kK,j:"Kontrak jatuh tempo ≤ 7 hari",p:"warn",u:"Rp",vl:"Sisa kontrak",tunggu:tKo,gagal:EW.koSt===3,saran:"Siapkan berita acara serah terima dan SPM sebelum batas pengajuan akhir tahun."+tR,
     rows:kr(KO_AL.dekat[1],r=>"Selesai "+koTxt(r.selesai)+(koHari(r.selesai)?", "+nf.format(koHari(r.selesai))+" hari lagi":", hari ini")),go:["kontrak","Buka Monitoring Kontrak","dekat"]});
   /* 6. SHAT: keuangan mendahului fisik */
   const F=SHAT3_FISIK&&SHAT3_FISIK.rows||{},fT=SHAT3_FISIK&&SHAT3_FISIK.meta&&SHAT3_FISIK.meta.ts||"";
-  add({k:"shat",j:"SHAT: sertipikat tertinggal dari keuangan",p:"err",u:"bidang",vl:"Belum terbit",saran:"Kejar penerbitan sertipikat (komponen 054). Muncul bila persentase fisik tertinggal lebih dari "+EW_AMBANG.fisik+" poin dari keuangan. Data fisik "+(fT||"-")+".",
+  add({k:"shat",kosong:!Object.keys(F).length,j:"SHAT: sertipikat tertinggal dari keuangan",p:"err",u:"bidang",vl:"Belum terbit",saran:"Kejar penerbitan sertipikat (komponen 054). Muncul bila persentase fisik tertinggal lebih dari "+EW_AMBANG.fisik+" poin dari keuangan. Data fisik "+(fT||"-")+".",
     rows:sats.filter(o=>F[o.c]&&F[o.c].tf>0&&o.sp>0&&o.sr/o.sp*100-F[o.c].d54/F[o.c].tf*100>EW_AMBANG.fisik).map(o=>{const f=F[o.c];return br(o.c,"Sertipikat "+nf.format(f.d54)+" dari "+nf.format(f.tf)+" bidang ("+pf(f.d54/f.tf*100)+")",f.tf-f.d54,"Keuangan "+pf(o.sr/o.sp*100)+" · SK hak "+nf.format(f.d53)+" bidang")})});
   /* 7. akrual yang belum menjadi SP2D */
   const rA=[];if(adaAk){const ak=new Map();akPerCoa().forEach((v,k)=>{const c=k.slice(0,6);ak.set(c,(ak.get(c)||0)+v)});for(const o of sats){const a=ak.get(o.c);if(a!=null&&a-o.r>=EW_AMBANG.akr)rA.push(br(o.c,"Akrual sudah tercatat, SP2D belum terbit",a-o.r,"Akrual Rp "+rp(a)+" · SP2D Rp "+rp(o.r)))}}
-  add({k:"akr",j:"Akrual belum menjadi SP2D",p:"warn",u:"Rp",vl:"Belum SP2D",tunggu:tAk,saran:"Pastikan SPM dan kontraknya diajukan ke KPPN sebelum batas akhir. Muncul mulai Rp "+rp(EW_AMBANG.akr)+" per satker.",rows:rA,go:["akrual","Buka Dashboard Basis Akrual"]});
-  /* 8. SPM bernilai negatif di SAKTI */
-  const rN=[];if(adaAk)for(const [pre,l] of AKR.d16||[])for(const [t,km,sp] of l)if(sp<0){const g=pre.split("."),q=t.split(".");rN.push(br(g[0],g[2]+" "+(M.AK[g[2]]||"")+" · RO "+q[0]+" komponen "+q[1]+"."+q[2]+" item "+q[3],sp,"Komitmen Rp "+rp(km)+" · "+pre+"."+t))}
-  add({k:"spm",j:"SPM bernilai negatif di SAKTI",p:"warn",u:"Rp",vl:"Nilai SPM",tunggu:tAk,saran:"Periksa pencatatan SPM pada item tersebut di SAKTI, misalnya koreksi atau pengembalian yang belum dipasangkan. Hanya terbaca untuk satker dengan berkas 16 segmen.",rows:rN});
+  add({k:"akr",kosong:!!AKR&&!adaAk,j:"Akrual belum menjadi SP2D",p:"warn",u:"Rp",vl:"Belum SP2D",tunggu:tAk,saran:"Pastikan SPM dan kontraknya diajukan ke KPPN sebelum batas akhir. Muncul mulai Rp "+rp(EW_AMBANG.akr)+" per satker.",rows:rA,go:["akrual","Buka Dashboard Basis Akrual"]});
+  /* 8. koreksi SPM yang belum seimbang. Nilai minus di Modul Pembayaran wajar bila Modul Komitmen menutupnya (mis. ralat akun);
+     baru menjadi temuan bila akrual item (komitmen + SPM) lebih kecil daripada SP2D item yang sama. Item tanpa SP2D dihitung nol. */
+  const rN=[];let nN=0;if(adaAk){const m8=[];for(const [pre,l] of AKR.d16||[])for(const [t,km,sp] of l)if(sp<0)m8.push([pre+"."+t,Number(km)||0,sp]);
+    if(m8.length){const Q=new Map(m8.map(q=>[q[0],0]));for(const x of X)if(Array.isArray(x.det))for(const d of x.det){const k=String(d[0]);if(Q.has(k))Q.set(k,Q.get(k)+(Number(d[3])||0))}
+      const m=v=>"Rp "+(v<0?"−":"")+rp(Math.abs(v));
+      for(const [k,km,sp] of m8){const r=Q.get(k),a=km+sp;if(a>=r){nN++;continue}const g=k.split(".");
+        rN.push(br(g[0],g[2]+" "+(M.AK[g[2]]||"")+" · RO "+g[12]+" komponen "+g[13]+"."+g[14]+" item "+g[15],r-a,"Komitmen "+m(km)+" + SPM "+m(sp)+" = "+m(a)+", sedangkan SP2D "+m(r)+" · "+k))}}}
+  add({k:"spm",kosong:!!AKR&&!adaAk,j:"Koreksi SPM belum seimbang",p:"warn",u:"Rp",vl:"Kurang dari SP2D",tunggu:tAk,saran:"Periksa koreksi SPM item ini di SAKTI: ada nilai minus di Modul Pembayaran dan jumlah akrualnya lebih kecil daripada SP2D."+(nN?" "+nf.format(nN)+" item lain juga bernilai minus tetapi sudah ditutup Modul Komitmen, sehingga bukan masalah dan tidak ditampilkan.":""),rows:rN});
   /* 9. data dashboard yang perlu diperbarui */
   const rU=dataUmur().filter(o=>o.d!=null&&o.d>o.b).map(o=>({c:"",n:o.n,t:"Data terakhir "+o.w,v:o.d,x:"Batas wajar "+o.b+" hari"}));
   add({k:"usang",j:"Data dashboard perlu diperbarui",p:"pri",u:"hari",vl:"Tertinggal",saran:"Unduh berkas terbaru lalu unggah sebagai Operator. Umur dihitung terhadap tanggal data SP2D ("+(meta.ts||"-")+").",rows:rU,umum:1});
@@ -3893,13 +3899,13 @@ function ewpView(){
   if(st.ewP===undefined||(st.ewP&&!L.some(o=>o.k===st.ewP)))st.ewP=ada.length?ada[0].o.k:"";
   setH("#ewp_s",`<b>${ada.length}</b> dari ${L.length} hal perlu ditindaklanjuti${EW.sat?" untuk <b>"+esc(satName(EW.sat))+"</b>":""}. Data SP2D ${esc(meta.ts||"-")}.${tunggu?" Data akrual atau kontrak masih dimuat…":""} Klik kartu untuk melihat rinciannya.`);
   box.innerHTML=V.map(({o,R})=>{const n=R.length,ns=new Set(R.map(r=>r.c)).size,t=R.reduce((a,r)=>a+r.v,0),on=st.ewP===o.k,
-      isi=o.tunggu?"Memuat data…":o.gagal?"Data gagal dimuat":!n?(o.lewati?o.lewati+" satker belum dinilai":"Tidak ada temuan"):o.k==="usang"?"terlama "+ewNilai(o,Math.max(...R.map(r=>r.v))):ewRingkas(o,t)+(EW.sat?"":" · "+ns+" satker");
-    return`<button type="button" class="ewp-c ${n?o.p:o.lewati?"pri":"ok"}${on?" on":""}" data-ewp="${o.k}" aria-pressed="${on}"><span class="ewp-j">${esc(o.j)}</span><b>${o.tunggu||o.gagal||(!n&&o.lewati)?"–":n?nf.format(n):"✓"}</b><small>${esc(isi)}</small></button>`}).join("");
+      isi=o.tunggu?"Memuat data…":o.gagal?"Data gagal dimuat":o.kosong?"Data belum ada":!n?(o.lewati?o.lewati+" satker belum dinilai":"Tidak ada temuan"):o.k==="usang"?"terlama "+ewNilai(o,Math.max(...R.map(r=>r.v))):ewRingkas(o,t)+(EW.sat?"":" · "+ns+" satker");
+    return`<button type="button" class="ewp-c ${n?o.p:o.lewati||o.kosong?"pri":"ok"}${on?" on":""}" data-ewp="${o.k}" aria-pressed="${on}"><span class="ewp-j">${esc(o.j)}</span><b>${o.tunggu||o.gagal||(!n&&(o.lewati||o.kosong))?"–":n?nf.format(n):"✓"}</b><small>${esc(isi)}</small></button>`}).join("");
   const c=V.find(v=>v.o.k===st.ewP);
   if(!c)setH("#ewp_d","");
   else{const{o,R}=c,t=R.reduce((a,r)=>a+r.v,0);
     setH("#ewp_d",`<div class="ewp-dh"><h3>${esc(o.j)}</h3>${o.go&&R.length?`<button type="button" class="ov-b" data-ewp-go="${o.k}">${esc(o.go[1])}</button>`:""}</div><p class="sub">${esc(o.saran)}</p>`+
-      (R.length?`<div class="tw tw-tall"><table class="hs ewp-t"><thead><tr><th>${o.umum?"Data":"Satuan kerja"}</th><th>Uraian</th><th class="n">${esc(o.vl)}</th><th>Keterangan</th></tr></thead><tbody>${R.slice(0,200).map(r=>`<tr><td>${esc(r.n)}</td><td class="col-wrap">${esc(r.t)}</td><td class="n"><b>${esc(ewNilai(o,r.v))}</b></td><td class="col-wrap">${esc(r.x)}</td></tr>`).join("")}</tbody>${o.umum?"":`<tfoot><tr><td colspan="2">Total (${nf.format(R.length)} baris${R.length>200?", 200 teratas ditampilkan":""})</td><td class="n">${esc(ewNilai(o,t))}</td><td></td></tr></tfoot>`}</table></div>`:`<p class="sub">${o.tunggu?"Memuat data…":o.gagal?"Data gagal dimuat. Muat ulang halaman.":o.lewati?"Tidak ada temuan pada satker yang sudah dinilai.":"✓ Tidak ada temuan."}</p>`))}
+      (R.length?`<div class="tw tw-tall"><table class="hs ewp-t"><thead><tr><th>${o.umum?"Data":"Satuan kerja"}</th><th>Uraian</th><th class="n">${esc(o.vl)}</th><th>Keterangan</th></tr></thead><tbody>${R.slice(0,200).map(r=>`<tr><td>${esc(r.n)}</td><td class="col-wrap">${esc(r.t)}</td><td class="n"><b>${esc(ewNilai(o,r.v))}</b></td><td class="col-wrap">${esc(r.x)}</td></tr>`).join("")}</tbody>${o.umum?"":`<tfoot><tr><td colspan="2">Total (${nf.format(R.length)} baris${R.length>200?", 200 teratas ditampilkan":""})</td><td class="n">${esc(ewNilai(o,t))}</td><td></td></tr></tfoot>`}</table></div>`:`<p class="sub">${o.tunggu?"Memuat data…":o.gagal?"Data gagal dimuat. Muat ulang halaman.":o.kosong?"Belum dapat dinilai karena datanya belum ada.":o.lewati?"Tidak ada temuan pada satker yang sudah dinilai.":"✓ Tidak ada temuan."}</p>`))}
   /* rekap per satker */
   const G=new Map();L.forEach(o=>{if(!o.umum)ewSaring(o).forEach(r=>{let g=G.get(r.c);if(!g){g={c:r.c,n:r.n,m:new Map()};G.set(r.c,g)}const q=g.m.get(o.k)||{o,n:0,v:0};q.n++;q.v+=r.v;g.m.set(o.k,q)})});
   const A=[...G.values()].map(g=>({...g,b:[...g.m.values()].filter(q=>q.o.p==="err").length})).sort((a,b)=>b.m.size-a.m.size||b.b-a.b||a.n.localeCompare(b.n,"id"));
@@ -3907,7 +3913,7 @@ function ewpView(){
 async function ewExport(){
   const b=document.querySelector("[data-ewp-xls]"),sp=b.querySelector("span");b.disabled=true;sp.textContent="Menyiapkan…";
   try{await window.siapXlsx();const L=ewHitung(),a=[["Early Warning: Perlu Perhatian Satker"],[(EW.sat?satName(EW.sat):"Seluruh satuan kerja")+" · data SP2D "+(meta.ts||"-")],[],["Peringatan","Temuan","Satker","Jumlah","Satuan","Saran"]],d=[["Peringatan","Kode satker","Satuan kerja / data","Uraian","Nilai","Satuan","Arti nilai","Keterangan"]];
-    L.forEach(o=>{const R=ewSaring(o);a.push([o.j,o.tunggu||o.gagal?"data belum dimuat":R.length,o.umum?"":new Set(R.map(r=>r.c)).size,o.umum?"":R.reduce((t,r)=>t+r.v,0),o.u,o.saran]);R.forEach(r=>d.push([o.j,r.c,r.n,r.t,r.v,o.u,o.vl,r.x]))});
+    L.forEach(o=>{const R=ewSaring(o);a.push([o.j,o.tunggu||o.gagal||o.kosong?"data belum dimuat":R.length,o.umum?"":new Set(R.map(r=>r.c)).size,o.umum?"":R.reduce((t,r)=>t+r.v,0),o.u,o.saran]);R.forEach(r=>d.push([o.j,r.c,r.n,r.t,r.v,o.u,o.vl,r.x]))});
     const wb=XLSX.utils.book_new();[["Ringkasan",a,[44,16,10,20,10,110]],["Rincian",d,[42,12,34,70,20,10,22,70]]].forEach(([n,q,w])=>{const s=XLSX.utils.aoa_to_sheet(q);s["!cols"]=w.map(x=>({wch:x}));Object.keys(s).forEach(k=>{if(s[k]&&s[k].t==="n")s[k].z="#,##0"});XLSX.utils.book_append_sheet(wb,s,n)});
     XLSX.writeFile(wb,"Early-Warning_"+(EW.sat||"Sulsel")+"_"+koHariIni()+".xlsx",{compression:true})}
   catch(e){toast("Gagal export: "+esc(errTxt(e)),true)}finally{b.disabled=false;sp.textContent="Export Excel"}}
