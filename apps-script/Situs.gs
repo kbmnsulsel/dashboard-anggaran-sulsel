@@ -81,8 +81,11 @@ var _SIT_FOLDER = {};
 function sit_folderInduk_() {
   if (_SIT_FOLDER.induk) return _SIT_FOLDER.induk;
   var id = sit_prop_('SITUS_FOLDER_ID'), f = null;
-  if (id) { try { f = DriveApp.getFolderById(id); } catch (e) { f = null; } }
-  if (!f) { f = DriveApp.createFolder('Data Situs Dashboard Anggaran'); sit_setProp_('SITUS_FOLDER_ID', f.getId()); }
+  if (id) {
+    /* Folder sudah tercatat tetapi gagal dibuka (mis. Drive terganggu): berhenti. Jangan membuat folder baru, karena semua data akan tampak kosong. */
+    try { f = DriveApp.getFolderById(id); }
+    catch (e) { throw sit_galat_('DRIVE', 'Folder data di Google Drive belum bisa dibuka. Coba lagi beberapa menit lagi. Data tidak diubah.'); }
+  } else { f = DriveApp.createFolder('Data Situs Dashboard Anggaran'); sit_setProp_('SITUS_FOLDER_ID', f.getId()); }
   return (_SIT_FOLDER.induk = f);
 }
 function sit_sub_(induk, nama) {
@@ -243,6 +246,28 @@ function sit_satkerBaris_(ds) {
   return ada;
 }
 function sit_daftarKurang_(kurang) { return kurang.slice(0, 5).join(', ') + (kurang.length > 5 ? ', dan ' + (kurang.length - 5) + ' lainnya' : ''); }
+/* ---------- Pemeriksaan kode & angka unggahan ----------
+ * Kode hanya huruf, angka, dan . * / _ - spasi, supaya isi berkas tidak dapat berjalan sebagai HTML di browser pengunjung.
+ * Situs (kodeAman di index.html) memeriksa hal yang sama. Kode yang belum terpetakan tetap diterima. */
+function sit_kodeAman_(v) { return (typeof v === 'string' || typeof v === 'number') && /^[A-Za-z0-9 .*\/_-]{0,40}$/.test(String(v)); }
+function sit_angka_(v) { return typeof v === 'number' && isFinite(v); }
+function sit_cekKodeSp2d_(ds) {
+  ds.SAT.forEach(function (s, i) {
+    if (!Array.isArray(s) || !/^\d{1,10}$/.test(String(s[0]))) throw sit_galat_('VALIDATION', 'Kode satker tidak valid pada daftar satker ke-' + (i + 1) + '. Data aktif tidak diubah.');
+  });
+  ds.rows.forEach(function (r, i) {
+    var sah = Array.isArray(r) && !!ds.SAT[r[0]] && sit_angka_(r[0]) && r.slice(1, 5).every(sit_kodeAman_) && sit_angka_(r[5]) && sit_angka_(r[6]);
+    if (!sah) throw sit_galat_('VALIDATION', 'Kode atau angka tidak valid pada baris SP2D ke-' + (i + 1) + '. Data aktif tidak diubah.');
+  });
+}
+function sit_cekKodePok_(kode, o) {
+  var kunci = Object.keys(o.sk || {}).concat(Object.keys(o.vo || {}));
+  if (!sit_kodeAman_(o.h || '') || !kunci.every(sit_kodeAman_)) throw sit_galat_('VALIDATION', 'Kode pada data POK satker ' + kode + ' tidak valid. Data aktif tidak diubah.');
+  o.i.forEach(function (r, i) {
+    var sah = Array.isArray(r) && r.slice(0, 8).concat([r[13] || '']).every(sit_kodeAman_) && r.slice(10, 13).every(sit_angka_);
+    if (!sah) throw sit_galat_('VALIDATION', 'Kode atau angka tidak valid pada item POK ke-' + (i + 1) + ' satker ' + kode + '. Data aktif tidak diubah.');
+  });
+}
 /** Tolak unggahan yang satkernya kurang dari data aktif atau datanya lebih lama. Kembali ke versi lama tetap bisa lewat Riwayat > Aktifkan. */
 function sit_cekUnggahan_(baru, aktif) {
   if (!aktif) return;
@@ -374,6 +399,7 @@ var SITUS_FN = {
     if (!Array.isArray(p.rows) || !p.rows.length || !Array.isArray(p.SAT) || !p.SAT.length) return sit_gagal_('Dataset kosong.', 'VALIDATION');
     var meta = p.meta || {};
     sit_cekTahunData_(meta.ts, t, 'Data SP2D');
+    sit_cekKodeSp2d_(p);
     return sit_kunci_(function () {
       var ds = { SAT: p.SAT, rows: p.rows, meta: meta, aud: p.aud || null };
       sit_cekUnggahan_(ds, sit_datasetAktif_(t));
@@ -506,7 +532,12 @@ var SITUS_FN = {
     for (var i = 0; i < kode.length; i++) {
       var o = d.sat[kode[i]];
       if (!/^\d{6}$/.test(kode[i]) || !o || !Array.isArray(o.i) || !o.i.length) return sit_gagal_('Data POK satker ' + kode[i] + ' tidak lengkap.', 'VALIDATION');
+      sit_cekKodePok_(kode[i], o);
     }
+    if (d.rev) Object.keys(d.rev).forEach(function (k) {
+      if (!/^\d{6}$/.test(k) || !d.rev[k] || !Array.isArray(d.rev[k].i)) throw sit_galat_('VALIDATION', 'Data POK revisi satker ' + k + ' tidak lengkap.');
+      sit_cekKodePok_(k, d.rev[k]);
+    });
     if (d.tahun && Number(d.tahun) !== Number(t)) return sit_gagal_('Data POK untuk tahun ' + d.tahun + ', sedangkan tahun yang dipilih ' + t + '.', 'TAHUN_BEDA');
     if (JSON.stringify(d).length > 8 * 1024 * 1024) return sit_gagal_('Data POK terlalu besar (maks 8 MB).', 'VALIDATION');
     delete d.diunggah;
