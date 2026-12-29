@@ -4,6 +4,8 @@
  * Melayani protokol yang dipakai adaptor.js dan tools/pull-data.js:
  *   POST text/plain {fn, args, tahun}      → {success, data, message}
  *   GET  ?action=ver|live|tahun|compare|baseline|ping&tahun=YYYY
+ * Berkas ini satu-satunya kode di project server dashboard. Aplikasi admin lama ada di project
+ * "Dashboard Anggaran Backend"; jangan digabung lagi ke sini. Izin project: appsscript.json.
  *
  * Penyimpanan: Google Drive, folder "Data Situs Dashboard Anggaran"/<tahun>/
  *   dataset.json.gz, adk.json.gz, shat3.json.gz, monthly.json.gz,
@@ -475,6 +477,21 @@ function sit_live_(tahun, nama) {
   if (nama === 'bulan') return { bulan: sit_bacaUmum_(tahun, 'bulan') };
   throw sit_galat_('VALIDATION', 'Nama data tidak dikenal: ' + nama);
 }
+
+/* =====================================================================
+ * Pintu masuk web app
+ * ===================================================================== */
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  return sit_balas_(situsGet_(p.action ? p : { action: 'ping' }));
+}
+function doPost(e) {
+  var req = null;
+  try { req = JSON.parse(e.postData.contents); } catch (x) { req = null; }
+  if (!req || typeof req !== 'object') return sit_balas_(sit_gagal_('Format permintaan tidak valid.', 'VALIDATION'));
+  return sit_balas_(situsPost_(req));
+}
+function sit_balas_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 /* =====================================================================
  * GET publik

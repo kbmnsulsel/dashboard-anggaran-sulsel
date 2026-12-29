@@ -17,7 +17,8 @@ Tampilan, fitur, dan data sama dengan dashboard Apps Script. Bedanya:
 | `pustaka/` | Pustaka PDF, PowerPoint, Excel, ZIP, dan grafik; versi dan sidik jari di `pustaka/VERSI.txt` |
 | `vercel.json` | Header keamanan situs di Vercel (CSP masih mode laporan) |
 | `tools/pull-data.js` | Menarik data publik dari API (per tahun bila server mendukung) |
-| `apps-script/Situs.gs` | Modul server Apps Script: API situs dengan data per tahun anggaran |
+| `apps-script/Situs.gs` | Seluruh kode server Apps Script: pintu masuk dan API situs dengan data per tahun anggaran |
+| `apps-script/appsscript.json` | Pengaturan project Apps Script; izinnya hanya Google Drive (menyimpan data) dan permintaan keluar (`imporData2026`) |
 | `.github/workflows/sync-data.yml` | Sinkron otomatis tiap ±20 menit |
 
 ## Keamanan
