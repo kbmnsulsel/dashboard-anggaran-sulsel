@@ -23,8 +23,10 @@ Tampilan, fitur, dan data sama dengan dashboard Apps Script. Bedanya:
 ## Keamanan
 
 - Tidak ada token, kata sandi, atau kode Operator di repository ini. Semuanya hanya ada di Script Properties Apps Script.
-- Data pribadi pejabat (KPA, Bendahara, PPSPM, NPWP, email) dikosongkan di data publik; `pull-data.js` menolak menyimpan bila ada yang terisi.
+- Data pribadi pejabat (KPA, Bendahara, PPSPM, NPWP, email) tidak dimuat di data publik. Data itu hanya ada di ADK, yang tidak ditarik oleh `pull-data.js` dan hanya dilayani server kepada Operator yang sudah masuk.
 - Sesi Operator berlaku paling lama 12 jam dan hanya di tab tempat masuk; tombol "Keluar di Browser Ini" juga mencabutnya di server.
+- Permintaan umum ke server dilayani lewat cache 10 menit yang kuncinya memuat versi data, jadi unggahan baru tetap langsung terlihat.
+- Jangan menambahkan halaman HTML (`HtmlService`) ke project Apps Script ini, karena fungsi pengelola seperti `pasangKodeOperator()` akan dapat dipanggil pengunjung.
 - Email pengunggah disamarkan; tautan Drive berkas mentah hanya untuk Operator.
 
 ## Memperbarui data

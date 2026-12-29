@@ -142,11 +142,14 @@ async function tarikTahun(tahun, dir) {
   let info = null;
   try { info = await get({ action: 'tahun' }); } catch (e) { info = null; }
   if (!info || !Array.isArray(info.ada)) { await tarikTahun(0, ''); return; }
-  const daftar = [...new Set([T_AKTIF, ...info.ada])].sort();
+  /* Tahun dari server menjadi nama folder: hanya bilangan bulat 2020-2035 yang diterima (sama dengan batas di Situs.gs). */
+  const sah = info.ada.filter(t => Number.isInteger(t) && t >= 2020 && t <= 2035);
+  if (sah.length !== info.ada.length) console.log('Ada tahun tidak valid dari server: diabaikan.');
+  const daftar = [...new Set([T_AKTIF, ...sah])].sort();
   for (const t of daftar) {
     const dir = t === T_AKTIF ? '' : t + '/';
     /* tahun tanpa data di server dan tanpa folder di situs: lewati (adaptor menampilkan kosong) */
-    if (t !== T_AKTIF && !info.ada.includes(t)) continue;
+    if (t !== T_AKTIF && !sah.includes(t)) continue;
     await tarikTahun(t, dir);
   }
   if (TAHUN_ISI.length) writeIfChanged('tahun.js', 'window.DSB_TAHUN_ISI=' + JSON.stringify(TAHUN_ISI.sort()) + ';\n');

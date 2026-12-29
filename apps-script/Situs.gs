@@ -25,6 +25,10 @@
  *   pasangKodeOperator()  — isi Script Property KODE_OPERATOR_BARU dulu
  *   imporData2026()       — salin data 2026 dari situs ke server ini (sekali)
  *   cekSitus()            — ringkasan isi server per tahun (tanpa rahasia)
+ *
+ * JANGAN menambahkan halaman HTML (HtmlService) ke project ini. Dengan halaman HTML, setiap fungsi
+ * tanpa garis bawah di akhir namanya, termasuk ketiga fungsi di atas, dapat dipanggil pengunjung lewat
+ * google.script.run tanpa Kode Operator. Server ini cukup membalas JSON.
  * ===================================================================== */
 
 var SITUS_TAHUN_AKTIF_BAWAAN = 2027;
@@ -116,11 +120,14 @@ function sit_berkas_(folder, nama) {
   out.sort(function (a, b) { return b.getLastUpdated().getTime() - a.getLastUpdated().getTime(); });
   return out;
 }
-function sit_baca_(tahun, nama) {
+function sit_ambilGz_(tahun, nama) {
   var f = sit_berkas_(sit_folder_(tahun), nama + '.json.gz')[0];
-  if (!f) return null;
-  var blob = f.getBlob().setContentType('application/x-gzip');
-  return JSON.parse(Utilities.ungzip(blob).getDataAsString('UTF-8'));
+  return f ? f.getBlob().setContentType('application/x-gzip') : null;
+}
+function sit_bukaGz_(blob) { return JSON.parse(Utilities.ungzip(blob).getDataAsString('UTF-8')); }
+function sit_baca_(tahun, nama) {
+  var gz = sit_ambilGz_(tahun, nama);
+  return gz ? sit_bukaGz_(gz) : null;
 }
 function sit_tulis_(tahun, nama, obj) {
   var folder = sit_folder_(tahun, true), fn = nama + '.json.gz';
@@ -154,6 +161,52 @@ function sit_tahunAda_() {
     if (SITUS_NAMA.some(function (n) { return v[n] !== '0'; })) out.push(Number(m[1]));
   });
   return out.sort();
+}
+
+/* ---------- Baca untuk umum, lewat cache ----------
+ * Permintaan tanpa login tidak membuka Drive berulang kali, supaya kuota Apps Script tidak habis oleh orang luar.
+ * Kunci cache memuat versi data, jadi unggahan baru langsung terbaca. Proses simpan tetap memakai sit_baca_ (langsung dari Drive).
+ * Cache yang hilang atau rusak tidak berbahaya: data dibaca lagi dari Drive. */
+var SITUS_CACHE_DETIK = 600, SITUS_CACHE_POTONG = 90000, SITUS_CACHE_MAKS = 15;
+function sit_bacaUmum_(tahun, nama) {
+  var c = CacheService.getScriptCache(), ver = sit_versi_(tahun)[nama], k = ['U', tahun, nama, ver].join('|'), i;
+  try {
+    var n = c.get(k);
+    if (n === '-') return null;
+    if (Number(n) > 0) {
+      var ks = []; for (i = 0; i < Number(n); i++) ks.push(k + '|' + i);
+      var ada = c.getAll(ks);
+      if (ks.every(function (x) { return ada[x]; })) return sit_bukaGz_(Utilities.newBlob(Utilities.base64Decode(ks.map(function (x) { return ada[x]; }).join('')), 'application/x-gzip', nama + '.json.gz'));
+    }
+  } catch (e) { /* cache tidak terbaca: lanjut ke Drive */ }
+  var gz = sit_ambilGz_(tahun, nama);
+  if (!gz) {
+    /* Hanya data yang memang belum pernah diunggah yang dicatat kosong. */
+    if (ver === '0') try { c.put(k, '-', SITUS_CACHE_DETIK); } catch (e) {}
+    return null;
+  }
+  try {
+    var teks = Utilities.base64Encode(gz.getBytes()), jml = Math.ceil(teks.length / SITUS_CACHE_POTONG), isi = {};
+    if (jml <= SITUS_CACHE_MAKS) {
+      for (i = 0; i < jml; i++) isi[k + '|' + i] = teks.slice(i * SITUS_CACHE_POTONG, (i + 1) * SITUS_CACHE_POTONG);
+      c.putAll(isi, SITUS_CACHE_DETIK); c.put(k, String(jml), SITUS_CACHE_DETIK);
+    }
+  } catch (e) { /* gagal menyimpan ke cache tidak mengganggu pembacaan */ }
+  return sit_bukaGz_(gz);
+}
+function sit_datasetUmum_(tahun) { return sit_datasetSah_(sit_bacaUmum_(tahun, 'dataset')); }
+function sit_riwayatUmum_(tahun) { var h = sit_bacaUmum_(tahun, 'history'); return Array.isArray(h) ? h : []; }
+/** Total per satker satu versi riwayat. Nomor yang tidak ada di riwayat ditolak tanpa membuka Drive. */
+function sit_ringkasVersi_(tahun, id) {
+  var aktif = id === '__ACTIVE__';
+  if (!aktif && !sit_riwayatUmum_(tahun).some(function (h) { return h.id === id && h.hasSnap !== false; })) return null;
+  var c = CacheService.getScriptCache(), k = ['R', tahun, aktif ? 'aktif-' + sit_versi_(tahun).dataset : id].join('|');
+  try { var ada = c.get(k); if (ada) return JSON.parse(ada); } catch (e) {}
+  var ds = aktif ? sit_datasetUmum_(tahun) : sit_bacaVersi_(tahun, id);
+  if (!ds) return null;
+  var o = { sat: sit_totalSatker_(ds), ts: (ds.meta || {}).ts || '' };
+  try { c.put(k, JSON.stringify(o), SITUS_CACHE_DETIK); } catch (e) {}
+  return o;
 }
 
 /* ---------- Kunci tulis ---------- */
@@ -251,10 +304,8 @@ function sit_sig_(ds) {
   var m = ds.meta || {};
   return [String(m.src || ''), String(m.ts || ''), ds.rows.length, Array.isArray(ds.SAT) ? ds.SAT.length : 0].join('|');
 }
-function sit_datasetAktif_(tahun) {
-  var d = sit_baca_(tahun, 'dataset');
-  return d && Array.isArray(d.rows) && d.rows.length ? d : null;
-}
+function sit_datasetSah_(d) { return d && Array.isArray(d.rows) && d.rows.length ? d : null; }
+function sit_datasetAktif_(tahun) { return sit_datasetSah_(sit_baca_(tahun, 'dataset')); }
 /* ---------- Snapshot realisasi bulanan (kolom Periode Lalu / Periode Ini menu Rincian) ----------
  * bulan = { 'YYYY-MM': { ts, src, w, s: { satker: { 'keg.kro.ro.komp.subkomp|akun|sd': realisasi } } } }
  * Satu entri per bulan data; diisi otomatis dari unggahan SP2D terbaru bulan itu. */
@@ -380,16 +431,16 @@ function sit_bacaVersi_(tahun, id) {
 
 /* ---------- Bentuk data "live" publik ---------- */
 function sit_live_(tahun, nama) {
-  if (nama === 'dataset') { var ds = sit_datasetAktif_(tahun); return { hasServerData: !!ds, dataset: ds, sig: sit_sig_(ds) }; }
+  if (nama === 'dataset') { var ds = sit_datasetUmum_(tahun); return { hasServerData: !!ds, dataset: ds, sig: sit_sig_(ds) }; }
   if (nama === 'adk') return { adk: {} }; /* ADK dapat memuat data pejabat: tidak dilayani untuk umum (getAdkDatasets, khusus Operator) */
-  if (nama === 'shat3') return { fisik: sit_baca_(tahun, 'shat3') };
-  if (nama === 'monthly') return { monthly: sit_baca_(tahun, 'monthly') };
-  if (nama === 'pnbp') return { pnbp: sit_baca_(tahun, 'pnbp') };
-  if (nama === 'history') return { history: sit_riwayat_(tahun) };
-  if (nama === 'akrual') return { akrual: sit_baca_(tahun, 'akrual') };
-  if (nama === 'kontrak') return { kontrak: sit_baca_(tahun, 'kontrak') };
-  if (nama === 'pok') return { pok: sit_baca_(tahun, 'pok') };
-  if (nama === 'bulan') return { bulan: sit_baca_(tahun, 'bulan') };
+  if (nama === 'shat3') return { fisik: sit_bacaUmum_(tahun, 'shat3') };
+  if (nama === 'monthly') return { monthly: sit_bacaUmum_(tahun, 'monthly') };
+  if (nama === 'pnbp') return { pnbp: sit_bacaUmum_(tahun, 'pnbp') };
+  if (nama === 'history') return { history: sit_riwayatUmum_(tahun) };
+  if (nama === 'akrual') return { akrual: sit_bacaUmum_(tahun, 'akrual') };
+  if (nama === 'kontrak') return { kontrak: sit_bacaUmum_(tahun, 'kontrak') };
+  if (nama === 'pok') return { pok: sit_bacaUmum_(tahun, 'pok') };
+  if (nama === 'bulan') return { bulan: sit_bacaUmum_(tahun, 'bulan') };
   throw sit_galat_('VALIDATION', 'Nama data tidak dikenal: ' + nama);
 }
 
@@ -419,8 +470,8 @@ function situsGet_(p) {
 var SITUS_FN = {
   /* --- baca --- */
   getInitialServerData: function (t, a) {
-    var tok = a[0], csig = a[1], ds = sit_datasetAktif_(t), sig = sit_sig_(ds);
-    var base = { configured: true, hasServerData: !!ds, history: sit_riwayat_(t), info: { tahun: t }, security: sit_keamanan_(tok) };
+    var tok = a[0], csig = a[1], ds = sit_datasetUmum_(t), sig = sit_sig_(ds);
+    var base = { configured: true, hasServerData: !!ds, history: sit_riwayatUmum_(t), info: { tahun: t }, security: sit_keamanan_(tok) };
     if (!ds) { base.dataset = null; return sit_ok_(base); }
     if (csig && String(csig) === sig) { base.dataset = null; base.unchanged = true; return sit_ok_(base, 'OK (data tidak berubah)'); }
     base.dataset = ds; base.unchanged = false; base.sig = sig;
@@ -429,13 +480,13 @@ var SITUS_FN = {
   getAdkDatasets: function (t, a) {
     return sit_ok_({ adk: sit_terpasang_() && sit_tokenSah_(a[0]) ? sit_baca_(t, 'adk') || {} : {} });
   },
-  getMonthlyRealisasi: function (t) { return sit_ok_({ monthly: sit_baca_(t, 'monthly') }); },
-  getShat3Fisik: function (t) { return sit_ok_({ fisik: sit_baca_(t, 'shat3') }); },
-  getPnbp: function (t) { return sit_ok_({ pnbp: sit_baca_(t, 'pnbp') }); },
-  getAkrual: function (t) { return sit_ok_({ akrual: sit_baca_(t, 'akrual') }); },
-  getKontrak: function (t) { return sit_ok_({ kontrak: sit_baca_(t, 'kontrak') }); },
-  getPok: function (t) { return sit_ok_({ pok: sit_baca_(t, 'pok') }); },
-  getBulan: function (t) { return sit_ok_({ bulan: sit_baca_(t, 'bulan') }); },
+  getMonthlyRealisasi: function (t) { return sit_ok_({ monthly: sit_bacaUmum_(t, 'monthly') }); },
+  getShat3Fisik: function (t) { return sit_ok_({ fisik: sit_bacaUmum_(t, 'shat3') }); },
+  getPnbp: function (t) { return sit_ok_({ pnbp: sit_bacaUmum_(t, 'pnbp') }); },
+  getAkrual: function (t) { return sit_ok_({ akrual: sit_bacaUmum_(t, 'akrual') }); },
+  getKontrak: function (t) { return sit_ok_({ kontrak: sit_bacaUmum_(t, 'kontrak') }); },
+  getPok: function (t) { return sit_ok_({ pok: sit_bacaUmum_(t, 'pok') }); },
+  getBulan: function (t) { return sit_ok_({ bulan: sit_bacaUmum_(t, 'bulan') }); },
   compareUploadHistory: function (t, a) { return sit_banding_(t, String(a[0] || ''), String(a[1] || '')); },
   getPaparanBaseline: function (t, a) { return sit_baseline_(t, String(a[0] || '')); },
   getPaparanAset: function () { return sit_gagal_('Aset Paparan dilayani oleh situs (data/paparan-aset.txt).', 'VALIDATION'); },
@@ -669,21 +720,21 @@ function situsPost_(req) {
 
 /* ---------- Banding riwayat & baseline Paparan ---------- */
 function sit_banding_(tahun, idT, idP) {
-  var dt = sit_bacaVersi_(tahun, idT);
+  var dt = sit_ringkasVersi_(tahun, idT);
   if (!dt) return sit_gagal_('Arsip versi yang dibandingkan tidak tersimpan di server.', 'NOT_FOUND');
-  var out = { targetSatkers: sit_totalSatker_(dt) };
+  var out = { targetSatkers: dt.sat };
   if (idP === '__DEFAULT__') { out.prevIsDefault = true; return sit_ok_(out); }
-  var dp = sit_bacaVersi_(tahun, idP);
+  var dp = sit_ringkasVersi_(tahun, idP);
   if (!dp) { out.prevMissing = true; return sit_ok_(out); }
-  out.prevSatkers = sit_totalSatker_(dp);
+  out.prevSatkers = dp.sat;
   return sit_ok_(out);
 }
 function sit_baseline_(tahun, id) {
-  var ds = sit_bacaVersi_(tahun, id);
-  if (!ds) return sit_gagal_('Arsip versi ini tidak tersimpan di server.', 'NOT_FOUND');
+  var v = sit_ringkasVersi_(tahun, id);
+  if (!v) return sit_gagal_('Arsip versi ini tidak tersimpan di server.', 'NOT_FOUND');
   var sat = {};
-  sit_totalSatker_(ds).forEach(function (s) { sat[s.code] = [s.p, s.r]; });
-  return sit_ok_({ sat: sat, ts: (ds.meta || {}).ts || '' });
+  v.sat.forEach(function (s) { sat[s.code] = [s.p, s.r]; });
+  return sit_ok_({ sat: sat, ts: v.ts });
 }
 function sit_rapikanSnap_(tahun, hist) {
   var ber = hist.filter(function (h) { return h.hasSnap; });
