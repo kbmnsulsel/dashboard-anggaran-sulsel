@@ -1210,7 +1210,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     </button>
     <button class="nav-btn" data-view="ilaspp" type="button">
       <span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l6-3 10 4-3 12-11-2z"/><path d="M10 4l1 7 7 2M11 11l-5 7"/></svg></span>
-      <span>Fisik ILASPP</span>
+      <span>ILASPP</span>
     </button>
     <button class="nav-btn" data-view="hist" type="button">
       <span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></span>
@@ -1512,19 +1512,37 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       <div id="ko_body"></div>
     </section>
   </div>
-  <!-- Module View: Fisik ILASPP (target dan realisasi fisik per kantor pertanahan) -->
+  <!-- Module View: ILASPP (fisik dan keuangan akrual per kantor pertanahan) -->
   <div class="view" data-view="ilaspp" hidden>
     <section class="card" id="ilaspp">
       <style>
-#ilaspp .il-kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:12px 0}
-#ilaspp .il-k{background:var(--k-card2,var(--raised));border:1px solid var(--k-line,var(--line));border-radius:12px;padding:12px 14px;min-width:0}
-#ilaspp .il-k span{display:block;font-size:12px;font-weight:600;color:var(--k-sub,var(--muted))}
-#ilaspp .il-k b{display:block;font-size:19px;margin:6px 0 3px;overflow-wrap:anywhere}
-#ilaspp .il-k small{display:block;font-size:11.5px;color:var(--k-sub,var(--muted))}
+#ilaspp #il_ket{font-size:13px;color:var(--text);flex:1 1 320px;min-width:0}
+#ilaspp .il-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0 14px}
+#ilaspp .il-p{border:1px solid var(--k-line,var(--line));border-radius:12px;padding:16px 18px;min-width:0;display:flex;flex-direction:column}
+#ilaspp .il-h{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+#ilaspp .il-h h4{margin:0;font-size:14.5px;font-weight:700}
+#ilaspp .il-h span{font-size:12px;color:var(--k-sub,var(--muted))}
+#ilaspp .il-m{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;margin:12px 0 10px}
+#ilaspp .il-m b{font-size:30px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+#ilaspp .il-m span{font-size:13px}
+#ilaspp .il-tr{height:8px;border-radius:4px;background:var(--k-line,var(--line));overflow:hidden}
+#ilaspp .il-tr i{display:block;height:100%;border-radius:4px}
+#ilaspp .il-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:16px 0 0}
+#ilaspp .il-f dt{font-size:12px;color:var(--k-sub,var(--muted))}
+#ilaspp .il-f dd{margin:2px 0 0;font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#ilaspp .il-f small{display:block;font-size:11.5px;font-weight:400;color:var(--k-sub,var(--muted));margin-top:1px}
+#ilaspp .il-kg{margin-bottom:18px}
+#ilaspp .il-kr{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(90px,1fr) 215px 64px;gap:4px 16px;align-items:center;padding:9px 0;border-top:1px solid var(--k-line,var(--line));font-size:12.5px}
+#ilaspp .il-h+.il-kr{border-top:0;margin-top:4px}
+#ilaspp .il-kr small{color:var(--k-sub,var(--muted));font-size:11.5px;margin-left:6px;white-space:nowrap}
+#ilaspp .il-kr em{font-style:normal;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+#ilaspp .il-th{display:flex;justify-content:space-between;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:10px}
+#ilaspp .il-th h4{margin:0;font-size:14.5px;font-weight:700}
+#ilaspp .il-g{text-align:center;font-weight:700}
 #ilaspp .il-tw{overflow-x:auto;border:1px solid var(--k-line,var(--line));border-radius:12px}
 #ilaspp table{width:100%;border-collapse:collapse;font-size:12.5px}
 #ilaspp th,#ilaspp td{padding:8px 10px;border-bottom:1px solid var(--k-line,var(--line));text-align:left}
-#ilaspp thead th{background:var(--k-card2,var(--raised));font-size:11.5px;vertical-align:bottom}
+#ilaspp thead th{white-space:nowrap;background:var(--k-card2,var(--raised));font-size:11.5px;vertical-align:bottom}
 #ilaspp thead th:not(.il-1){position:static}
 #ilaspp thead button{all:unset;cursor:pointer}
 #ilaspp thead button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -1538,21 +1556,21 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 #ilaspp .il-pb{display:inline-flex;align-items:center;gap:6px}
 #ilaspp .il-pb i{display:block;width:54px;height:6px;border-radius:3px;background:var(--k-line,var(--line));overflow:hidden}
 #ilaspp .il-pb i b{display:block;height:100%}
-#ilaspp .il-pb em{font-style:normal;font-weight:700;min-width:52px;text-align:right}
+#ilaspp .il-pb em{font-style:normal;font-weight:700;min-width:60px;text-align:right}
 #ilaspp .il-cat{margin:10px 0 0;font-size:12px}
-@media (max-width:1100px){#ilaspp .il-kpi{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:640px){#ilaspp .il-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}#ilaspp .il-k:last-child{grid-column:1/-1}#ilaspp .il-k b{font-size:17px}#ilaspp td:first-child{white-space:normal;min-width:104px}}
+@media (max-width:1240px){#ilaspp .il-pb i{display:none}#ilaspp thead th.n,#ilaspp td:first-child{white-space:normal}}
+@media (max-width:900px){#ilaspp .il-duo{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){#ilaspp .il-p{padding:14px}#ilaspp .il-m b{font-size:26px}#ilaspp .il-kr{grid-template-columns:minmax(0,1fr) auto}#ilaspp .il-kr .il-tr{grid-column:1/-1;grid-row:3}#ilaspp .il-kr>span:first-child{grid-column:1/-1}#ilaspp .il-kr .n{text-align:left;white-space:normal}#ilaspp td:first-child{white-space:normal;min-width:104px}#ilaspp .il-g,#ilaspp td.il-b{text-align:left}}
       </style>
-      <div class="rb-h"><h3>Fisik ILASPP</h3><span class="ek-path">Pengukuran dan pemetaan bidang tanah, dalam hektare (ha)</span></div>
-      <div class="sub" id="il_ket" style="font-size:13px;color:var(--text);margin-bottom:6px"></div>
+      <div class="rb-h"><h3>ILASPP</h3><span class="ek-path">Realisasi fisik dan keuangan per kantor, sumber dana PLN</span></div>
       <div class="ek-bar">
-        <span class="ek-hint">Klik judul kolom untuk mengurutkan.</span>
+        <span class="sub" id="il_ket"></span>
         <span class="ek-note" id="il_note" role="status" hidden></span>
         <span class="ek-acts">
           <input type="file" id="il_file" accept=".xlsx,.xls,.csv" hidden>
-          <button type="button" class="ek-b op-only" data-il-fmt title="Unduh berkas Excel berisi daftar kantor dan targetnya; tinggal isi realisasi, lalu unggah"><span>Format isian</span></button>
-          <button type="button" class="ek-b op-only" data-il-upd title="Unggah laporan target dan realisasi fisik ILASPP (.xlsx, .xls, .csv)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Update data</span></button>
-          <button type="button" class="ek-b" data-il-xls title="Export tabel ini ke Excel (.xlsx)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Export</span></button>
+          <button type="button" class="ek-b op-only" data-il-fmt title="Unduh berkas Excel berisi daftar kantor dan targetnya; tinggal isi realisasi, lalu unggah"><span>Format isian fisik</span></button>
+          <button type="button" class="ek-b op-only" data-il-upd title="Unggah laporan target dan realisasi fisik ILASPP (.xlsx, .xls, .csv)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Update fisik</span></button>
+          <button type="button" class="ek-b" data-il-xls title="Export fisik dan keuangan ILASPP ke Excel (.xlsx)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Export</span></button>
         </span>
       </div>
       <div id="il_body"></div>
@@ -3985,34 +4003,51 @@ async function akrualView(){
   const t=akGambar();
   cat.innerHTML=`Pagu efektif sama dengan Ringkasan Eksekutif (pagu DIPA dikurangi blokir). Realisasi akrual = komitmen + SPM nonkontraktual dari MyIntress (Ketersediaan Dana 16 Segmen SAKTI, unduh ${AKR.waktu_unduh||"-"}); angka tidak dibulatkan atau dibagi ulang.${KRT?` Kode COA yang akrual SAKTI-nya lebih kecil dari SP2D dihitung sebesar SP2D-nya (tanda ▲); akrual SAKTI sebelum koreksi <b id="ak_asli"></b>.`:""} Lock pagu = bagian pagu yang masih dalam proses revisi sehingga belum dapat digunakan (termasuk di dalam sisa pagu). ${LKT.L.pok.length?`Untuk <b>${LKT.L.pok.length} satker</b> (${LKT.L.pok.map(esc).join(", ")}) angkanya dari <b>POK revisi</b> yang diunggah di menu Analisis DIPA (penurunan pagu efektif item belanja non-pegawai dibanding POK berlaku)${LKT.L.lepas?`, termasuk Rp ${rp(LKT.L.lepas)} yang kode COA-nya belum ada di data akrual`:""}; satker lain`:"Angkanya"} dari berkas yang sama. Sisa dapat digunakan = sisa pagu dikurangi lock pagu. Klik RO untuk melihat komponen, sub komponen, dan akunnya, lalu klik akun untuk melihat itemnya. Uraian item diambil dari POK dengan mencocokkan pagu; tanda ≈ berarti beberapa item berpagu sama sehingga uraiannya perkiraan.`;
   akKet(t)}
-/* ===== Fisik ILASPP =====
+/* ===== ILASPP: fisik dan keuangan =====
    Target POK = volume RO 6413.QAB.U29 (pengukuran dan pemetaan bidang tanah, ha) pada satker yang RO itu bersumber dana B (pinjaman).
-   Target dan realisasi laporan diunggah Operator (saveIlaspp) dan disimpan per tahun; kantor yang tidak ada di laporan tampil "belum dilaporkan", bukan 0%.
-   Pagu dan SP2D ILASPP = seluruh baris bersumber dana B. Serapan SP2D adalah keuangan, tidak dipakai sebagai capaian fisik. */
-const IL_RO="6413.QAB.U29",IL={d:null,st:0,sk:"nm",sd:1,b:0,busy:0};
-const ilHa=v=>new Intl.NumberFormat("id-ID",{maximumFractionDigits:2}).format(v),ilTgl=()=>IL.d&&IL.d.meta?koTxt(ewTgl(IL.d.meta.ts)):"",ilTglUang=()=>koTxt(ewTgl(meta.ts));
+   Target dan realisasi fisik diunggah Operator (saveIlaspp) dan disimpan per tahun; kantor yang tidak ada di laporan tampil "belum dilaporkan", bukan 0%.
+   Keuangan = seluruh baris bersumber dana B. Pagu dari data SP2D, realisasi dari Realisasi Akrual (akD16: komitmen + SPM nonkontraktual + koreksi SP2D), sehingga sama dengan menu itu.
+   Serapan keuangan tidak pernah dipakai sebagai capaian fisik. */
+const IL_RO="6413.QAB.U29",IL={d:null,st:0,sk:"nm",sd:1,b:0,busy:0,tab:"gab"};
+const ilHa=v=>new Intl.NumberFormat("id-ID",{maximumFractionDigits:2}).format(v),ilTgl=()=>IL.d&&IL.d.meta?koTxt(ewTgl(IL.d.meta.ts)):"",ilTglUang=()=>AKR?koTxt(ewTgl(AKR.waktu_unduh)):"";
 function ilMuat(){
   if(IL.st===1||IL.st===2)return;IL.st=1;
   google.script.run.withSuccessHandler(r=>{const d=r&&r.success&&r.data&&r.data.ilaspp;IL.d=d&&d.rows&&Object.keys(d.rows).length?d:null;IL.st=2;ilSegar()})
     .withFailureHandler(()=>{IL.st=3;ilSegar()}).getIlaspp()}
 function ilSegar(){const v=document.querySelector('.view[data-view="ilaspp"]');if(v&&!v.hidden)ilGambar();opMenu()}
-/* Satu baris per kantor: tp target POK, tl target laporan, r realisasi (null = belum dilaporkan), t target yang dipakai menghitung capaian. */
+/* Satu baris per kantor. Fisik: tp target POK, tl target laporan, r realisasi (null = belum dilaporkan), t target yang dipakai menghitung capaian, tg = t hanya bila sudah dilaporkan.
+   Keuangan: p pagu, km komitmen, sp SPM nonkontraktual, kr koreksi SP2D, ak akrual (null = satker belum punya data akrual), ss sisa pagu, rl SP2D. G = keuangan per kegiatan (RO). */
 function ilBaris(){
-  const P=typeof window.pokData==="function"?window.pokData():null,m=new Map(),D=IL.d?IL.d.rows:{},uang={p:0,r:0};
-  const o=k=>{if(!m.has(k))m.set(k,{k,nm:satName(k),tp:null,tl:null,r:null,p:0,rl:0});return m.get(k)};
+  const P=typeof window.pokData==="function"?window.pokData():null,m=new Map(),D=IL.d?IL.d.rows:{},G=new Map();
+  const o=k=>{if(!m.has(k))m.set(k,{k,nm:satName(k),tp:null,tl:null,r:null,p:0,rl:0,km:0,sp:0,kr:0,ak:null});return m.get(k)};
   if(P&&P.sat)for(const k in P.sat){const s=P.sat[k],v=Number((s.vo||{})[IL_RO]);
     if(v>0&&s.i.some(r=>r[1]+"."+r[2]+"."+r[3]===IL_RO&&String(r[7]||"").charAt(0)==="B"))o(k).tp=v}
   for(const k in D){const q=o(k);q.tl=D[k].t;q.r=D[k].r}
-  for(const x of X)if(x.sdCode==="B"||String(x.sd).charAt(0)==="B"){uang.p+=x.p;uang.r+=x.r;const q=m.get(x.code);if(q){q.p+=x.p;q.rl+=x.r}}
-  const L=[...m.values()];
-  L.forEach(q=>{q.t=q.tl!=null?q.tl:q.tp;q.c=q.r!=null&&q.t>0?q.r/q.t*100:null;q.s=q.r!=null&&q.t!=null?Math.max(0,q.t-q.r):null;q.v=q.p>0?q.rl/q.p*100:null});
-  const j=(f,a)=>(a||L).reduce((t,q)=>t+(f(q)||0),0),lap=L.filter(q=>q.r!=null),blm=L.filter(q=>q.r==null);
-  const T={tp:j(q=>q.tp),tl:j(q=>q.tl),t:j(q=>q.t,lap),r:j(q=>q.r),s:j(q=>q.s),p:j(q=>q.p),rl:j(q=>q.rl),nLap:lap.length,nBlm:blm.length,tBlm:j(q=>q.t,blm),nPok:L.filter(q=>q.tp!=null).length};
-  T.c=lap.length&&T.t>0?T.r/T.t*100:null;
-  return{L,T,uang,pok:!!P}}
+  const A=shatAkAktif()?akD16():null,ada=new Set(),B=x=>x.sdCode==="B"||String(x.sd).charAt(0)==="B";
+  const g=(so,k)=>{let z=G.get(so);if(!z){z={so,nm:(M.SO[so]||[so])[0],p:0,pA:0,ak:0,S:new Set()};G.set(so,z)}return z};
+  const catat=(q,z,km,sp,kr)=>{q.km+=km;q.sp+=sp;q.kr+=kr;q.ak=(q.ak||0)+km+sp+kr;z.ak+=km+sp+kr};
+  for(const x of X)if(B(x)){const q=o(x.code),z=g(x.so,x.code);q.p+=x.p;q.rl+=x.r;z.p+=x.p;if(x.p||x.r)z.S.add(x.code);
+    if(!A||!A.S.has(x.code))continue;z.pA+=x.p;catat(q,z,0,0,0);
+    for(const d of x.det||[]){ada.add(String(d[0]).split(".").slice(0,12).join("."));const v=A.m.get(d);if(v)catat(q,z,v[0],v[1],v[2])}}
+  /* Kode COA pinjaman yang sudah ada akrualnya tetapi belum ada di data SP2D (sama seperti di Realisasi Akrual). */
+  if(A)for(const c of akCoa()){if(ada.has(c[0])||String(c[0].split(".")[5]||"").charAt(0)!=="B"||!(c[1]||c[2]||c[3]))continue;const k=c[0].slice(0,6),q=o(k),z=g("Belum ada di data SP2D",k);q.p+=c[1];z.p+=c[1];z.pA+=c[1];z.S.add(k);catat(q,z,c[2],c[3],0)}
+  /* Satker yang pagunya sudah nol dan tanpa realisasi tidak ditampilkan. */
+  const L=[...m.values()].filter(q=>q.p||q.rl||q.ak||q.tp!=null||q.tl!=null||q.r!=null);
+  L.forEach(q=>{q.fis=q.tp!=null||q.tl!=null||q.r!=null;q.t=q.tl!=null?q.tl:q.tp;q.tg=q.r!=null?q.t:null;q.c=q.r!=null&&q.t>0?q.r/q.t*100:null;q.s=q.r!=null&&q.t!=null?Math.max(0,q.t-q.r):null;
+    q.v=q.ak!=null&&q.p>0?q.ak/q.p*100:null;q.ss=q.ak!=null?q.p-q.ak:null});
+  const j=(f,a)=>(a||L).reduce((t,q)=>t+(f(q)||0),0),fis=L.filter(q=>q.fis),lap=L.filter(q=>q.r!=null),blm=fis.filter(q=>q.r==null),ua=L.filter(q=>q.ak!=null);
+  const T={tp:j(q=>q.tp),tl:j(q=>q.tl),t:j(q=>q.t,lap),r:j(q=>q.r),s:j(q=>q.s),nLap:lap.length,nBlm:blm.length,nFis:fis.length,tBlm:j(q=>q.t,blm),akBlm:j(q=>q.ak,blm),nPok:L.filter(q=>q.tp!=null).length,
+    p:j(q=>q.p),rl:j(q=>q.rl),km:j(q=>q.km),sp:j(q=>q.sp),kr:j(q=>q.kr),ak:ua.length?j(q=>q.ak):null,pA:j(q=>q.p,ua),ss:ua.length?j(q=>q.ss):null,nU:L.filter(q=>q.p>0||q.ak).length,nTa:L.filter(q=>q.p>0&&q.ak==null).length};
+  T.c=lap.length&&T.t>0?T.r/T.t*100:null;T.v=T.ak!=null&&T.pA>0?T.ak/T.pA*100:null;
+  return{L,T,G:[...G.values()].filter(z=>z.p||z.ak).sort((a,b)=>b.p-a.p),pok:!!P,akr:!!A}}
 function ilUrut(L){const k=IL.sk,d=IL.sd;return L.slice().sort((a,b)=>{const x=a[k],y=b[k];if(x==null||y==null)return x==null&&y==null?a.nm.localeCompare(b.nm,"id"):x==null?1:-1;
-  return(typeof x==="string"?x.localeCompare(y,"id"):x-y)*d||a.nm.localeCompare(b.nm,"id")})}
-const IL_KOL=[["nm","Kantor"],["tp","Target POK (ha)"],["tl","Target laporan (ha)"],["r","Realisasi (ha)"],["c","Capaian fisik"],["s","Sisa (ha)"],["p","Pagu ILASPP"],["rl","Realisasi SP2D"],["v","Serapan SP2D"]];
+  return(typeof x==="string"?ilNm(x).localeCompare(ilNm(y),"id"):x-y)*d||ilNm(a.nm).localeCompare(ilNm(b.nm),"id")})}
+const ilNm=s=>s.replace(/\.(?=\S)/g,". ");
+const IL_KOL={
+  gab:[["nm","Kantor"],["tg","Target (ha)"],["r","Realisasi (ha)"],["c","Capaian"],["p","Pagu (Rp)"],["ak","Realisasi (Rp)"],["v","Serapan"]],
+  fis:[["nm","Kantor"],["tp","Target POK (ha)"],["tl","Target laporan (ha)"],["r","Realisasi (ha)"],["s","Sisa target (ha)"],["c","Capaian"]],
+  uang:[["nm","Kantor"],["p","Pagu"],["km","Komitmen"],["sp","SPM nonkontraktual"],["ak","Realisasi akrual"],["ss","Sisa pagu"],["v","Serapan"]]};
+const IL_TAB=[["gab","Fisik dan keuangan"],["fis","Fisik"],["uang","Keuangan"]];
 const ilBar=v=>v==null?"–":`<span class="il-pb"><i><b style="width:${Math.min(100,v).toFixed(1)}%;background:${akSc(v)}"></b></i><em>${pf(v)}</em></span>`;
 function ilView(){
   if(!IL.b){IL.b=1;
@@ -4021,37 +4056,53 @@ function ilView(){
       if(t.closest("[data-il-upd]")){$("#il_file").click();return}
       if(t.closest("[data-il-fmt]")){ilFormat();return}
       if(t.closest("[data-il-xls]")){ilExport();return}
-      if(t.closest("[data-il-lagi]")){ilMuat();ilGambar();return}
+      if(t.closest("[data-il-lagi]")){if(IL.st===3)ilMuat();if(!AKR&&SHAK.st===2){SHAK.st=0;shatAkMuat()}ilGambar();return}
+      const tb=t.closest("[data-il-tab]");if(tb){IL.tab=tb.dataset.ilTab;if(!IL_KOL[IL.tab].some(c=>c[0]===IL.sk)){IL.sk="nm";IL.sd=1}ilGambar();const b=document.querySelector('#ilaspp [data-il-tab="'+IL.tab+'"]');if(b)b.focus({preventScroll:true});return}
       const h=t.closest("[data-il-sk]");if(h){const k=h.dataset.ilSk;if(IL.sk===k)IL.sd=-IL.sd;else{IL.sk=k;IL.sd=k==="nm"?1:-1}ilGambar();const b=document.querySelector('#ilaspp [data-il-sk="'+k+'"]');if(b)b.focus({preventScroll:true})}})}
-  if(IL.st!==2)ilMuat();ilGambar()}
+  if(IL.st!==2)ilMuat();shatAkMuat();ilGambar()}
 function ilGambar(){
   const ket=$("#il_ket"),body=$("#il_body");if(!ket)return;
-  const{L,T,uang,pok}=ilBaris(),muat=IL.st===1,tPok=!pok&&!window.__POK_ST,th=window.DSB_TAHUN?DSB_TAHUN.tahun:"";
+  const{L,T,G,pok,akr}=ilBaris(),muat=IL.st===1,muatA=!AKR&&SHAK.st!==2,galA=!AKR&&SHAK.st===2,tPok=!pok&&!window.__POK_ST,th=window.DSB_TAHUN?DSB_TAHUN.tahun:"",ulang=' <button type="button" class="btn sm" data-il-lagi>Coba lagi</button>';
   document.querySelector("[data-il-xls]").hidden=!L.length;
-  ket.innerHTML=muat?"Memuat realisasi fisik…":IL.st===3?'Realisasi fisik gagal dimuat. <button type="button" class="btn sm" data-il-lagi>Coba lagi</button>':
-    IL.d?`Realisasi fisik per <b>${esc(ilTgl())}</b>, dari laporan “${esc(IL.d.meta.src||"-")}” (${nf.format(T.nLap)} kantor).`:`Laporan realisasi fisik ILASPP tahun ${esc(th)} belum diunggah.${L.length?" Tabel ini baru memuat target dan keuangannya.":""}`;
-  if(!L.length){body.innerHTML=`<p class="sub">${tPok?"Memuat target dari POK…":pok?"Tidak ada target ILASPP di data POK tahun ini.":"Data POK tahun ini belum diunggah, jadi target ILASPP belum bisa ditampilkan."}</p>`;return}
-  const k=(l,v,n)=>`<div class="il-k"><span>${l}</span><b>${v}</b><small>${n}</small></div>`,ada=T.nLap>0;
-  let h=`<div class="il-kpi">`+k("Target POK",T.nPok?ilHa(T.tp)+" ha":"–",T.nPok?nf.format(T.nPok)+" kantor":tPok?"memuat data POK…":"data POK belum ada")
-    +k("Realisasi fisik",ada?ilHa(T.r)+" ha":"–",ada?"per "+esc(ilTgl()):"belum ada laporan")
-    +k("Capaian fisik",T.c==null?"–":pf(T.c),ada?"dari target "+ilHa(T.t)+" ha di "+nf.format(T.nLap)+" kantor yang melapor":"belum ada laporan")
-    +k("Belum dilaporkan",nf.format(T.nBlm)+" kantor",T.nBlm?"target "+ilHa(T.tBlm)+" ha":"semua kantor sudah melapor")
-    +k("Serapan SP2D",T.p?pf(pc(T.rl,T.p)):"–",T.p?cp(T.rl)+" dari "+cp(T.p)+" per "+esc(ilTglUang())+"; keuangan, bukan capaian fisik":"belum ada data SP2D")+`</div>`;
-  const kl=i=>(i?"n":"il-1")+(i===6?" il-u":"");
-  h+=`<div class="il-tw"><table><thead><tr>`+IL_KOL.map(([c,l],i)=>`<th scope="col" class="${kl(i)}" aria-sort="${IL.sk===c?(IL.sd>0?"ascending":"descending"):"none"}"><button type="button" data-il-sk="${c}">${l}${IL.sk===c?(IL.sd>0?" ▲":" ▼"):""}</button></th>`).join("")+`</tr></thead><tbody>`;
-  const ha=v=>v==null?"–":ilHa(v);
-  h+=ilUrut(L).map(q=>`<tr><td>${esc(q.nm)}</td><td class="n">${ha(q.tp)}</td><td class="n">${ha(q.tl)}</td>`
-    +(q.r==null?`<td class="n il-b" colspan="3">${muat?"memuat…":"belum dilaporkan"}</td>`:`<td class="n">${ha(q.r)}</td><td class="n">${ilBar(q.c)}</td><td class="n">${ha(q.s)}</td>`)
-    +`<td class="n il-u">${rp(q.p)}</td><td class="n">${rp(q.rl)}</td><td class="n">${q.v==null?"–":pf(q.v)}</td></tr>`).join("");
-  h+=`</tbody><tfoot><tr><td>Jumlah</td><td class="n">${T.nPok?ilHa(T.tp):"–"}</td><td class="n">${T.tl?ilHa(T.tl):"–"}</td><td class="n">${ada?ilHa(T.r):"–"}</td><td class="n">${ada?ilBar(T.c):"–"}</td><td class="n">${ada?ilHa(T.s):"–"}</td><td class="n il-u">${rp(T.p)}</td><td class="n">${rp(T.rl)}</td><td class="n">${T.p?pf(pc(T.rl,T.p)):"–"}</td></tr></tfoot></table></div>`;
-  h+=`<p class="sub il-cat">${ilCatatan(T,uang).map(esc).join("<br>")}</p>`;
+  const kf=muat?"Memuat realisasi fisik…":IL.st===3?"Realisasi fisik gagal dimuat."+ulang:IL.d?`Fisik dari laporan “${esc(IL.d.meta.src||"-")}”.`:`Laporan fisik tahun ${esc(th)} belum diunggah.`,
+    ku=muatA?"Memuat realisasi akrual…":galA?"Realisasi akrual gagal dimuat."+ulang:akr?"Keuangan dari Realisasi Akrual SAKTI (MyIntress).":`Data realisasi akrual tahun ${esc(th)} belum diunggah.`;
+  ket.innerHTML=kf+" "+ku;
+  if(!L.length){body.innerHTML=`<p class="sub">${tPok?"Memuat target dari POK…":pok?"Tidak ada target maupun pagu ILASPP pada data tahun ini.":"Data POK tahun ini belum diunggah, jadi target ILASPP belum bisa ditampilkan."}</p>`;return}
+  const ada=T.nLap>0,uang=T.ak!=null,kn=n=>nf.format(n)+" kantor",tr=v=>`<div class="il-tr"><i style="width:${v==null?0:Math.max(0,Math.min(100,v)).toFixed(1)}%;background:${akSc(v||0)}"></i></div>`,
+    f=(a,b,c)=>`<div><dt>${a}</dt><dd>${b}${c?`<small>${c}</small>`:""}</dd></div>`,
+    pn=(j,tg,v,n,F)=>`<section class="il-p"><div class="il-h"><h4>${j}</h4><span>${tg}</span></div><div class="il-m"><b>${v==null?"–":pf(v)}</b><span>${n}</span></div>${tr(v)}<dl class="il-f">${F.join("")}</dl></section>`;
+  let h='<div class="il-duo">'+pn("Fisik",ada?"per "+esc(ilTgl()):"",T.c,ada?ilHa(T.r)+" ha dari target "+ilHa(T.t)+" ha":muat?"memuat…":"belum ada laporan",[
+      f("Sudah dilaporkan",muat?"–":kn(T.nLap),"dari "+kn(T.nFis)+" yang punya target"),
+      f("Belum dilaporkan",muat?"–":kn(T.nBlm),!muat&&T.nBlm?"target "+ilHa(T.tBlm)+" ha"+(uang?", akrual "+cp(T.akBlm):""):""),
+      f("Sisa target",ada?ilHa(T.s)+" ha":"–",ada?"pada kantor yang sudah dilaporkan":""),
+      f("Target POK",T.nPok?ilHa(T.tp)+" ha":"–",T.nPok?kn(T.nPok):tPok?"memuat data POK…":"data POK belum ada")])
+    +pn("Keuangan (akrual)",uang?"per "+esc(ilTglUang()):"",T.v,uang?cp(T.ak)+" dari pagu "+cp(T.pA):muatA?"memuat…":"belum ada data akrual",[
+      f("Komitmen",uang?cp(T.km):"–","kontrak"),
+      f("SPM nonkontraktual",uang?cp(T.sp):"–",uang&&T.kr?"ditambah koreksi SP2D "+cp(T.kr):"tanpa kontrak"),
+      f("Sisa pagu",uang?cp(T.ss):"–",uang?kn(T.nU):""),
+      f("SP2D terbit",T.p?cp(T.rl):"–",T.p?pf(pc(T.rl,T.p))+" dari pagu":"")])+"</div>";
+  if(G.length)h+=`<section class="il-p il-kg"><div class="il-h"><h4>Keuangan menurut kegiatan</h4><span>realisasi akrual dari pagu</span></div>`+G.map(z=>{const v=uang&&z.pA>0?z.ak/z.pA*100:null;
+    return`<div class="il-kr"><span>${esc(z.nm)}<small>${kn(z.S.size)}</small></span>${tr(v)}<span class="n">${v==null?"pagu "+cp(z.p):cp(z.ak)+" dari "+cp(z.pA)}</span><em>${v==null?"–":pf(v)}</em></div>`}).join("")+"</section>";
+  h+=`<div class="il-th"><h4>Rincian per kantor</h4><div class="seg" role="tablist" aria-label="Isi tabel">${IL_TAB.map(([k,l])=>`<button type="button" role="tab" data-il-tab="${k}" aria-selected="${IL.tab===k}"${IL.tab===k?' class="on"':""}>${l}</button>`).join("")}</div></div>`;
+  const K=IL_KOL[IL.tab],gab=IL.tab==="gab",kl=c=>(c==="nm"?"il-1":"n")+(gab&&(c==="tg"||c==="p")?" il-u":""),
+    jd=([c,l],x)=>`<th scope="col"${x||""} class="${kl(c)}" aria-sort="${IL.sk===c?(IL.sd>0?"ascending":"descending"):"none"}"><button type="button" data-il-sk="${c}" title="Klik untuk mengurutkan">${l}${IL.sk===c?(IL.sd>0?" ▲":" ▼"):""}</button></th>`;
+  h+='<div class="il-tw"><table><thead>'+(gab?`<tr>${jd(K[0],' rowspan="2"')}<th scope="colgroup" colspan="3" class="il-g il-u">Fisik</th><th scope="colgroup" colspan="3" class="il-g il-u">Keuangan (akrual)</th></tr><tr>${K.slice(1).map(c=>jd(c)).join("")}</tr>`:"<tr>"+K.map(c=>jd(c)).join("")+"</tr>")+"</thead><tbody>";
+  const HA={tp:1,tl:1,tg:1,r:1,s:1},FIS={tg:1,r:1,c:1,s:1},sel=(q,c)=>{const v=q[c],u=kl(c);
+    if(c==="nm")return`<td>${esc(v)}</td>`;
+    const t=v==null?"–":c==="c"||c==="v"?ilBar(v):HA[c]?ilHa(v):c==="ak"&&q.kr?`<span title="${esc(akKrTip({kr:q.kr,km:q.km,sp:q.sp}))}">▲ ${rp(v)}</span>`:rp(v);return`<td class="${u}">${t}</td>`};
+  /* Kantor tanpa laporan fisik: kolom fisiknya digabung menjadi satu keterangan. */
+  const brs=q=>{let s="",x=0;for(const[c]of K){if(q.r==null&&FIS[c]){if(!x++){const n=K.filter(z=>FIS[z[0]]).length,t=!q.fis?(pok?"tanpa target fisik":"–"):muat?"memuat…":"belum dilaporkan"+(gab&&q.t!=null?" · target "+ilHa(q.t)+" ha":"");s+=`<td class="n il-b${gab?" il-u":""}" colspan="${n}">${t}</td>`}continue}s+=sel(q,c)}return"<tr>"+s+"</tr>"};
+  const LT=L.filter(q=>IL.tab==="fis"?q.fis:IL.tab==="uang"?q.p>0||q.ak:true),J={nm:"Jumlah",tp:T.nPok?T.tp:null,tl:T.tl||null,tg:ada?T.t:null,r:ada?T.r:null,c:T.c,s:ada?T.s:null,p:T.p,km:uang?T.km:null,sp:uang?T.sp:null,ak:T.ak,ss:T.ss,v:T.v,kr:0};
+  h+=ilUrut(LT).map(brs).join("")+"</tbody><tfoot><tr>"+K.map(([c])=>sel(J,c)).join("")+"</tr></tfoot></table></div>";
+  h+=`<p class="sub il-cat">${ilCatatan(T,akr).map(esc).join("<br>")}</p>`;
   body.innerHTML=h}
-function ilCatatan(T,uang){
+function ilCatatan(T,akr){
   const a=["Capaian fisik = realisasi ÷ target laporan. Bila laporan tidak memuat target, dipakai target POK. Kantor yang belum dilaporkan tidak ikut dihitung.",
     "Target POK = volume RO "+IL_RO+" pada POK berlaku. Angkanya bisa berbeda dengan target laporan.",
-    "Pagu dan realisasi SP2D = seluruh belanja bersumber dana pinjaman (kode B), termasuk foto tegak dan penyuluhan."];
-  if(IL.d&&T.p&&ilTgl()!==ilTglUang())a.push("Fisik per "+ilTgl()+", sedangkan SP2D per "+ilTglUang()+". Keduanya jangan dibandingkan langsung.");
-  if(uang.p-T.p>0)a.push("Di luar tabel ini ada pagu ILASPP Rp "+rp(uang.p-T.p)+" pada satker tanpa target pengukuran.");
+    "Realisasi akrual = komitmen + SPM nonkontraktual, sama dengan menu Realisasi Akrual. Cakupannya seluruh belanja bersumber dana PLN, termasuk kegiatan yang tidak diukur dalam hektare, sehingga serapan tidak bisa disamakan dengan capaian fisik."];
+  if(T.kr)a.push("▲ = akrual SAKTI lebih kecil daripada SP2D, sehingga dihitung sebesar SP2D-nya. Jumlah koreksinya Rp "+rp(T.kr)+".");
+  if(akr&&T.nTa)a.push(T.nTa+" kantor belum punya data akrual dan tidak ikut dihitung dalam serapan.");
+  if(IL.d&&T.ak!=null&&ilTgl()!==ilTglUang())a.push("Fisik per "+ilTgl()+", sedangkan keuangan per "+ilTglUang()+". Keduanya tidak pada tanggal yang sama.");
   return a}
 function ilCatat(t,err){const n=$("#il_note");if(!n)return;n.hidden=!t;n.textContent=t||"";n.style.color=err?"var(--k-bad,#dc2626)":""}
 /* Angka luas: 18000 · 18.870,8 (Indonesia) · 18,000 atau 18,870.8 (Inggris) · 18870.8 */
@@ -4127,7 +4178,7 @@ async function ilUnggah(f){
   catch(e){beres("Berkas tidak dipakai. "+errTxt(e),1)}}
 async function ilFormat(){
   try{await siapXlsx()}catch(e){ilCatat(errTxt(e),1);return}
-  const{L}=ilBaris();if(!L.length){ilCatat("Daftar kantor belum ada karena POK tahun ini belum diunggah.",1);return}
+  const L=ilBaris().L.filter(q=>q.fis);if(!L.length){ilCatat("Daftar kantor belum ada karena POK tahun ini belum diunggah.",1);return}
   const aoa=[["Fisik ILASPP: pengukuran dan pemetaan bidang tanah"],["Data per "+new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})],["Sesuaikan tanggal di atas. Kosongkan realisasi kantor yang belum melapor."],[],["Kode satker","Satuan kerja","Target Fisik (ha)","Realisasi Fisik (ha)"].concat(IL.d?"Laporan lalu, "+ilTgl()+" (ha)":[])];
   /* Realisasi sengaja kosong: angka lama tidak boleh ikut terunggah dengan tanggal baru. */
   ilUrutNama(L).forEach(q=>aoa.push([q.k,q.nm,q.t,""].concat(IL.d?(q.r==null?"":q.r):[])));
@@ -4136,13 +4187,17 @@ async function ilFormat(){
 const ilUrutNama=L=>L.slice().sort((a,b)=>a.nm.localeCompare(b.nm,"id"));
 async function ilExport(){
   try{await siapXlsx()}catch(e){ilCatat(errTxt(e),1);return}
-  const{L,T,uang}=ilBaris(),n=v=>v==null?"":v,b2=v=>v==null?"":+v.toFixed(2);
-  const aoa=[["Fisik ILASPP "+(window.DSB_TAHUN?DSB_TAHUN.tahun:"")],[IL.d?"Data per "+ilTgl()+", dari laporan "+IL.d.meta.src:"Laporan realisasi fisik belum diunggah"],[],["Kode satker"].concat(IL_KOL.map(c=>c[1]+(/^[cv]$/.test(c[0])?" (%)":"")),"Keterangan")];
-  ilUrut(L).forEach(q=>aoa.push([q.k,q.nm,n(q.tp),n(q.tl),n(q.r),b2(q.c),n(q.s),q.p,q.rl,b2(q.v),q.r==null?"Belum dilaporkan":""]));
-  aoa.push(["","Jumlah",T.tp,T.tl||"",T.nLap?T.r:"",b2(T.c),T.nLap?T.s:"",T.p,T.rl,T.p?+pc(T.rl,T.p).toFixed(2):"",T.nBlm?T.nBlm+" kantor belum dilaporkan":""],[]);
-  ilCatatan(T,uang).forEach(c=>aoa.push([c]));
-  const ws=XLSX.utils.aoa_to_sheet(aoa),wb=XLSX.utils.book_new();ws["!cols"]=[12,32,16,18,16,16,14,18,18,18,26].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,"Fisik ILASPP");
-  XLSX.writeFile(wb,"Fisik-ILASPP-"+(window.DSB_TAHUN?DSB_TAHUN.tahun:"")+".xlsx")}
+  const{L,T,G,akr}=ilBaris(),n=v=>v==null?"":v,b2=v=>v==null?"":+v.toFixed(2),th=window.DSB_TAHUN?DSB_TAHUN.tahun:"";
+  const aoa=[["ILASPP "+th+": realisasi fisik dan keuangan"],[IL.d?"Fisik per "+ilTgl()+", dari laporan "+IL.d.meta.src:"Laporan realisasi fisik belum diunggah"],[akr?"Keuangan per "+ilTglUang()+", dari Realisasi Akrual SAKTI (MyIntress)":"Data realisasi akrual belum ada"],[],
+    ["Kode satker","Kantor","Target POK (ha)","Target laporan (ha)","Realisasi fisik (ha)","Sisa target (ha)","Capaian fisik (%)","Pagu (Rp)","Komitmen (Rp)","SPM nonkontraktual (Rp)","Koreksi SP2D (Rp)","Realisasi akrual (Rp)","Sisa pagu (Rp)","Serapan akrual (%)","SP2D terbit (Rp)","Keterangan"]];
+  const u=(q,v)=>q.ak==null?"":v;
+  ilUrut(L).forEach(q=>aoa.push([q.k,q.nm,n(q.tp),n(q.tl),n(q.r),n(q.s),b2(q.c),q.p,u(q,q.km),u(q,q.sp),u(q,q.kr),n(q.ak),n(q.ss),b2(q.v),q.rl,q.r!=null?"":q.fis?"Fisik belum dilaporkan":"Tanpa target fisik"]));
+  aoa.push(["","Jumlah",T.nPok?b2(T.tp):"",T.tl?b2(T.tl):"",T.nLap?b2(T.r):"",T.nLap?b2(T.s):"",b2(T.c),T.p,u(T,T.km),u(T,T.sp),u(T,T.kr),n(T.ak),n(T.ss),b2(T.v),T.rl,T.nBlm?T.nBlm+" kantor belum dilaporkan":""],[]);
+  ilCatatan(T,akr).forEach(c=>aoa.push([c]));
+  const kg=[["Kode RO","Kegiatan","Jumlah kantor","Pagu (Rp)","Realisasi akrual (Rp)","Serapan akrual (%)"]].concat(G.map(z=>[z.so,z.nm,z.S.size,z.p,akr?z.ak:"",akr&&z.pA>0?b2(z.ak/z.pA*100):""]));
+  const wb=XLSX.utils.book_new(),tambah=(a,w,nm)=>{const s=XLSX.utils.aoa_to_sheet(a);s["!cols"]=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,s,nm)};
+  tambah(aoa,[12,32,16,18,18,16,16,18,18,22,18,20,18,18,18,26],"Per kantor");tambah(kg,[16,60,14,18,20,18],"Per kegiatan");
+  XLSX.writeFile(wb,"ILASPP-"+th+".xlsx")}
 /* ===== Early Warning: Perlu Perhatian Satker =====
    Daftar hal yang perlu ditindaklanjuti satker, dihitung dari data yang sudah ada di dashboard (SP2D, POK/RPD, akrual, kontrak, SHAT, PNBP).
    Hanya membaca; tidak mengubah angka apa pun. Ambang tiap peringatan tertulis di keterangannya. */
@@ -4153,7 +4208,7 @@ const ewTgl=s=>{const t=String(s||"");let m=/(\d{4})-(\d{2})-(\d{2})/.exec(t);if
 const ewSelisih=(a,b)=>a&&b?Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5):null;
 function ewKontrakMuat(){if(KOD||EW.koSt)return;EW.koSt=1;koAmbil().then(rs=>{if(!KOD)KOD=koNormal(rs);EW.koSt=2;ewSegar()}).catch(()=>{EW.koSt=3;ewSegar()})}
 function ewMuat(){if(!X.length)return;if(!AKR)shatAkMuat();ewKontrakMuat()}
-window.ewSegar=function(){const v=document.querySelector('.view[data-view="audit"]');if(v&&!v.hidden)ewpView();navBadges()};
+window.ewSegar=function(){const v=document.querySelector('.view[data-view="audit"]');if(v&&!v.hidden)ewpView();navBadges();const w=document.querySelector('.view[data-view="ilaspp"]');if(w&&!w.hidden)ilGambar()};
 /* Tanggal & umur tiap data unggahan: [{k,n nama,w waktu data,b batas wajar (hari),d umur (hari) atau null}]. Dipakai Early Warning dan menu Operator. */
 function dataUmur(){
   const PN=typeof window.pnbpData==="function"?window.pnbpData():null,PK=typeof window.pokData==="function"?window.pokData():null,hari=koHariIni(),tD=ewTgl(meta.ts),L=[];
@@ -4513,7 +4568,7 @@ function shatAkMuat(){
     }
     SHAK.st=2;if(st.tab==="shat3"&&typeof render==="function")render();ewSegar();
     if(KOD&&!KOD.vacant){const v=document.querySelector('.view[data-view="kontrak"]');if(v&&!v.hidden)koGambar()}
-  }).catch(()=>{SHAK.st=2})
+  }).catch(()=>{SHAK.st=2;ilSegar()})
 }
 function shatAkAlok(){
   if(!shatAkAktif())return null;
