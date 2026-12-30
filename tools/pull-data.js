@@ -128,7 +128,7 @@ async function tarikTahun(tahun, dir) {
   const il = out.ilaspp && out.ilaspp.ilaspp;
   if (il && il.rows && Object.keys(il.rows).length && writeIfChanged(dir + 'ilaspp.json', JSON.stringify(il))) changed.push(dir + 'ilaspp.json');
   const ut = out.uptup && out.uptup.uptup;
-  if (ut && (ut.up || ut.tup) && writeIfChanged(dir + 'uptup.json', JSON.stringify(ut))) changed.push(dir + 'uptup.json');
+  if (ut && (ut.up || ut.tup || ut.rw) && writeIfChanged(dir + 'uptup.json', JSON.stringify(ut))) changed.push(dir + 'uptup.json');
 
   /* berkas bawaan: folder tahun memakai salinan milik data/ */
   if (dir) for (const f of ['base.json', 'paparan-aset.txt']) if (!fs.existsSync(D(dir + f))) { fs.copyFileSync(D(f), D(dir + f)); changed.push(dir + f); }

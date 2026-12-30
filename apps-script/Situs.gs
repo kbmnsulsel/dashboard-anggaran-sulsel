@@ -65,6 +65,47 @@ function sit_tahun_(v) {
   if (!(t >= SITUS_TAHUN_MIN && t <= SITUS_TAHUN_MAX) || Math.floor(t) !== t) throw sit_galat_('VALIDATION', 'Tahun anggaran tidak valid: ' + v);
   return t;
 }
+/* Riwayat TUP dari Daftar SP2D per Satker: d = { jenis: 'rw', sat: { kode: { ts, n } }, rows: [...], meta: { src } }.
+   sat memuat satker yang berkasnya dibaca (ts waktu unduh, n jumlah SPM di berkas), termasuk yang tidak punya TUP.
+   Baris: k kode satker, no nomor SPM, tg tanggal SP2D, j 'T' (TUP) atau 'G' (GTUP Nihil), s sumber dana (boleh kosong), n nilai SPM.
+   Hanya satker yang dikirim yang diganti; satker lain, UP, dan TUP tetap. */
+function sit_simpanRiwayatTup_(t, d) {
+  var N = 'Riwayat TUP', obj = function (o) { return !!o && typeof o === 'object' && !Array.isArray(o); };
+  if (!obj(d.sat) || !Array.isArray(d.rows)) return sit_gagal_(N + ' tidak valid.', 'VALIDATION');
+  var kode = Object.keys(d.sat);
+  if (!kode.length || kode.length > 100 || d.rows.length > 5000) return sit_gagal_(N + ' kosong atau terlalu banyak baris.', 'VALIDATION');
+  sit_cekUkuran_(d, 1, N);
+  var sat = {}, ada = {};
+  kode.forEach(function (k) {
+    var o = d.sat[k];
+    if (!/^\d{6}$/.test(k) || !obj(o) || typeof o.ts !== 'string' || !/^\d{1,2}-\d{1,2}-\d{4}/.test(o.ts) || !sit_angka_(o.n) || o.n < 1 || o.n > 50000 || Math.floor(o.n) !== o.n)
+      throw sit_galat_('VALIDATION', N + ' satker ' + String(k).slice(0, 10) + ' tidak valid. Data tidak diubah.');
+    sit_cekTahunData_(o.ts, t, N);
+    sat[k] = { ts: o.ts.slice(0, 40), n: o.n };
+  });
+  var rows = d.rows.map(function (r, i) {
+    var sah = obj(r) && Object.prototype.hasOwnProperty.call(sat, String(r.k)) && typeof r.no === 'string' && /^\d{5}[A-Z]?$/.test(r.no) && (r.j === 'T' || r.j === 'G') &&
+      typeof r.s === 'string' && /^(RM|PNBP|PLN|)$/.test(r.s) && sit_angka_(r.n) && r.n > 0 && r.n <= 1e12 && Math.floor(r.n) === r.n &&
+      typeof r.tg === 'string' && /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(r.tg);
+    if (!sah) throw sit_galat_('VALIDATION', N + ' baris ke-' + (i + 1) + ' tidak valid. Data tidak diubah.');
+    if (Number(r.tg.slice(0, 4)) !== Number(t)) throw sit_galat_('TAHUN_BEDA', N + ' memuat tanggal ' + r.tg + ', bukan milik tahun ' + t + '. Data tidak diubah.');
+    if (ada[r.k + r.no]) throw sit_galat_('VALIDATION', N + ' memuat SPM ' + r.no + ' satker ' + r.k + ' lebih dari sekali. Data tidak diubah.');
+    ada[r.k + r.no] = 1;
+    return { k: String(r.k), no: r.no, tg: r.tg, j: r.j, s: r.s, n: r.n };
+  });
+  var urut = function (s) { var m = /(\d{1,2})-(\d{1,2})-(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(s) || []; return [m[3], m[2], m[1], m[4], m[5]].map(function (x) { return ('0000' + (x || '')).slice(-4); }).join(''); };
+  return sit_kunci_(function () {
+    var lama = sit_baca_(t, 'uptup') || {}, L = lama.rw || { sat: {}, rows: [] }, S = {}, ts = '';
+    Object.keys(L.sat || {}).forEach(function (k) { S[k] = L.sat[k]; });
+    kode.forEach(function (k) { S[k] = sat[k]; });
+    Object.keys(S).forEach(function (k) { if (!ts || urut(S[k].ts) > urut(ts)) ts = S[k].ts; });
+    var semua = (L.rows || []).filter(function (r) { return !Object.prototype.hasOwnProperty.call(sat, r.k); }).concat(rows);
+    semua.sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : a.tg < b.tg ? -1 : a.tg > b.tg ? 1 : a.no < b.no ? -1 : 1; });
+    var baru = { up: lama.up || null, tup: lama.tup || null, rw: { sat: S, rows: semua, meta: { src: String((d.meta || {}).src || '').slice(0, 200), ts: ts, count: semua.length } } };
+    sit_tulis_(t, 'uptup', baru); sit_naikVersi_(t, 'uptup');
+    return sit_ok_({ uptup: baru });
+  });
+}
 /** Tolak berkas yang tanggalnya tidak ada atau bukan milik tahun anggaran tujuan. Data Januari–Maret tahun berikutnya (laporan akhir) diterima. */
 function sit_cekTahunData_(teks, tahun, jenis) {
   teks = String(teks || '');
@@ -312,7 +353,7 @@ var SITUS_CATAT = {
   saveBulanSnapshot: ['Unggah SP2D akhir bulan', function (a) { return a[0].ym; }],
   saveShat3Fisik: ['Unggah Fisik SHAT', function (a) { return (a[0].meta || {}).ts; }],
   saveIlaspp: ['Unggah Fisik ILASPP', function (a) { return (a[0].meta || {}).ts; }],
-  saveUpTup: ['Unggah UP dan TUP', function (a) { return String(a[0].jenis).toUpperCase() + ' ' + (a[0].meta || {}).ts; }],
+  saveUpTup: ['Unggah UP dan TUP', function (a) { var d = a[0] || {}; return d.jenis === 'rw' ? 'Riwayat TUP ' + Object.keys(d.sat || {}).length + ' satker' : String(d.jenis).toUpperCase() + ' ' + (d.meta || {}).ts; }],
   savePnbp: ['Unggah PNBP', function (a) { return (a[0].meta || {}).waktu; }],
   saveMonthlyRealisasi: ['Unggah Realisasi per Bulan', function (a) { var m = a[0].meta || {}; return m.ts || m.waktu || m.uploadedAt; }],
   saveAkrual: ['Unggah Realisasi Akrual', function (a, d) { return d.waktu_unduh; }],
@@ -833,9 +874,11 @@ var SITUS_FN = {
   },
   /* Karwas UP atau TUP: d = { jenis: 'up' | 'tup', rows: [...], meta: { src, ts } }. Hanya bagian yang dikirim yang diganti.
      Baris UP: k kode satker, s sumber dana, up total, tg tanggal UP, gn GUP Nihil, st setoran, sg dan gp tanggal dan nilai SP2D GUP terakhir, br dan bt batas revolving dan teguran, kt keterangan.
-     Baris TUP: k, s, tg tanggal TUP, n nilai, bt batas, gn GTUP Nihil, st setoran. Laporan TUP boleh kosong (tidak ada TUP). */
+     Baris TUP: k, s, tg tanggal TUP, n nilai, bt batas, gn GTUP Nihil, st setoran. Laporan TUP boleh kosong (tidak ada TUP).
+     Riwayat TUP (jenis 'rw') punya aturan sendiri, lihat sit_simpanRiwayatTup_. */
   saveUpTup: function (t, a) {
     var d = a[0]; sit_wajibOperator_(a[1]);
+    if (d && d.jenis === 'rw') return sit_simpanRiwayatTup_(t, d);
     if (!d || (d.jenis !== 'up' && d.jenis !== 'tup') || !Array.isArray(d.rows)) return sit_gagal_('Data UP atau TUP tidak valid.', 'VALIDATION');
     var up = d.jenis === 'up', nama = up ? 'Data UP' : 'Data TUP', m = d.meta || {}, ada = {};
     if ((up && !d.rows.length) || d.rows.length > 500) return sit_gagal_(nama + ' kosong atau terlalu banyak baris.', 'VALIDATION');
@@ -858,6 +901,7 @@ var SITUS_FN = {
     });
     return sit_kunci_(function () {
       var lama = sit_baca_(t, 'uptup') || {}, baru = { up: lama.up || null, tup: lama.tup || null };
+      if (lama.rw) baru.rw = lama.rw;
       baru[d.jenis] = { rows: rows, meta: { src: String(m.src || '').slice(0, 200), ts: String(m.ts).slice(0, 40), count: rows.length } };
       sit_tulis_(t, 'uptup', baru); sit_naikVersi_(t, 'uptup');
       return sit_ok_({ uptup: baru });
@@ -1036,7 +1080,7 @@ function imporTahunDariSitus_(tahun, jalur, timpa) {
     try { var ak = ambil('akrual-sulsel.json'); if (ak && Array.isArray(ak.coa) && ak.coa.length) { delete ak.diunggah; sit_tulis_(tahun, 'akrual', ak); naik.push('akrual'); } } catch (e) { /* tahun ini belum punya berkas akrual di situs */ }
     try { var bl = ambil('bulan.json'); if (bl && typeof bl === 'object' && Object.keys(bl).length) { sit_tulis_(tahun, 'bulan', bl); naik.push('bulan'); } } catch (e) { /* tahun ini belum punya berkas bulan.json */ }
     try { var il = ambil('ilaspp.json'); if (il && il.rows && Object.keys(il.rows).length) { sit_tulis_(tahun, 'ilaspp', il); naik.push('ilaspp'); } } catch (e) { /* tahun ini belum punya berkas ilaspp.json */ }
-    try { var ut = ambil('uptup.json'); if (ut && (ut.up || ut.tup)) { sit_tulis_(tahun, 'uptup', ut); naik.push('uptup'); } } catch (e) { /* tahun ini belum punya berkas uptup.json */ }
+    try { var ut = ambil('uptup.json'); if (ut && (ut.up || ut.tup || ut.rw)) { sit_tulis_(tahun, 'uptup', ut); naik.push('uptup'); } } catch (e) { /* tahun ini belum punya berkas uptup.json */ }
     try { var pk = ambil('pok.json'); if (pk && pk.sat && Object.keys(pk.sat).length) { delete pk.diunggah; sit_tulis_(tahun, 'pok', pk); naik.push('pok'); } } catch (e) { /* tahun ini belum punya berkas pok.json */ }
     try { var ko = ambil('kontrak.json'); if (ko && Array.isArray(ko.rows) && ko.rows.length) { delete ko.diunggah; delete ko.samar; /* nama perorangan dari situs sudah tersamar: unggah ulang kontrak agar lengkap */ sit_tulis_(tahun, 'kontrak', ko); naik.push('kontrak'); } } catch (e) { /* tahun ini belum punya berkas kontrak di situs */ }
     sit_naikVersi_(tahun, naik);

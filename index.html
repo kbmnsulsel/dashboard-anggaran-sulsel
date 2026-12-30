@@ -1524,9 +1524,9 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         <span class="sub" id="ut_ket"></span>
         <span class="ek-note" id="ut_note" role="status" hidden></span>
         <span class="ek-acts">
-          <input type="file" id="ut_file" accept=".xlsx" multiple hidden>
+          <input type="file" id="ut_file" accept=".xlsx,.zip" multiple hidden>
           <button type="button" class="ek-b op-only" data-ut-nol title="Catat bahwa laporan Karwas TUP di MyIntress kosong. MyIntress tidak membuat berkas Excel untuk laporan kosong."><span>TUP kosong</span></button>
-          <button type="button" class="ek-b op-only" data-ut-upd title="Unggah laporan Karwas UP dan atau Karwas TUP Per Satker dari MyIntress (.xlsx)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Update data</span></button>
+          <button type="button" class="ek-b op-only" data-ut-upd title="Unggah Karwas UP, Karwas TUP, dan atau Daftar SP2D per Satker dari MyIntress (.xlsx, boleh banyak, atau .zip)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Update data</span></button>
           <button type="button" class="ek-b" data-ut-xls title="Export UP dan TUP ke Excel (.xlsx)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Export</span></button>
         </span>
       </div>
@@ -1585,6 +1585,17 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 @media (max-width:900px){:is(#ilaspp,#uptup) .il-duo{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){:is(#ilaspp,#uptup) .il-p{padding:14px}:is(#ilaspp,#uptup) .il-m b{font-size:26px}:is(#ilaspp,#uptup) .il-kr{grid-template-columns:minmax(0,1fr) auto}:is(#ilaspp,#uptup) .il-kr .il-tr{grid-column:1/-1;grid-row:3}:is(#ilaspp,#uptup) .il-kr>span:first-child{grid-column:1/-1}:is(#ilaspp,#uptup) .il-kr .n{text-align:left;white-space:normal}:is(#ilaspp,#uptup) td:first-child{white-space:normal;min-width:104px}:is(#ilaspp,#uptup) .il-g,:is(#ilaspp,#uptup) td.il-b{text-align:left}}
       #uptup thead th.n{white-space:normal}
+#uptup .ut-bk{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+#uptup .ut-bk:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:3px}
+#uptup .ut-bk::before{content:"";width:6px;height:6px;flex:none;border:solid var(--k-sub,var(--muted));border-width:0 1.6px 1.6px 0;transform:rotate(-45deg);transition:transform .15s}
+#uptup .ut-bk[aria-expanded="true"]::before{transform:rotate(45deg)}
+#uptup .ut-tk{padding-left:13px}
+#uptup .ut-dr>td:first-child{position:static;padding:4px 10px 14px 23px;white-space:normal;background:var(--k-card2,var(--raised))}
+#uptup .ut-dr table{width:auto;min-width:min(560px,100%)}
+#uptup .ut-dr table :is(th,td),#uptup .ut-dr table :is(th,td):first-child{position:static;background:none;padding:5px 18px 5px 0;white-space:nowrap}
+#uptup .ut-dr table tr,#uptup .ut-dr table tr>:is(th,td){background:none!important}
+#uptup .ut-dr table tr:last-child td{border-bottom:0}
+@media (max-width:640px){#uptup .ut-dr>td:first-child{padding-left:10px}#uptup .ut-dr table :is(th,td){padding-right:12px}#uptup .il-th .seg{max-width:100%;overflow-x:auto}}
 #uptup .ut-s{white-space:nowrap}
 #uptup .ut-s i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
 #uptup .ut-s small{display:block;margin-left:15px;color:var(--k-bad,#dc2626);font-size:11.5px}
@@ -4229,10 +4240,11 @@ async function ilExport(){
   tambah(aoa,[12,32,16,18,18,16,16,18,18,22,18,20,18,18,18,26],"Per kantor");tambah(kg,[16,60,14,18,20,18],"Per kegiatan");
   XLSX.writeFile(wb,"ILASPP-"+th+".xlsx")}
 /* ===== UP dan TUP: kartu pengawasan uang persediaan =====
-   Sumber: laporan Karwas UP Per Satker dan Karwas TUP Per Satker dari MyIntress, diunggah Operator (saveUpTup) dan disimpan per tahun.
-   Keduanya disimpan terpisah ({up:{rows,meta}, tup:{rows,meta}}), jadi mengunggah salah satu tidak menghapus yang lain.
+   Sumber: laporan Karwas UP Per Satker, Karwas TUP Per Satker, dan Daftar SP2D per Satker dari MyIntress, diunggah Operator (saveUpTup) dan disimpan per tahun.
+   Ketiganya disimpan terpisah ({up:{rows,meta}, tup:{rows,meta}, rw:{sat,rows,meta}}), jadi mengunggah salah satu tidak menghapus yang lain.
+   rw = riwayat TUP: Karwas TUP hanya memuat TUP yang masih terbuka, jadi TUP yang sudah selesai dibaca dari jenis SPM di Daftar SP2D. Satu berkas per satker; hanya satker yang diunggah yang diganti.
    Sisa selalu dihitung dari angka laporan (total dikurangi GUP/GTUP Nihil dan setoran), sisa hari dari tanggal hari ini. Laporan TUP yang kosong berbeda dengan belum diunggah. */
-const UT={d:null,st:0,b:0,busy:0,tab:"sat",sk:"s",sd:-1};
+const UT={d:null,st:0,b:0,busy:0,tab:"sat",sk:"s",sd:-1,buka:new Set()};
 const UT_HT={nihil:["Nihil","var(--k-good,#16a34a)",3],sebagian:["Sebagian","var(--k-warn,#d97706)",2],belum:["Belum","var(--k-bad,#dc2626)",1],periksa:["Periksa","var(--k-bad,#dc2626)",0],jalan:["Berjalan","var(--k-mid,#2563eb)",1],lewat:["Lewat batas","var(--k-bad,#dc2626)",0],kosong:["Tidak ada UP","var(--k-line,var(--line))",4]};
 const utHt=(up,pj)=>up-pj<0?"periksa":!(up>0)?"kosong":up===pj?"nihil":pj>0?"sebagian":"belum";
 /* Di bawah 100% tidak dibulatkan ke atas, supaya sisa sekecil apa pun tidak tampil 100%. */
@@ -4240,7 +4252,7 @@ const utV=(pj,up)=>up>0?(pj>=up?100:Math.floor(pj/up*1e4)/100):null;
 const utTgl=j=>UT.d&&UT.d[j]?koTxt(ewTgl(UT.d[j].meta.ts)):"";
 function utMuat(){
   if(UT.st===1||UT.st===2)return;UT.st=1;
-  google.script.run.withSuccessHandler(r=>{const d=r&&r.success&&r.data&&r.data.uptup;UT.d=d&&(d.up||d.tup)?d:null;UT.st=2;utSegar()})
+  google.script.run.withSuccessHandler(r=>{const d=r&&r.success&&r.data&&r.data.uptup;UT.d=d&&(d.up||d.tup||d.rw)?d:null;UT.st=2;utSegar()})
     .withFailureHandler(()=>{UT.st=3;utSegar()}).getUpTup()}
 function utSegar(){const v=document.querySelector('.view[data-view="uptup"]');if(v&&!v.hidden)utGambar();opMenu()}
 /* R = rincian UP per satker dan sumber dana, S = satu baris per satker, P = TUP, T dan Q = jumlahnya. */
@@ -4257,12 +4269,19 @@ function utBaris(){
     nS:S.filter(q=>q.ht!=="kosong").length,nN:n("nihil"),nSb:n("sebagian"),nB:n("belum"),nPr:n("periksa"),nK:n("kosong"),nLw:S.filter(q=>q.lw).length,lain:[...new Set(R.map(r=>r.d))].filter(d=>d!=="RM"&&d!=="PNBP")};
   T.v=utV(T.gn+T.st,T.up);
   const bk=P.filter(r=>r.s>0),Q={n:j(P,r=>r.n),gn:j(P,r=>r.gn),st:j(P,r=>r.st),s:j(P,r=>r.s),bk:bk.length,sat:new Set(bk.map(r=>r.k)).size,lw:P.filter(r=>r.ht==="lewat").length,bt:bk.map(r=>r.bt).filter(b=>b&&b>=hari).sort()[0]||""};Q.v=utV(Q.gn+Q.st,Q.n);
-  return{R,S,P,T,Q,up:!!D.up,tup:!!D.tup}}
+  /* H = riwayat TUP per satker, E = jumlahnya. ada = berkas Daftar SP2D satker itu sudah diunggah. */
+  const W=D.rw,mx=(a,f)=>a.reduce((t,r)=>r.tg>t?r.tg:t,"")||null;
+  const H=W?[...new Set([...SAT.map(s=>String(s[0])),...Object.keys(W.sat)])].map(k=>{const L=W.rows.filter(r=>r.k===k),A=L.filter(r=>r.j==="T"),G=L.filter(r=>r.j==="G"),n=j(A,r=>r.n),gn=j(G,r=>r.n),x=L.length>0;
+    return{k,nm:satName(k),ada:!!W.sat[k],ts:W.sat[k]?W.sat[k].ts:"",L,jt:x?A.length:null,jg:G.length,n:x?n:null,gn:x?gn:null,s:x?n-gn:null,v:utV(gn,n),tT:mx(A),tG:mx(G)}}):[];
+  const E={n:j(H,q=>q.n||0),gn:j(H,q=>q.gn||0),jt:j(H,q=>q.jt||0),jg:j(H,q=>q.jg),ada:H.filter(q=>q.ada).length,sat:H.filter(q=>q.jt).length,all:H.length,lb:H.filter(q=>q.s<0).length,td:W?W.rows.filter(r=>!r.s).length:0,lama:W?Object.values(W.sat).map(o=>ewTgl(o.ts)).sort()[0]||"":""};E.s=E.n-E.gn;E.v=utV(E.gn,E.n);
+  return{R,S,P,T,Q,H,E,up:!!D.up,tup:!!D.tup,rw:!!W}}
 const UT_KOL={
   sat:[["nm","Satuan kerja"],["ht","Status"],["s","Sisa UP"],["v","Selesai"],["rU","UP"],["rS","Sisa"],["pU","UP"],["pS","Sisa"]],
   up:[["nm","Satuan kerja"],["d","Dana"],["ht","Status"],["up","Total UP"],["tg","UP terakhir"],["gn","GUP Nihil"],["st","Setoran"],["s","Sisa UP"],["sg","SP2D GUP terakhir"],["gp","Nilai GUP terakhir"],["br","Batas revolving"]],
-  tup:[["nm","Satuan kerja"],["d","Dana"],["ht","Status"],["tg","Tanggal TUP"],["n","Nilai TUP"],["gn","GTUP Nihil"],["st","Setoran"],["s","Sisa TUP"],["bt","Batas TUP"],["hr","Sisa hari"]]};
-const UT_TAB=[["sat","Per satker"],["up","Rincian UP"],["tup","TUP"]],UT_TK={nm:1,d:1,ht:1},UT_TG={tg:1,sg:1,br:1,bt:1};
+  tup:[["nm","Satuan kerja"],["d","Dana"],["ht","Status"],["tg","Tanggal TUP"],["n","Nilai TUP"],["gn","GTUP Nihil"],["st","Setoran"],["s","Sisa TUP"],["bt","Batas TUP"],["hr","Sisa hari"]],
+  rw:[["nm","Satuan kerja"],["jt","Jumlah TUP"],["n","Nilai TUP"],["gn","GTUP Nihil"],["s","Selisih"],["v","GTUP Nihil terhadap TUP"],["tT","TUP terakhir"],["tG","GTUP Nihil terakhir"]]};
+const UT_TAB=[["sat","Per satker"],["up","Rincian UP"],["tup","Karwas TUP"],["rw","Riwayat TUP"]],UT_TK={nm:1,d:1,ht:1},UT_TG={tg:1,sg:1,br:1,bt:1,tT:1,tG:1};
+const UT_JS={T:"TUP",G:"GTUP Nihil"};
 function utUrut(L){const k=UT.sk,g=UT.sd,x=q=>k==="ht"?UT_HT[q.ht][2]:q[k],nm=(a,b)=>ilNm(a.nm).localeCompare(ilNm(b.nm),"id")||String(a.d||"").localeCompare(String(b.d||""));
   return L.slice().sort((a,b)=>{const p=x(a),q=x(b);if(p==null||q==null)return p==null&&q==null?nm(a,b):p==null?1:-1;return(typeof p==="string"?ilNm(p).localeCompare(ilNm(q),"id"):p-q)*g||nm(a,b)})}
 function utView(){
@@ -4274,16 +4293,17 @@ function utView(){
       if(t.closest("[data-ut-xls]")){utExport();return}
       if(t.closest("[data-ut-lagi]")){utMuat();utGambar();return}
       const tb=t.closest("[data-ut-tab]");if(tb){UT.tab=tb.dataset.utTab;UT.sk="s";UT.sd=-1;utGambar();fok('[data-ut-tab="'+UT.tab+'"]');return}
+      const bk=t.closest("[data-ut-bk]");if(bk){const k=bk.dataset.utBk;UT.buka.has(k)?UT.buka.delete(k):UT.buka.add(k);utGambar();fok('[data-ut-bk="'+k+'"]');return}
       const h=t.closest("[data-ut-sk]");if(h){const k=h.dataset.utSk;if(UT.sk===k)UT.sd=-UT.sd;else{UT.sk=k;UT.sd=UT_TK[k]?1:-1}utGambar();fok('[data-ut-sk="'+k+'"]')}})}
   if(UT.st!==2)utMuat();utGambar()}
 function utGambar(){
   const ket=$("#ut_ket"),body=$("#ut_body");if(!ket)return;
-  const{R,S,P,T,Q,up,tup}=utBaris(),muat=UT.st===1,th=window.DSB_TAHUN?DSB_TAHUN.tahun:"";
-  document.querySelector("[data-ut-xls]").hidden=!up&&!tup;
+  const{R,S,P,T,Q,H,E,up,tup,rw}=utBaris(),muat=UT.st===1,th=window.DSB_TAHUN?DSB_TAHUN.tahun:"";
+  document.querySelector("[data-ut-xls]").hidden=!up&&!tup&&!rw;
   if(muat){ket.textContent="Memuat data UP dan TUP…";body.innerHTML="";return}
   if(UT.st===3){ket.innerHTML='Data UP dan TUP gagal dimuat. <button type="button" class="btn sm" data-ut-lagi>Coba lagi</button>';body.innerHTML="";return}
-  if(!up&&!tup){ket.textContent="Data UP dan TUP tahun "+th+" belum diunggah.";body.innerHTML='<p class="sub">Sumbernya laporan Karwas UP Per Satker dan Karwas TUP Per Satker di MyIntress, menu Bendahara.</p>';return}
-  ket.textContent=(up?"Karwas UP per "+utTgl("up")+".":"Karwas UP belum diunggah.")+" "+(tup?"Karwas TUP per "+utTgl("tup")+".":"Karwas TUP belum diunggah.");
+  if(!up&&!tup&&!rw){ket.textContent="Data UP dan TUP tahun "+th+" belum diunggah.";body.innerHTML='<p class="sub">Sumbernya laporan Karwas UP Per Satker dan Karwas TUP Per Satker di MyIntress, menu Bendahara. Riwayat TUP memakai Daftar SP2D per Satker, menu Pembayaran.</p>';return}
+  ket.textContent=(up?"Karwas UP per "+utTgl("up")+".":"Karwas UP belum diunggah.")+" "+(tup?"Karwas TUP per "+utTgl("tup")+".":"Karwas TUP belum diunggah.")+(rw?" Daftar SP2D per "+utTgl("rw")+".":"");
   const kn=n=>nf.format(n)+" satker",tr=v=>`<div class="il-tr"><i style="width:${v==null?0:Math.max(0,Math.min(100,v)).toFixed(1)}%;background:${akSc(v||0)}"></i></div>`,
     f=(a,b,c)=>`<div><dt>${a}</dt><dd>${b}${c?`<small>${c}</small>`:""}</dd></div>`,
     pn=(j,tg,b,n,v,F)=>`<section class="il-p"><div class="il-h"><h4>${j}</h4><span>${tg}</span></div><div class="il-m"><b>${b}</b><span>${n}</span></div>${tr(v)}<dl class="il-f">${F.join("")}</dl></section>`;
@@ -4293,32 +4313,42 @@ function utGambar(){
       f("Belum nihil",up?kn(T.nS-T.nN):"–",up?bl||"semua sudah selesai":""),
       f("Sisa UP",up?cp(T.s):"–",up&&T.s?"RM "+cp(T.rS)+", PNBP "+cp(T.pS):""),
       f("GUP Nihil",up?cp(T.gn):"–",up?"ditambah setoran "+cp(T.st):"")])
-    +pn("Tambahan Uang Persediaan (TUP)",tup?"per "+esc(utTgl("tup")):"",!tup?"–":P.length?pf(Q.v||0):"Tidak ada",!tup?"belum diunggah":P.length?cp(Q.gn+Q.st)+" dari TUP "+cp(Q.n)+" sudah dipertanggungjawabkan":"TUP yang tercatat di laporan",P.length?Q.v:null,[
+    +(rw?pn("Tambahan Uang Persediaan (TUP)","per "+esc(utTgl("rw")),E.jt?pf(E.v||0):"Tidak ada",E.jt?cp(E.gn)+" dari TUP "+cp(E.n)+" sudah dipertanggungjawabkan lewat GTUP Nihil":"TUP selama tahun "+th,E.jt?E.v:null,[
+      f("Memakai TUP",kn(E.sat),nf.format(E.jt)+" TUP"+(E.ada<E.all?", baru "+E.ada+" dari "+E.all+" satker diunggah":" selama tahun "+th)),
+      f("Belum selesai",!tup?"–":Q.bk?nf.format(Q.bk)+" TUP":"Tidak ada",tup?(Q.bk?"sisa "+cp(Q.s)+", ":"")+"Karwas TUP per "+utTgl("tup"):"Karwas TUP belum diunggah"),
+      f("Selisih",cp(E.s),"TUP dikurangi GTUP Nihil"),
+      Q.bk?f("Batas terdekat",Q.bt?koTxt(Q.bt):"–",[Q.bt?ewSelisih(koHariIni(),Q.bt)+" hari lagi":"",Q.lw?Q.lw+" TUP lewat batas":""].filter(Boolean).join(", ")):f("GTUP Nihil",cp(E.gn),nf.format(E.jg)+" SPM")])
+    :pn("Tambahan Uang Persediaan (TUP)",tup?"per "+esc(utTgl("tup")):"",!tup?"–":P.length?pf(Q.v||0):"Tidak ada",!tup?"belum diunggah":P.length?cp(Q.gn+Q.st)+" dari TUP "+cp(Q.n)+" sudah dipertanggungjawabkan":"TUP yang masih terbuka di laporan",P.length?Q.v:null,[
       f("Belum selesai",tup?kn(Q.sat):"–",tup&&Q.bk?nf.format(Q.bk)+" TUP":""),
       f("Lewat batas",tup?nf.format(Q.lw)+" TUP":"–",""),
       f("Sisa TUP",tup?cp(Q.s):"–",""),
-      f("Batas terdekat",Q.bt?koTxt(Q.bt):"–",Q.bt?ewSelisih(koHariIni(),Q.bt)+" hari lagi":"")])+"</div>";
-  h+=`<div class="il-th"><h4>${UT.tab==="tup"?"TUP per satuan kerja":UT.tab==="up"?"UP menurut sumber dana":"Status UP per satuan kerja"}</h4><div class="seg" role="tablist" aria-label="Isi tabel">${UT_TAB.map(([k,l])=>`<button type="button" role="tab" data-ut-tab="${k}" aria-selected="${UT.tab===k}"${UT.tab===k?' class="on"':""}>${l}</button>`).join("")}</div></div>`;
-  const K=UT_KOL[UT.tab],sat=UT.tab==="sat",L=sat?S:UT.tab==="up"?R:P;
-  if(!L.length){h+=`<p class="sub ut-ks">${UT.tab==="tup"?(tup?"Tidak ada TUP yang tercatat di laporan Karwas TUP per "+esc(utTgl("tup"))+".":"Karwas TUP belum diunggah."):"Karwas UP belum diunggah."}</p>`}
+      f("Batas terdekat",Q.bt?koTxt(Q.bt):"–",Q.bt?ewSelisih(koHariIni(),Q.bt)+" hari lagi":"")]))+"</div>";
+  h+=`<div class="il-th"><h4>${UT.tab==="rw"?"Riwayat TUP per satuan kerja":UT.tab==="tup"?"TUP yang masih terbuka":UT.tab==="up"?"UP menurut sumber dana":"Status UP per satuan kerja"}</h4><div class="seg" role="tablist" aria-label="Isi tabel">${UT_TAB.map(([k,l])=>`<button type="button" role="tab" data-ut-tab="${k}" aria-selected="${UT.tab===k}"${UT.tab===k?' class="on"':""}>${l}</button>`).join("")}</div></div>`;
+  const K=UT_KOL[UT.tab],sat=UT.tab==="sat",riw=UT.tab==="rw",L=sat?S:UT.tab==="up"?R:riw?H:P;
+  if(!L.length){h+=`<p class="sub ut-ks">${riw?"Riwayat TUP belum diunggah. Sumbernya Daftar SP2D per Satker di MyIntress, satu berkas per satker, 1 Januari sampai hari ini.":UT.tab==="tup"?(tup?"Laporan Karwas TUP per "+esc(utTgl("tup"))+" kosong, artinya tidak ada TUP yang masih terbuka. TUP yang sudah selesai ada di tab Riwayat TUP.":"Karwas TUP belum diunggah."):"Karwas UP belum diunggah."}</p>`}
   else{
     const kl=c=>(c==="nm"?"il-1":UT_TK[c]?"":"n")+(sat&&(c==="ht"||c==="rU"||c==="pU")?" il-u":""),
       jd=([c,l],x)=>`<th scope="col"${x||""} class="${kl(c)}" aria-sort="${UT.sk===c?(UT.sd>0?"ascending":"descending"):"none"}"><button type="button" data-ut-sk="${c}" title="Klik untuk mengurutkan">${l}${UT.sk===c?(UT.sd>0?" ▲":" ▼"):""}</button></th>`,
-      sel=(q,c)=>{const v=q[c];if(c==="nm")return`<td>${esc(v)}</td>`;
+      sel=(q,c)=>{const v=q[c];if(c==="nm")return`<td>${riw&&q.jt!=null&&q.k?`<button type="button" class="ut-bk" data-ut-bk="${q.k}" aria-expanded="${UT.buka.has(q.k)}" title="Tampilkan atau tutup daftar SPM">${esc(v)}</button>`:riw&&q.k?`<span class="ut-tk">${esc(v)}</span>`:esc(v)}</td>`;
+        if(c==="jt")return`<td class="n">${v!=null?nf.format(v):q.ada?"Tidak ada":"Belum diunggah"}</td>`;
         if(c==="ht"){if(!v)return`<td class="${kl(c)}"></td>`;const z=UT_HT[v],t=sat&&!q.ada?"Tidak ada di laporan":z[0]+(q.kt?" · "+q.kt:"");return`<td class="ut-s ${kl(c)}"><i style="background:${z[1]}"></i>${esc(t)}${q.lw?"<small>lewat batas revolving</small>":""}</td>`}
         const t=v==null?"–":c==="d"?esc(v):c==="v"?ilBar(v):c==="hr"?nf.format(v):UT_TG[c]?koTxt(v):rp(v);return`<td class="${kl(c)}${c==="s"&&v?" ut-b":""}">${t}</td>`};
     h+='<div class="il-tw"><table><thead>'+(sat?`<tr>${jd(K[0],' rowspan="2"')}<th scope="colgroup" colspan="3" class="il-g il-u">Pertanggungjawaban</th><th scope="colgroup" colspan="2" class="il-g il-u">RM</th><th scope="colgroup" colspan="2" class="il-g il-u">PNBP</th></tr><tr>${K.slice(1).map(c=>jd(c)).join("")}</tr>`:"<tr>"+K.map(c=>jd(c)).join("")+"</tr>")+"</thead><tbody>";
-    const J=sat?{nm:"Jumlah",rU:T.rU,rS:T.rS,pU:T.pU,pS:T.pS,v:T.v,s:T.s}:UT.tab==="up"?{nm:"Jumlah",d:"",up:T.up,gn:T.gn,st:T.st,s:T.s}:{nm:"Jumlah",d:"",n:Q.n,gn:Q.gn,st:Q.st,s:Q.s};
-    h+=utUrut(L).map(q=>"<tr>"+K.map(([c])=>sel(q,c)).join("")+"</tr>").join("")+"</tbody><tfoot><tr>"+K.map(([c])=>J[c]==null?`<td class="${kl(c)}"></td>`:sel(J,c)).join("")+"</tr></tfoot></table></div>"}
-  h+=`<p class="sub il-cat">${utCatatan(T,up,tup).map(esc).join("<br>")}</p>`;
+    const J=sat?{nm:"Jumlah",rU:T.rU,rS:T.rS,pU:T.pU,pS:T.pS,v:T.v,s:T.s}:UT.tab==="up"?{nm:"Jumlah",d:"",up:T.up,gn:T.gn,st:T.st,s:T.s}:riw?{nm:"Jumlah",jt:E.jt,n:E.n,gn:E.gn,s:E.s,v:E.v}:{nm:"Jumlah",d:"",n:Q.n,gn:Q.gn,st:Q.st,s:Q.s};
+    h+=utUrut(L).map(q=>"<tr>"+K.map(([c])=>sel(q,c)).join("")+"</tr>"+(riw&&UT.buka.has(q.k)&&q.L.length?`<tr class="ut-dr"><td colspan="${K.length}"><table><thead><tr><th scope="col">Tanggal SP2D</th><th scope="col">Nomor SPM</th><th scope="col">Jenis</th><th scope="col">Dana</th><th scope="col" class="n">Nilai SPM</th></tr></thead><tbody>${q.L.map(r=>`<tr><td>${koTxt(r.tg)}</td><td>${esc(r.no)}</td><td${r.j==="T"?' class="ut-b"':""}>${UT_JS[r.j]}</td><td>${esc(r.s||"–")}</td><td class="n${r.j==="T"?" ut-b":""}">${rp(r.n)}</td></tr>`).join("")}</tbody></table></td></tr>`:"")).join("")+"</tbody><tfoot><tr>"+K.map(([c])=>J[c]==null?`<td class="${kl(c)}"></td>`:sel(J,c)).join("")+"</tr></tfoot></table></div>"}
+  h+=`<p class="sub il-cat">${utCatatan(T,up,tup,rw&&E).map(esc).join("<br>")}</p>`;
   body.innerHTML=h}
-function utCatatan(T,up,tup){
+function utCatatan(T,up,tup,E){
   const a=[];
   if(up){a.push("Nihil = sisa UP Rp 0. Sisa UP = total UP dikurangi GUP Nihil dan setoran, jadi UP yang seluruhnya disetor kembali juga dihitung nihil.",
     "UP RM mencakup UP yang bersumber PLN, karena MyIntress menggabungkannya. Selama tahun berjalan sisa UP adalah hal yang wajar.");
     if(T.lain.length)a.push("Jumlah juga memuat sumber dana lain: "+T.lain.join(", ")+". Rinciannya ada di tab Rincian UP.");
     if(T.nK)a.push(T.nK+" satker tidak punya UP atau tidak ada di laporan, dan tidak ikut dihitung.")}
   if(tup)a.push("TUP mengikuti isi laporan Karwas TUP saat diunduh. Sisa hari dihitung dari hari ini.");
+  if(E){a.push("Riwayat TUP dihitung dari jenis SPM di Daftar SP2D, memakai Nilai SPM. Selisih = TUP dikurangi GTUP Nihil, umumnya sisa uang yang disetor kembali. Setoran tidak tercatat di Daftar SP2D, jadi cocokkan dengan bukti setor.");
+    if(E.lb)a.push(E.lb+" satker mencatat GTUP Nihil lebih besar daripada TUP dan perlu diperiksa.");
+    if(E.td)a.push("Dana diambil dari uraian SPM; "+E.td+" SPM tidak menyebutkannya dan ditandai –.");
+    if(E.lama&&koTxt(E.lama)!==utTgl("rw"))a.push("Daftar SP2D tidak semuanya diunduh pada hari yang sama; yang paling lama per "+koTxt(E.lama)+".")}
   if(up&&tup&&utTgl("up")!==utTgl("tup"))a.push("UP dan TUP tidak pada tanggal yang sama.");
   return a}
 function utCatat(t,err){const n=$("#ut_note");if(!n)return;n.hidden=!t;n.textContent=t||"";n.style.color=err?"var(--k-bad,#dc2626)":""}
@@ -4331,18 +4361,47 @@ function utTanggal(v){
 /* Judul kolom laporan dua baris (kelompok di atas, isi di bawah); yang dipakai baris bawah, atau baris atas bila kolomnya tidak dikelompokkan. */
 const UT_JD={up:{k:"kode satker",s:"sumber dana",up:"total up",tg:"tanggal up terakhir",gn:"total gu nihil",st:"setoran up",sisa:"sisa up",sg:"tgl sp2d gup terakhir",gp:"total gup",br:"batas revolving",bt:"batas teguran",kt:"keterangan"},
   tup:{k:"kode satker",s:"sumber dana",tg:"tanggal tup",n:"nilai tup",bt:"batas tup",gn:"total gtup nihil",st:"setoran tup",sisa:"sisa tup"}};
+const utTx=v=>String(v==null?"":v).replace(/\s+/g," ").trim().toLowerCase();
+/* Waktu unduh di atas tabel. */
+function utWaktu(A,hi){
+  const w=/waktu unduh[^\d]*(\d{1,2}-\d{1,2}-\d{4})(?:\s+(\d{1,2}:\d{2}(?::\d{2})?))?/.exec(A.slice(0,hi).map(r=>(r||[]).map(utTx).join(" ")).join("\n")),ts=w?w[1]+(w[2]?" "+w[2]:""):"";
+  if(!ts||!utTanggal(w[1]))throw Error("Waktu unduh tidak ditemukan di atas tabel. Pakai berkas asli dari tombol XLSX MyIntress.");
+  if(ewTgl(ts)>koHariIni())throw Error("Waktu unduh berkas ("+ts+") belum terjadi.");
+  return ts}
+const utDana=p=>/pnbp|penerimaan negara bukan pajak/i.test(p)?"PNBP":/\bph?ln\b|pinjaman/i.test(p)?"PLN":/\brm\b|rupiah murni/i.test(p)?"RM":"";
+/* Daftar SP2D Satker (Detail): satu satker per berkas. Yang disimpan hanya SPM TUP dan GTUP; uraian hanya dipakai untuk membaca sumber dana.
+   Rentang tanggal tidak tertulis di berkas, jadi berkas yang tidak dimulai pada Januari ditolak (gaji Januari selalu ber-SP2D di awal Januari). */
+const UT_JR={no:"no",tg:"tgl sp2d",mu:"mata uang",n:"nilai spm",iv:"nomor invoice",j:"jenis spm",p:"deskripsi"};
+function utParseRw(A,fname,hi){
+  const H=(A[hi]||[]).map(utTx),C={},kr=[],kd=new Set(SAT.map(s=>String(s[0])));for(const k in UT_JR){C[k]=H.indexOf(UT_JR[k]);if(C[k]<0)kr.push(UT_JR[k].toUpperCase())}
+  if(kr.length)throw Error("Kolom "+kr.join(", ")+" tidak ditemukan pada Daftar SP2D.");
+  const ts=utWaktu(A,hi),rows=[],ada=new Set();let sat="",th="",aw="9",n=0;
+  for(let i=hi+1;i<A.length;i++){const r=A[i]||[];if(!r.some(v=>utTx(v)))continue;
+    const m=/^(\d{5}[A-Z]?)\/(\d{6})\/(20\d{2})$/.exec(String(r[C.iv]==null?"":r[C.iv]).trim().toUpperCase());if(!m)throw Error("Baris "+(i+1)+": nomor invoice tidak terbaca.");
+    if(++n!==+r[C.no])throw Error("Baris "+(i+1)+": nomor urut tidak berurutan, berkas mungkin tidak lengkap.");
+    if(sat&&(sat!==m[2]||th!==m[3]))throw Error("Berkas memuat lebih dari satu satker atau tahun anggaran.");sat=m[2];th=m[3];
+    if(ada.has(m[1]))throw Error("SPM "+m[1]+" tertulis lebih dari sekali.");ada.add(m[1]);
+    let tg;try{tg=utTanggal(r[C.tg])}catch(e){throw Error("SPM "+m[1]+": "+e.message)}if(!tg)throw Error("SPM "+m[1]+": tanggal SP2D kosong.");if(tg<aw)aw=tg;
+    const js=utTx(r[C.j]).toUpperCase();if(!js)throw Error("SPM "+m[1]+": jenis SPM kosong.");if(!/TUP/.test(js))continue;
+    const j=js==="TUP"?"T":js==="GTUP NIHIL"?"G":"";if(!j)throw Error("SPM "+m[1]+": jenis “"+js.slice(0,30)+"” belum dikenal.");
+    const v=ilAngka(r[C.n]);if(!Number.isInteger(v)||v<=0||v>1e12||utTx(r[C.mu])!=="idr")throw Error("SPM "+m[1]+": nilai SPM tidak terbaca.");
+    rows.push({k:sat,no:m[1],tg,j,s:utDana(String(r[C.p]||"")),n:v})}
+  if(!n)throw Error("Daftar SP2D tidak memuat data.");
+  if(kd.size&&!kd.has(sat))throw Error("Kode satker tidak dikenali: "+sat+".");
+  if(aw.slice(0,4)===th&&aw.slice(5,7)!=="01")throw Error("Daftar SP2D "+satName(sat)+" baru dimulai "+koTxt(aw)+". Unduh lagi dengan tanggal awal 1 Januari "+th+".");
+  rows.sort((a,b)=>a.tg<b.tg?-1:a.tg>b.tg?1:a.no<b.no?-1:1);
+  return{jenis:"rw",th:+th,sat:{[sat]:{ts,n}},rows,meta:{src:"Daftar SP2D per Satker",ts}}}
 function utParse(A,fname){
-  const tx=v=>String(v==null?"":v).replace(/\s+/g," ").trim().toLowerCase(),kd=new Set(SAT.map(s=>String(s[0])));let hi=-1,j="",C=null;
+  const tx=utTx,kd=new Set(SAT.map(s=>String(s[0])));let hi=-1,j="",C=null;
+  const hs=A.slice(0,20).findIndex(r=>{const a=(r||[]).map(tx);return a.includes("jenis spm")&&a.includes("nomor invoice")});if(hs>=0)return utParseRw(A,fname,hs);
   for(let i=0;i<Math.min(A.length,40)&&hi<0;i++){const a=(A[i]||[]).map(tx);if(!a.includes("kode satker"))continue;
     const b=(A[i+1]||[]).map(tx),dua=!b[a.indexOf("kode satker")]&&b.some(Boolean),H=[];for(let c=0;c<Math.max(a.length,b.length);c++)H[c]=(dua&&b[c])||a[c]||"";
     j=H.includes("batas revolving")?"up":H.includes("batas tup")?"tup":"";if(!j)continue;
     C={};const kr=[];for(const k in UT_JD[j]){C[k]=H.indexOf(UT_JD[j][k]);if(C[k]<0)kr.push(UT_JD[j][k].toUpperCase())}
     if(kr.length)throw Error("Kolom "+kr.join(", ")+" tidak ditemukan pada laporan Karwas "+j.toUpperCase()+".");
     hi=i+(dua?1:0)}
-  if(hi<0)throw Error("Ini bukan laporan Karwas UP atau Karwas TUP Per Satker dari MyIntress.");
-  const w=/waktu unduh[^\d]*(\d{1,2}-\d{1,2}-\d{4})(?:\s+(\d{1,2}:\d{2}(?::\d{2})?))?/.exec(A.slice(0,hi).map(r=>(r||[]).map(tx).join(" ")).join("\n")),ts=w?w[1]+(w[2]?" "+w[2]:""):"";
-  if(!ts||!utTanggal(w[1]))throw Error("Waktu unduh tidak ditemukan di atas tabel. Pakai berkas asli dari tombol XLSX MyIntress.");
-  if(ewTgl(ts)>koHariIni())throw Error("Waktu unduh berkas ("+ts+") belum terjadi.");
+  if(hi<0)throw Error("Ini bukan laporan Karwas UP, Karwas TUP, atau Daftar SP2D per Satker dari MyIntress.");
+  const ts=utWaktu(A,hi);
   const rows=[],asing=[],ada=new Set(),rpx=n=>"Rp "+rp(n);
   for(let i=hi+1;i<A.length;i++){const r=A[i]||[],k=tx(r[C.k]);if(!k){if(r.some(v=>/\d{3}/.test(tx(v)))&&!r.some(v=>/^(jumlah|total)/.test(tx(v))))throw Error("Baris "+(i+1)+" tidak punya kode satker.");continue}
     if(!/^\d{6}$/.test(k)||(kd.size&&!kd.has(k))){asing.push(k);continue}
@@ -4356,24 +4415,34 @@ function utParse(A,fname){
   if(asing.length)throw Error("Kode satker tidak dikenali: "+asing.slice(0,5).join(", ")+(asing.length>5?" dan "+(asing.length-5)+" lainnya":"")+".");
   if(j==="up"&&!rows.length)throw Error("Laporan Karwas UP tidak memuat data.");
   return{jenis:j,rows,meta:{src:String(fname||""),ts}}}
+const utNama=N=>N.jenis==="rw"?"Daftar SP2D"+(Object.keys(N.sat).length===1?" "+satName(Object.keys(N.sat)[0]):""):"Karwas "+N.jenis.toUpperCase();
 /* Tahun data = tahun tanggal UP/TUP-nya, karena laporan tahun lama masih bisa diunduh pada Januari tahun berikutnya. */
-function utCekTahun(N){const T=window.DSB_TAHUN&&DSB_TAHUN.tahun,iso=ewTgl(N.meta.ts),y=+iso.slice(0,4),J="Karwas "+N.jenis.toUpperCase();if(!T)return;
+function utCekTahun(N){const T=window.DSB_TAHUN&&DSB_TAHUN.tahun,iso=ewTgl(N.meta.ts),y=+iso.slice(0,4),J=utNama(N);if(!T)return;
+  if(N.th&&N.th!==T)throw Error(J+" ini milik tahun "+N.th+", sedangkan dashboard menampilkan tahun "+T+". Pilih tahun yang sesuai.");
   const x=N.rows.find(r=>r.tg&&+r.tg.slice(0,4)!==T);if(x)throw Error(J+" ini memuat data tahun "+x.tg.slice(0,4)+", sedangkan dashboard menampilkan tahun "+T+". Pilih tahun yang sesuai.");
   if(y!==T&&!(y===T+1&&+iso.slice(5,7)<=3))throw Error(J+" bertanggal "+N.meta.ts+", sedangkan dashboard menampilkan tahun "+T+". Pilih tahun yang sesuai.")}
 async function utUnggah(F){
   if(UT.busy)return;UT.busy=1;utKunci(1);utCatat("Membaca berkas…");
   try{
-    await siapXlsx();const L=[];
-    for(const f of F){const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:"array"});let N=null,er=null;
-      for(const s of wb.SheetNames){try{N=utParse(XLSX.utils.sheet_to_json(wb.Sheets[s],{header:1,raw:true,defval:""}),f.name);break}catch(e){if(!er||/^Ini bukan/.test(er.message))er=e}}
-      if(!N)throw Error(f.name+": "+((er&&er.message)||"berkas kosong."));
-      utCekTahun(N);if(L.some(o=>o.jenis===N.jenis))throw Error("Ada dua berkas Karwas "+N.jenis.toUpperCase()+". Pilih satu yang terbaru.");L.push(N)}
+    await siapXlsx();const L=[],B=[];
+    for(const f of F){const b=new Uint8Array(await f.arrayBuffer());if(!/\.zip$/i.test(f.name)){B.push([f.name,b]);continue}
+      let z;try{z=await ZIP.extract(b,n=>!/(^|\/)(__MACOSX|\.)/.test(n)&&/\.xlsx$/i.test(n))}catch(e){throw Error(f.name+": berkas .zip rusak atau tidak bisa dibuka.")}const nz=Object.keys(z);if(!nz.length)throw Error(f.name+": tidak ada berkas .xlsx di dalamnya.");for(const n of nz)B.push([n.split("/").pop(),z[n]])}
+    for(const[nb,b]of B){const wb=XLSX.read(b,{type:"array"});let N=null,er=null;
+      for(const s of wb.SheetNames){try{N=utParse(XLSX.utils.sheet_to_json(wb.Sheets[s],{header:1,raw:true,defval:""}),nb);break}catch(e){if(!er||/^Ini bukan/.test(er.message))er=e}}
+      if(!N)throw Error(nb+": "+((er&&er.message)||"berkas kosong."));
+      utCekTahun(N);
+      if(N.jenis==="rw"){const O=L.find(o=>o.jenis==="rw"),k=Object.keys(N.sat)[0];if(O){if(O.sat[k])throw Error("Ada dua berkas Daftar SP2D "+satName(k)+". Pilih satu yang terbaru.");O.sat[k]=N.sat[k];O.rows.push(...N.rows);if(akTs(N.meta.ts)>akTs(O.meta.ts))O.meta.ts=N.meta.ts;continue}}
+      if(L.some(o=>o.jenis===N.jenis))throw Error("Ada dua berkas Karwas "+N.jenis.toUpperCase()+". Pilih satu yang terbaru.");L.push(N)}
     if(!utSetuju(L)){utSelesai("Unggahan dibatalkan. Data tidak berubah.");return}
     utSimpan(L)}
   catch(e){utSelesai("Berkas tidak dipakai. "+errTxt(e),1)}}
 /* Minta persetujuan bila data baru lebih lama atau menghilangkan satker yang sekarang tampil. */
 function utSetuju(L){const p=[];
-  for(const N of L){const J="Karwas "+N.jenis.toUpperCase(),D=UT.d&&UT.d[N.jenis],iso=ewTgl(N.meta.ts),ada=new Set(N.rows.map(r=>r.k+r.s));
+  for(const N of L){
+    if(N.jenis==="rw"){const D=UT.d&&UT.d.rw,a=[],b=[];if(!D)continue;for(const k in N.sat){const o=D.sat[k],q=N.sat[k];if(!o)continue;if(akTs(q.ts)<akTs(o.ts))a.push(satName(k));else if(q.n<o.n)b.push(satName(k)+" ("+nf.format(q.n)+" SPM, sebelumnya "+nf.format(o.n)+")")}
+      const s=x=>x.slice(0,8).join(", ")+(x.length>8?" dan "+(x.length-8)+" lainnya":"");
+      if(a.length)p.push("Daftar SP2D ini lebih lama daripada yang tampil: "+s(a)+".");if(b.length)p.push("Jumlah SPM di Daftar SP2D berkurang: "+s(b)+". Pastikan rentang tanggalnya 1 Januari sampai hari ini.");continue}
+    const J="Karwas "+N.jenis.toUpperCase(),D=UT.d&&UT.d[N.jenis],iso=ewTgl(N.meta.ts),ada=new Set(N.rows.map(r=>r.k+r.s));
     if(D&&akTs(N.meta.ts)<akTs(D.meta.ts))p.push(J+" ini lebih lama ("+N.meta.ts+") daripada yang tampil ("+D.meta.ts+").");
     if(N.jenis==="up"){const a=new Set(N.rows.map(r=>r.k)),h=D?D.rows.filter(r=>!ada.has(r.k+r.s)).map(r=>satName(r.k)+" "+r.s):SAT.filter(s=>!a.has(String(s[0]))).map(s=>s[1]);
       if(h.length)p.push("Tidak ada di "+J+" ini: "+h.slice(0,8).join(", ")+(h.length>8?" dan "+(h.length-8)+" lainnya":"")+". Pastikan filter di MyIntress kosong.")}}
@@ -4384,9 +4453,9 @@ function utSimpan(L){
   const J="Menyimpan data UP dan TUP ke server",go=tok=>{utKunci(1);UT.busy=1;utCatat("Menyimpan ke server…");const jadi=[],sebut=()=>jadi.length?" "+jadi.join(" dan ")+" sudah tersimpan.":"";
     const satu=i=>{if(i>=L.length){utSelesai("Tersimpan: "+jadi.join(", ")+".");return}const N=L[i];
       google.script.run.withSuccessHandler(res=>{
-          if(res&&res.success){UT.d=res.data.uptup;UT.st=2;jadi.push("Karwas "+N.jenis.toUpperCase()+" per "+utTgl(N.jenis)+(N.rows.length?"":" (tidak ada TUP)"));utSegar();satu(i+1);return}
+          if(res&&res.success){UT.d=res.data.uptup;UT.st=2;jadi.push(N.jenis==="rw"?"riwayat TUP "+Object.keys(N.sat).length+" satker":utNama(N)+" per "+utTgl(N.jenis)+(N.rows.length?"":" (tidak ada TUP)"));utSegar();satu(i+1);return}
           if(window.handleAuthRejection(res,J,go)){utSelesai("Masuk sebagai Operator untuk menyimpan."+sebut());return}
-          const m=String(res&&res.message||"");utSelesai((/Fungsi tidak dikenal/.test(m)?"Server belum diperbarui ke versi yang menyimpan UP dan TUP. Data belum tersimpan.":"Gagal menyimpan: "+m)+sebut(),1)})
+          const m=String(res&&res.message||"");utSelesai((/Fungsi tidak dikenal/.test(m)||(N.jenis==="rw"&&/^Data UP atau TUP tidak valid/.test(m))?"Server belum diperbarui ke versi yang menyimpan UP dan TUP. Data belum tersimpan.":"Gagal menyimpan: "+m)+sebut(),1)})
         .withFailureHandler(e=>utSelesai("Gagal menyimpan: "+errTxt(e)+sebut(),1)).saveUpTup(N,tok)};satu(0)};
   if(!secState.authorized)utSelesai("Masuk sebagai Operator untuk menyimpan.");
   window.requireOperatorAuth(J,go)}
@@ -4399,11 +4468,14 @@ function utKosong(){
   utSimpan([N])}
 async function utExport(){
   try{await siapXlsx()}catch(e){utCatat(errTxt(e),1);return}
-  const{R,S,P,T,Q,up,tup}=utBaris(),n=v=>v==null?"":v,tg=v=>v?v.split("-").reverse().join("-"):"",th=window.DSB_TAHUN?DSB_TAHUN.tahun:"",wb=XLSX.utils.book_new(),st=q=>q.ada===false?"Tidak ada di laporan":UT_HT[q.ht][0]+(q.kt?" · "+q.kt:"")+(q.lw?" · lewat batas revolving":"");
-  const jdl=(a,j)=>[[a+" "+th],["Sumber: Karwas "+j.toUpperCase()+" Per Satker, MyIntress, "+UT.d[j].meta.ts],[]],tambah=(a,w,nm)=>{const s=XLSX.utils.aoa_to_sheet(a);s["!cols"]=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,s,nm)},ct=utCatatan(T,up,tup).map(c=>[c]);
+  const{R,S,P,T,Q,H,E,up,tup,rw}=utBaris(),n=v=>v==null?"":v,tg=v=>v?v.split("-").reverse().join("-"):"",th=window.DSB_TAHUN?DSB_TAHUN.tahun:"",wb=XLSX.utils.book_new(),st=q=>q.ada===false?"Tidak ada di laporan":UT_HT[q.ht][0]+(q.kt?" · "+q.kt:"")+(q.lw?" · lewat batas revolving":"");
+  const jdl=(a,j)=>[[a+" "+th],["Sumber: Karwas "+j.toUpperCase()+" Per Satker, MyIntress, "+UT.d[j].meta.ts],[]],tambah=(a,w,nm)=>{const s=XLSX.utils.aoa_to_sheet(a);s["!cols"]=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,s,nm)},ct=utCatatan(T,up,tup,rw&&E).map(c=>[c]);
   if(up){tambah(jdl("Status UP per satuan kerja","up").concat([["Kode satker","Satuan kerja","UP RM (Rp)","Sisa RM (Rp)","UP PNBP (Rp)","Sisa PNBP (Rp)","Total UP (Rp)","Selesai (%)","Sisa UP (Rp)","Status"]],utUrutNm(S).map(q=>[q.k,q.nm,n(q.rU),n(q.rS),n(q.pU),n(q.pS),n(q.up),n(q.v),n(q.s),st(q)]),[["","Jumlah",T.rU,T.rS,T.pU,T.pS,T.up,n(T.v),T.s,T.nN+" dari "+T.nS+" satker nihil"],[]],ct),[12,34,16,16,16,16,16,12,16,26],"Per satker");
     tambah(jdl("Rincian UP","up").concat([["Kode satker","Satuan kerja","Sumber dana","Total UP (Rp)","UP terakhir","GUP Nihil (Rp)","Setoran (Rp)","Sisa UP (Rp)","SP2D GUP terakhir","Nilai GUP terakhir (Rp)","Batas revolving","Status"]],utUrutNm(R).map(q=>[q.k,q.nm,q.d,q.up,tg(q.tg),q.gn,q.st,q.s,tg(q.sg),q.gp,tg(q.br),st(q)]),[["","Jumlah","",T.up,"",T.gn,T.st,T.s]]),[12,34,13,16,14,16,16,16,18,22,16,24],"Rincian UP")}
-  if(tup)tambah(jdl("TUP","tup").concat([["Kode satker","Satuan kerja","Sumber dana","Tanggal TUP","Nilai TUP (Rp)","GTUP Nihil (Rp)","Setoran (Rp)","Sisa TUP (Rp)","Batas TUP","Sisa hari","Status"]],P.length?utUrutNm(P).map(q=>[q.k,q.nm,q.d,tg(q.tg),q.n,q.gn,q.st,q.s,tg(q.bt),n(q.hr),st(q)]).concat([["","Jumlah","","",Q.n,Q.gn,Q.st,Q.s]]):[["","Tidak ada TUP yang tercatat di laporan"]]),[12,38,13,14,16,16,16,16,14,11,16],"TUP");
+  if(tup)tambah(jdl("TUP","tup").concat([["Kode satker","Satuan kerja","Sumber dana","Tanggal TUP","Nilai TUP (Rp)","GTUP Nihil (Rp)","Setoran (Rp)","Sisa TUP (Rp)","Batas TUP","Sisa hari","Status"]],P.length?utUrutNm(P).map(q=>[q.k,q.nm,q.d,tg(q.tg),q.n,q.gn,q.st,q.s,tg(q.bt),n(q.hr),st(q)]).concat([["","Jumlah","","",Q.n,Q.gn,Q.st,Q.s]]):[["","Tidak ada TUP yang masih terbuka di laporan"]]),[12,38,13,14,16,16,16,16,14,11,16],"TUP");
+  if(rw){const jr=a=>[[a+" "+th],["Sumber: Daftar SP2D per Satker, MyIntress, "+UT.d.rw.meta.ts],[]];
+    tambah(jr("Riwayat TUP per satuan kerja").concat([["Kode satker","Satuan kerja","Jumlah TUP","Nilai TUP (Rp)","GTUP Nihil (Rp)","Selisih (Rp)","GTUP Nihil terhadap TUP (%)","TUP terakhir","GTUP Nihil terakhir","Keterangan"]],utUrutNm(H).map(q=>[q.k,q.nm,n(q.jt),n(q.n),n(q.gn),n(q.s),n(q.v),tg(q.tT),tg(q.tG),!q.ada?"Belum diunggah":q.jt==null?"Tidak ada TUP":""]),[["","Jumlah",E.jt,E.n,E.gn,E.s,n(E.v)]],up?[]:[[],...ct]),[12,38,12,18,18,16,16,14,16,18],"Riwayat TUP");
+    if(E.jt||E.jg)tambah(jr("Daftar SPM TUP dan GTUP Nihil").concat([["Kode satker","Satuan kerja","Tanggal SP2D","Nomor SPM","Jenis","Sumber dana","Nilai SPM (Rp)"]],utUrutNm(H).flatMap(q=>q.L.map(r=>[r.k,q.nm,tg(r.tg),r.no,UT_JS[r.j],r.s||"Tidak disebut",r.n]))),[12,38,14,12,13,14,18],"SPM TUP")}
   XLSX.writeFile(wb,"UP-dan-TUP-"+th+".xlsx")}
 const utUrutNm=L=>L.slice().sort((a,b)=>ilNm(a.nm).localeCompare(ilNm(b.nm),"id")||String(b.d||"").localeCompare(String(a.d||"")));
 /* ===== Early Warning: Perlu Perhatian Satker =====
@@ -4557,7 +4629,7 @@ const OP_MENU=[
   ["pnbp","PNBP","coin","#file-pnbp","","Realisasi Pendapatan per Satker (.xlsx)"],
   ["fisik","Fisik SHAT","sert","#shat3-fisik-fi","shat","Data Fisik SHAT ASN Kategori 3 (.xlsx, .xls, .csv)"],
   ["ila","Fisik ILASPP","ukur","#il_file","ilaspp","Target dan realisasi fisik ILASPP per kantor, dalam ha (.xlsx, .xls, .csv)"],
-  ["uptup","UP dan TUP","dompet","#ut_file","uptup","Karwas UP Per Satker dan Karwas TUP Per Satker dari MyIntress (.xlsx, boleh sekaligus)"],
+  ["uptup","UP dan TUP","dompet","#ut_file","uptup","Karwas UP, Karwas TUP, dan Daftar SP2D per Satker (riwayat TUP) dari MyIntress (.xlsx, boleh banyak, atau .zip)"],
   ["","Bila ada perubahan"],
   ["pok","POK","rinci","#adk-pok-fi","adk","Data Detail Penganggaran SAKTI: .csv per satker atau satu .zip"],
   ["rev","POK Revisi","lock","#adk-pokrev-fi","adk","POK revisi yang sedang diproses di SAKTI (.csv atau .zip), untuk menghitung lock pagu"],
@@ -4571,7 +4643,7 @@ function opStatus(){
   for(const o of dataUmur())R[o.k]=o.w?["per "+(tg(o.w)||o.w)+(o.d!=null&&o.d>o.b?" · "+o.d+" hari":""),o.d!=null&&o.d>o.b]:["belum ada data",false];
   if(!AKR)R.akrual=["memuat…",false];
   R.ila=[IL.d?"per "+ilTgl():IL.st===3?"gagal dimuat":IL.st===2?"belum ada data":"memuat…",false];
-  R.uptup=[UT.d?["up","tup"].map(j=>j.toUpperCase()+(UT.d[j]?" "+utTgl(j):" belum ada")).join(" · "):UT.st===3?"gagal dimuat":UT.st===2?"belum ada data":"memuat…",false];
+  R.uptup=[UT.d?["up","tup","rw"].map(j=>(j==="rw"?"Riwayat":j.toUpperCase())+(UT.d[j]?" "+utTgl(j):" belum ada")).join(" · "):UT.st===3?"gagal dimuat":UT.st===2?"belum ada data":"memuat…",false];
   if(!KOD)R.kontrak=[EW.koSt===3?"gagal dimuat":"memuat…",false];
   const PK=typeof window.pokData==="function"?window.pokData():null,rv=Object.values(PK&&PK.rev||{}),akhir=a=>a.map(ewTgl).filter(Boolean).sort().pop()||"";
   R.rev=[rv.length?rv.length+" satker · "+tg(akhir(rv.map(o=>o.w))):"tidak ada revisi",false];
