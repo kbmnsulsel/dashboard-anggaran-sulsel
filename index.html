@@ -1212,6 +1212,10 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       <span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l6-3 10 4-3 12-11-2z"/><path d="M10 4l1 7 7 2M11 11l-5 7"/></svg></span>
       <span>ILASPP</span>
     </button>
+    <button class="nav-btn" data-view="uptup" type="button">
+      <span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20M16 15h2"/></svg></span>
+      <span>UP dan TUP</span>
+    </button>
     <button class="nav-btn" data-view="hist" type="button">
       <span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></span>
       <span>Riwayat Pembaruan</span>
@@ -1512,56 +1516,81 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       <div id="ko_body"></div>
     </section>
   </div>
+  <!-- Module View: UP dan TUP (Karwas MyIntress); tata letaknya memakai gaya bersama di bagian ILASPP -->
+  <div class="view" data-view="uptup" hidden>
+    <section class="card" id="uptup">
+      <div class="rb-h"><h3>UP dan TUP</h3><span class="ek-path">Pertanggungjawaban uang persediaan per satuan kerja</span></div>
+      <div class="ek-bar">
+        <span class="sub" id="ut_ket"></span>
+        <span class="ek-note" id="ut_note" role="status" hidden></span>
+        <span class="ek-acts">
+          <input type="file" id="ut_file" accept=".xlsx" multiple hidden>
+          <button type="button" class="ek-b op-only" data-ut-nol title="Catat bahwa laporan Karwas TUP di MyIntress kosong. MyIntress tidak membuat berkas Excel untuk laporan kosong."><span>TUP kosong</span></button>
+          <button type="button" class="ek-b op-only" data-ut-upd title="Unggah laporan Karwas UP dan atau Karwas TUP Per Satker dari MyIntress (.xlsx)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Update data</span></button>
+          <button type="button" class="ek-b" data-ut-xls title="Export UP dan TUP ke Excel (.xlsx)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Export</span></button>
+        </span>
+      </div>
+      <div id="ut_body"></div>
+    </section>
+  </div>
+
   <!-- Module View: ILASPP (fisik dan keuangan akrual per kantor pertanahan) -->
   <div class="view" data-view="ilaspp" hidden>
     <section class="card" id="ilaspp">
       <style>
-#ilaspp #il_ket{font-size:13px;color:var(--text);flex:1 1 320px;min-width:0}
-#ilaspp .il-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0 14px}
-#ilaspp .il-p{border:1px solid var(--k-line,var(--line));border-radius:12px;padding:16px 18px;min-width:0;display:flex;flex-direction:column}
-#ilaspp .il-h{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
-#ilaspp .il-h h4{margin:0;font-size:14.5px;font-weight:700}
-#ilaspp .il-h span{font-size:12px;color:var(--k-sub,var(--muted))}
-#ilaspp .il-m{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;margin:12px 0 10px}
-#ilaspp .il-m b{font-size:30px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
-#ilaspp .il-m span{font-size:13px}
-#ilaspp .il-tr{height:8px;border-radius:4px;background:var(--k-line,var(--line));overflow:hidden}
-#ilaspp .il-tr i{display:block;height:100%;border-radius:4px}
-#ilaspp .il-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:16px 0 0}
-#ilaspp .il-f dt{font-size:12px;color:var(--k-sub,var(--muted))}
-#ilaspp .il-f dd{margin:2px 0 0;font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-#ilaspp .il-f small{display:block;font-size:11.5px;font-weight:400;color:var(--k-sub,var(--muted));margin-top:1px}
-#ilaspp .il-kg{margin-bottom:18px}
-#ilaspp .il-kr{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(90px,1fr) 215px 64px;gap:4px 16px;align-items:center;padding:9px 0;border-top:1px solid var(--k-line,var(--line));font-size:12.5px}
-#ilaspp .il-h+.il-kr{border-top:0;margin-top:4px}
-#ilaspp .il-kr small{color:var(--k-sub,var(--muted));font-size:11.5px;margin-left:6px;white-space:nowrap}
-#ilaspp .il-kr em{font-style:normal;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
-#ilaspp .il-th{display:flex;justify-content:space-between;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:10px}
-#ilaspp .il-th h4{margin:0;font-size:14.5px;font-weight:700}
-#ilaspp .il-g{text-align:center;font-weight:700}
-#ilaspp .il-tw{overflow-x:auto;border:1px solid var(--k-line,var(--line));border-radius:12px}
-#ilaspp table{width:100%;border-collapse:collapse;font-size:12.5px}
-#ilaspp th,#ilaspp td{padding:8px 10px;border-bottom:1px solid var(--k-line,var(--line));text-align:left}
-#ilaspp thead th{white-space:nowrap;background:var(--k-card2,var(--raised));font-size:11.5px;vertical-align:bottom}
-#ilaspp thead th:not(.il-1){position:static}
-#ilaspp thead button{all:unset;cursor:pointer}
-#ilaspp thead button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-#ilaspp .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-#ilaspp .il-u{border-left:1px solid var(--k-line,var(--line))}
-#ilaspp td:first-child{white-space:nowrap}
-#ilaspp td:first-child,#ilaspp th.il-1{position:sticky;left:0;z-index:1;background:var(--k-card,var(--surface))}
-#ilaspp th.il-1{background:var(--k-card2,var(--raised))}
-#ilaspp tfoot td,#ilaspp tfoot td:first-child{font-weight:700;border-bottom:0;background:var(--k-card2,var(--raised))}
-#ilaspp .il-b{color:var(--k-sub,var(--muted))}
-#ilaspp .il-pb{display:inline-flex;align-items:center;gap:6px}
-#ilaspp .il-pb i{display:block;width:54px;height:6px;border-radius:3px;background:var(--k-line,var(--line));overflow:hidden}
-#ilaspp .il-pb i b{display:block;height:100%}
-#ilaspp .il-pb em{font-style:normal;font-weight:700;min-width:60px;text-align:right}
-#ilaspp .il-cat{margin:10px 0 0;font-size:12px}
-@media (max-width:1240px){#ilaspp .il-pb i{display:none}#ilaspp thead th.n,#ilaspp td:first-child{white-space:normal}}
-@media (max-width:900px){#ilaspp .il-duo{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:640px){#ilaspp .il-p{padding:14px}#ilaspp .il-m b{font-size:26px}#ilaspp .il-kr{grid-template-columns:minmax(0,1fr) auto}#ilaspp .il-kr .il-tr{grid-column:1/-1;grid-row:3}#ilaspp .il-kr>span:first-child{grid-column:1/-1}#ilaspp .il-kr .n{text-align:left;white-space:normal}#ilaspp td:first-child{white-space:normal;min-width:104px}#ilaspp .il-g,#ilaspp td.il-b{text-align:left}}
-      </style>
+/* Dipakai bersama oleh menu ILASPP (#ilaspp) dan UP dan TUP (#uptup). */
+:is(#il_ket,#ut_ket){font-size:13px;color:var(--text);flex:1 1 320px;min-width:0}
+:is(#ilaspp,#uptup) .il-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0 14px}
+:is(#ilaspp,#uptup) .il-p{border:1px solid var(--k-line,var(--line));border-radius:12px;padding:16px 18px;min-width:0;display:flex;flex-direction:column}
+:is(#ilaspp,#uptup) .il-h{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+:is(#ilaspp,#uptup) .il-h h4{margin:0;font-size:14.5px;font-weight:700}
+:is(#ilaspp,#uptup) .il-h span{font-size:12px;color:var(--k-sub,var(--muted))}
+:is(#ilaspp,#uptup) .il-m{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;margin:12px 0 10px}
+:is(#ilaspp,#uptup) .il-m b{font-size:30px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+:is(#ilaspp,#uptup) .il-m span{font-size:13px}
+:is(#ilaspp,#uptup) .il-tr{height:8px;border-radius:4px;background:var(--k-line,var(--line));overflow:hidden}
+:is(#ilaspp,#uptup) .il-tr i{display:block;height:100%;border-radius:4px}
+:is(#ilaspp,#uptup) .il-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:16px 0 0}
+:is(#ilaspp,#uptup) .il-f dt{font-size:12px;color:var(--k-sub,var(--muted))}
+:is(#ilaspp,#uptup) .il-f dd{margin:2px 0 0;font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+:is(#ilaspp,#uptup) .il-f small{display:block;font-size:11.5px;font-weight:400;color:var(--k-sub,var(--muted));margin-top:1px}
+:is(#ilaspp,#uptup) .il-kg{margin-bottom:18px}
+:is(#ilaspp,#uptup) .il-kr{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(90px,1fr) 215px 64px;gap:4px 16px;align-items:center;padding:9px 0;border-top:1px solid var(--k-line,var(--line));font-size:12.5px}
+:is(#ilaspp,#uptup) .il-h+.il-kr{border-top:0;margin-top:4px}
+:is(#ilaspp,#uptup) .il-kr small{color:var(--k-sub,var(--muted));font-size:11.5px;margin-left:6px;white-space:nowrap}
+:is(#ilaspp,#uptup) .il-kr em{font-style:normal;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+:is(#ilaspp,#uptup) .il-th{display:flex;justify-content:space-between;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:10px}
+:is(#ilaspp,#uptup) .il-th h4{margin:0;font-size:14.5px;font-weight:700}
+:is(#ilaspp,#uptup) .il-g{text-align:center;font-weight:700}
+:is(#ilaspp,#uptup) .il-tw{overflow-x:auto;border:1px solid var(--k-line,var(--line));border-radius:12px}
+:is(#ilaspp,#uptup) table{width:100%;border-collapse:collapse;font-size:12.5px}
+:is(#ilaspp,#uptup) th,:is(#ilaspp,#uptup) td{padding:8px 10px;border-bottom:1px solid var(--k-line,var(--line));text-align:left}
+:is(#ilaspp,#uptup) thead th{white-space:nowrap;background:var(--k-card2,var(--raised));font-size:11.5px;vertical-align:bottom}
+:is(#ilaspp,#uptup) thead th:not(.il-1){position:static}
+:is(#ilaspp,#uptup) thead button{all:unset;cursor:pointer}
+:is(#ilaspp,#uptup) thead button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+:is(#ilaspp,#uptup) .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+:is(#ilaspp,#uptup) .il-u{border-left:1px solid var(--k-line,var(--line))}
+:is(#ilaspp,#uptup) td:first-child{white-space:nowrap}
+:is(#ilaspp,#uptup) td:first-child,:is(#ilaspp,#uptup) th.il-1{position:sticky;left:0;z-index:1;background:var(--k-card,var(--surface))}
+:is(#ilaspp,#uptup) th.il-1{background:var(--k-card2,var(--raised))}
+:is(#ilaspp,#uptup) tfoot td,:is(#ilaspp,#uptup) tfoot td:first-child{font-weight:700;border-bottom:0;background:var(--k-card2,var(--raised))}
+:is(#ilaspp,#uptup) .il-b{color:var(--k-sub,var(--muted))}
+:is(#ilaspp,#uptup) .il-pb{display:inline-flex;align-items:center;gap:6px}
+:is(#ilaspp,#uptup) .il-pb i{display:block;width:54px;height:6px;border-radius:3px;background:var(--k-line,var(--line));overflow:hidden}
+:is(#ilaspp,#uptup) .il-pb i b{display:block;height:100%}
+:is(#ilaspp,#uptup) .il-pb em{font-style:normal;font-weight:700;min-width:60px;text-align:right}
+:is(#ilaspp,#uptup) .il-cat{margin:10px 0 0;font-size:12px}
+@media (max-width:1240px){:is(#ilaspp,#uptup) .il-pb i{display:none}:is(#ilaspp,#uptup) thead th.n,:is(#ilaspp,#uptup) td:first-child{white-space:normal}}
+@media (max-width:900px){:is(#ilaspp,#uptup) .il-duo{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){:is(#ilaspp,#uptup) .il-p{padding:14px}:is(#ilaspp,#uptup) .il-m b{font-size:26px}:is(#ilaspp,#uptup) .il-kr{grid-template-columns:minmax(0,1fr) auto}:is(#ilaspp,#uptup) .il-kr .il-tr{grid-column:1/-1;grid-row:3}:is(#ilaspp,#uptup) .il-kr>span:first-child{grid-column:1/-1}:is(#ilaspp,#uptup) .il-kr .n{text-align:left;white-space:normal}:is(#ilaspp,#uptup) td:first-child{white-space:normal;min-width:104px}:is(#ilaspp,#uptup) .il-g,:is(#ilaspp,#uptup) td.il-b{text-align:left}}
+      #uptup thead th.n{white-space:normal}
+#uptup .ut-s{white-space:nowrap}
+#uptup .ut-s i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+#uptup .ut-s small{display:block;margin-left:15px;color:var(--k-bad,#dc2626);font-size:11.5px}
+#uptup .ut-b{font-weight:700}
+#uptup .ut-ks{border:1px solid var(--k-line,var(--line));border-radius:12px;padding:18px;margin:0}
+</style>
       <div class="rb-h"><h3>ILASPP</h3><span class="ek-path">Realisasi fisik dan keuangan per kantor, sumber dana PLN</span></div>
       <div class="ek-bar">
         <span class="sub" id="il_ket"></span>
@@ -3239,7 +3268,7 @@ async function expXlsx(cols,rows,fname,withCoa){
   }
   XLSX.writeFile(wb,fname);
 }
-const VIEWS=["dash","adk","audit","akrual","kontrak","ilaspp","hist"],MTABS_MOB=["ringkas","peta","peringkat","rincian","filter"];
+const VIEWS=["dash","adk","audit","akrual","kontrak","ilaspp","uptup","hist"],MTABS_MOB=["ringkas","peta","peringkat","rincian","filter"];
 function showView(v){
   if(MTABS_MOB.includes(v)){bukaTab(v);v="dash"}
   if(v==="over"){EW.sat="";EW.tab="hal";EW.buka=new Set(["over"]);v="audit"}
@@ -3255,6 +3284,7 @@ function showView(v){
   if(v==="akrual")akrualView();
   if(v==="kontrak")koView();
   if(v==="ilaspp")ilView();
+  if(v==="uptup")utView();
 }
 /* ===== Monitoring Kontrak (Monitoring Data Kontrak MyIntress) =====
    Disimpan per tahun di server (saveKontrak, Operator) atau berkas situs data[/tahun]/kontrak.json.
@@ -4198,6 +4228,184 @@ async function ilExport(){
   const wb=XLSX.utils.book_new(),tambah=(a,w,nm)=>{const s=XLSX.utils.aoa_to_sheet(a);s["!cols"]=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,s,nm)};
   tambah(aoa,[12,32,16,18,18,16,16,18,18,22,18,20,18,18,18,26],"Per kantor");tambah(kg,[16,60,14,18,20,18],"Per kegiatan");
   XLSX.writeFile(wb,"ILASPP-"+th+".xlsx")}
+/* ===== UP dan TUP: kartu pengawasan uang persediaan =====
+   Sumber: laporan Karwas UP Per Satker dan Karwas TUP Per Satker dari MyIntress, diunggah Operator (saveUpTup) dan disimpan per tahun.
+   Keduanya disimpan terpisah ({up:{rows,meta}, tup:{rows,meta}}), jadi mengunggah salah satu tidak menghapus yang lain.
+   Sisa selalu dihitung dari angka laporan (total dikurangi GUP/GTUP Nihil dan setoran), sisa hari dari tanggal hari ini. Laporan TUP yang kosong berbeda dengan belum diunggah. */
+const UT={d:null,st:0,b:0,busy:0,tab:"sat",sk:"s",sd:-1};
+const UT_HT={nihil:["Nihil","var(--k-good,#16a34a)",3],sebagian:["Sebagian","var(--k-warn,#d97706)",2],belum:["Belum","var(--k-bad,#dc2626)",1],periksa:["Periksa","var(--k-bad,#dc2626)",0],jalan:["Berjalan","var(--k-mid,#2563eb)",1],lewat:["Lewat batas","var(--k-bad,#dc2626)",0],kosong:["Tidak ada UP","var(--k-line,var(--line))",4]};
+const utHt=(up,pj)=>up-pj<0?"periksa":!(up>0)?"kosong":up===pj?"nihil":pj>0?"sebagian":"belum";
+/* Di bawah 100% tidak dibulatkan ke atas, supaya sisa sekecil apa pun tidak tampil 100%. */
+const utV=(pj,up)=>up>0?(pj>=up?100:Math.floor(pj/up*1e4)/100):null;
+const utTgl=j=>UT.d&&UT.d[j]?koTxt(ewTgl(UT.d[j].meta.ts)):"";
+function utMuat(){
+  if(UT.st===1||UT.st===2)return;UT.st=1;
+  google.script.run.withSuccessHandler(r=>{const d=r&&r.success&&r.data&&r.data.uptup;UT.d=d&&(d.up||d.tup)?d:null;UT.st=2;utSegar()})
+    .withFailureHandler(()=>{UT.st=3;utSegar()}).getUpTup()}
+function utSegar(){const v=document.querySelector('.view[data-view="uptup"]');if(v&&!v.hidden)utGambar();opMenu()}
+/* R = rincian UP per satker dan sumber dana, S = satu baris per satker, P = TUP, T dan Q = jumlahnya. */
+function utBaris(){
+  const D=UT.d||{},hari=koHariIni(),j=(a,f)=>a.reduce((t,q)=>t+f(q),0);
+  const R=(D.up?D.up.rows:[]).map(r=>{const pj=r.gn+r.st,s=r.up-pj;return{k:r.k,nm:satName(r.k),d:r.s,up:r.up,tg:r.tg||null,gn:r.gn,st:r.st,s,sg:r.sg||null,gp:r.gp,br:s?r.br||null:null,lw:s>0&&!!r.br&&r.br<hari,ht:utHt(r.up,pj),kt:r.kt||""}});
+  const m=new Map(SAT.map(s=>[String(s[0]),0]));for(const r of R)m.set(r.k,0);
+  const S=D.up?[...m.keys()].map(k=>{const a=R.filter(r=>r.k===k),up=j(a,r=>r.up),pj=j(a,r=>r.gn+r.st),f=(d,x)=>{const b=a.filter(r=>r.d===d);return b.length?j(b,r=>r[x]):null};
+    return{k,nm:satName(k),ada:a.length>0,rU:f("RM","up"),rS:f("RM","s"),pU:f("PNBP","up"),pS:f("PNBP","s"),up:a.length?up:null,s:a.length?up-pj:null,v:utV(pj,up),lw:a.some(r=>r.lw),
+      /* Sisa satu sumber dana tidak boleh menutupi kelebihan pada sumber dana lain. */
+      ht:!a.length?"kosong":a.some(r=>r.ht==="periksa")?"periksa":utHt(up,pj)}}):[];
+  const P=(D.tup?D.tup.rows:[]).map(r=>{const s=r.n-r.gn-r.st;return{k:r.k,nm:satName(r.k),d:r.s,tg:r.tg||null,n:r.n,bt:r.bt||null,hr:s>0&&r.bt?ewSelisih(hari,r.bt):null,gn:r.gn,st:r.st,s,ht:s<0?"periksa":!s?"nihil":r.bt&&r.bt<hari?"lewat":"jalan"}});
+  const n=h=>S.filter(q=>q.ht===h).length,sd=d=>j(R.filter(r=>r.d===d),r=>r.s),T={up:j(R,r=>r.up),gn:j(R,r=>r.gn),st:j(R,r=>r.st),s:j(R,r=>r.s),rU:j(S,q=>q.rU||0),rS:sd("RM"),pU:j(S,q=>q.pU||0),pS:sd("PNBP"),
+    nS:S.filter(q=>q.ht!=="kosong").length,nN:n("nihil"),nSb:n("sebagian"),nB:n("belum"),nPr:n("periksa"),nK:n("kosong"),nLw:S.filter(q=>q.lw).length,lain:[...new Set(R.map(r=>r.d))].filter(d=>d!=="RM"&&d!=="PNBP")};
+  T.v=utV(T.gn+T.st,T.up);
+  const bk=P.filter(r=>r.s>0),Q={n:j(P,r=>r.n),gn:j(P,r=>r.gn),st:j(P,r=>r.st),s:j(P,r=>r.s),bk:bk.length,sat:new Set(bk.map(r=>r.k)).size,lw:P.filter(r=>r.ht==="lewat").length,bt:bk.map(r=>r.bt).filter(b=>b&&b>=hari).sort()[0]||""};Q.v=utV(Q.gn+Q.st,Q.n);
+  return{R,S,P,T,Q,up:!!D.up,tup:!!D.tup}}
+const UT_KOL={
+  sat:[["nm","Satuan kerja"],["ht","Status"],["s","Sisa UP"],["v","Selesai"],["rU","UP"],["rS","Sisa"],["pU","UP"],["pS","Sisa"]],
+  up:[["nm","Satuan kerja"],["d","Dana"],["ht","Status"],["up","Total UP"],["tg","UP terakhir"],["gn","GUP Nihil"],["st","Setoran"],["s","Sisa UP"],["sg","SP2D GUP terakhir"],["gp","Nilai GUP terakhir"],["br","Batas revolving"]],
+  tup:[["nm","Satuan kerja"],["d","Dana"],["ht","Status"],["tg","Tanggal TUP"],["n","Nilai TUP"],["gn","GTUP Nihil"],["st","Setoran"],["s","Sisa TUP"],["bt","Batas TUP"],["hr","Sisa hari"]]};
+const UT_TAB=[["sat","Per satker"],["up","Rincian UP"],["tup","TUP"]],UT_TK={nm:1,d:1,ht:1},UT_TG={tg:1,sg:1,br:1,bt:1};
+function utUrut(L){const k=UT.sk,g=UT.sd,x=q=>k==="ht"?UT_HT[q.ht][2]:q[k],nm=(a,b)=>ilNm(a.nm).localeCompare(ilNm(b.nm),"id")||String(a.d||"").localeCompare(String(b.d||""));
+  return L.slice().sort((a,b)=>{const p=x(a),q=x(b);if(p==null||q==null)return p==null&&q==null?nm(a,b):p==null?1:-1;return(typeof p==="string"?ilNm(p).localeCompare(ilNm(q),"id"):p-q)*g||nm(a,b)})}
+function utView(){
+  if(!UT.b){UT.b=1;
+    $("#ut_file").addEventListener("change",e=>{const f=[...e.target.files];e.target.value="";if(f.length)utUnggah(f)});
+    $("#uptup").addEventListener("click",e=>{const t=e.target,fok=s=>{const b=document.querySelector("#uptup "+s);if(b)b.focus({preventScroll:true})};
+      if(t.closest("[data-ut-upd]")){$("#ut_file").click();return}
+      if(t.closest("[data-ut-nol]")){utKosong();return}
+      if(t.closest("[data-ut-xls]")){utExport();return}
+      if(t.closest("[data-ut-lagi]")){utMuat();utGambar();return}
+      const tb=t.closest("[data-ut-tab]");if(tb){UT.tab=tb.dataset.utTab;UT.sk="s";UT.sd=-1;utGambar();fok('[data-ut-tab="'+UT.tab+'"]');return}
+      const h=t.closest("[data-ut-sk]");if(h){const k=h.dataset.utSk;if(UT.sk===k)UT.sd=-UT.sd;else{UT.sk=k;UT.sd=UT_TK[k]?1:-1}utGambar();fok('[data-ut-sk="'+k+'"]')}})}
+  if(UT.st!==2)utMuat();utGambar()}
+function utGambar(){
+  const ket=$("#ut_ket"),body=$("#ut_body");if(!ket)return;
+  const{R,S,P,T,Q,up,tup}=utBaris(),muat=UT.st===1,th=window.DSB_TAHUN?DSB_TAHUN.tahun:"";
+  document.querySelector("[data-ut-xls]").hidden=!up&&!tup;
+  if(muat){ket.textContent="Memuat data UP dan TUP…";body.innerHTML="";return}
+  if(UT.st===3){ket.innerHTML='Data UP dan TUP gagal dimuat. <button type="button" class="btn sm" data-ut-lagi>Coba lagi</button>';body.innerHTML="";return}
+  if(!up&&!tup){ket.textContent="Data UP dan TUP tahun "+th+" belum diunggah.";body.innerHTML='<p class="sub">Sumbernya laporan Karwas UP Per Satker dan Karwas TUP Per Satker di MyIntress, menu Bendahara.</p>';return}
+  ket.textContent=(up?"Karwas UP per "+utTgl("up")+".":"Karwas UP belum diunggah.")+" "+(tup?"Karwas TUP per "+utTgl("tup")+".":"Karwas TUP belum diunggah.");
+  const kn=n=>nf.format(n)+" satker",tr=v=>`<div class="il-tr"><i style="width:${v==null?0:Math.max(0,Math.min(100,v)).toFixed(1)}%;background:${akSc(v||0)}"></i></div>`,
+    f=(a,b,c)=>`<div><dt>${a}</dt><dd>${b}${c?`<small>${c}</small>`:""}</dd></div>`,
+    pn=(j,tg,b,n,v,F)=>`<section class="il-p"><div class="il-h"><h4>${j}</h4><span>${tg}</span></div><div class="il-m"><b>${b}</b><span>${n}</span></div>${tr(v)}<dl class="il-f">${F.join("")}</dl></section>`;
+  const bl=[T.nSb?T.nSb+" sebagian":"",T.nB?T.nB+" belum sama sekali":"",T.nPr?T.nPr+" perlu diperiksa":""].filter(Boolean).join(", ");
+  let h='<div class="il-duo">'+pn("Uang Persediaan (UP)",up?"per "+esc(utTgl("up")):"",T.v==null?"–":pf(T.v),up?cp(T.gn+T.st)+" dari UP "+cp(T.up)+" sudah dipertanggungjawabkan":"belum diunggah",T.v,[
+      f("Sudah nihil",up?kn(T.nN):"–",up?"dari "+kn(T.nS)+" yang punya UP":""),
+      f("Belum nihil",up?kn(T.nS-T.nN):"–",up?bl||"semua sudah selesai":""),
+      f("Sisa UP",up?cp(T.s):"–",up&&T.s?"RM "+cp(T.rS)+", PNBP "+cp(T.pS):""),
+      f("GUP Nihil",up?cp(T.gn):"–",up?"ditambah setoran "+cp(T.st):"")])
+    +pn("Tambahan Uang Persediaan (TUP)",tup?"per "+esc(utTgl("tup")):"",!tup?"–":P.length?pf(Q.v||0):"Tidak ada",!tup?"belum diunggah":P.length?cp(Q.gn+Q.st)+" dari TUP "+cp(Q.n)+" sudah dipertanggungjawabkan":"TUP yang tercatat di laporan",P.length?Q.v:null,[
+      f("Belum selesai",tup?kn(Q.sat):"–",tup&&Q.bk?nf.format(Q.bk)+" TUP":""),
+      f("Lewat batas",tup?nf.format(Q.lw)+" TUP":"–",""),
+      f("Sisa TUP",tup?cp(Q.s):"–",""),
+      f("Batas terdekat",Q.bt?koTxt(Q.bt):"–",Q.bt?ewSelisih(koHariIni(),Q.bt)+" hari lagi":"")])+"</div>";
+  h+=`<div class="il-th"><h4>${UT.tab==="tup"?"TUP per satuan kerja":UT.tab==="up"?"UP menurut sumber dana":"Status UP per satuan kerja"}</h4><div class="seg" role="tablist" aria-label="Isi tabel">${UT_TAB.map(([k,l])=>`<button type="button" role="tab" data-ut-tab="${k}" aria-selected="${UT.tab===k}"${UT.tab===k?' class="on"':""}>${l}</button>`).join("")}</div></div>`;
+  const K=UT_KOL[UT.tab],sat=UT.tab==="sat",L=sat?S:UT.tab==="up"?R:P;
+  if(!L.length){h+=`<p class="sub ut-ks">${UT.tab==="tup"?(tup?"Tidak ada TUP yang tercatat di laporan Karwas TUP per "+esc(utTgl("tup"))+".":"Karwas TUP belum diunggah."):"Karwas UP belum diunggah."}</p>`}
+  else{
+    const kl=c=>(c==="nm"?"il-1":UT_TK[c]?"":"n")+(sat&&(c==="ht"||c==="rU"||c==="pU")?" il-u":""),
+      jd=([c,l],x)=>`<th scope="col"${x||""} class="${kl(c)}" aria-sort="${UT.sk===c?(UT.sd>0?"ascending":"descending"):"none"}"><button type="button" data-ut-sk="${c}" title="Klik untuk mengurutkan">${l}${UT.sk===c?(UT.sd>0?" ▲":" ▼"):""}</button></th>`,
+      sel=(q,c)=>{const v=q[c];if(c==="nm")return`<td>${esc(v)}</td>`;
+        if(c==="ht"){if(!v)return`<td class="${kl(c)}"></td>`;const z=UT_HT[v],t=sat&&!q.ada?"Tidak ada di laporan":z[0]+(q.kt?" · "+q.kt:"");return`<td class="ut-s ${kl(c)}"><i style="background:${z[1]}"></i>${esc(t)}${q.lw?"<small>lewat batas revolving</small>":""}</td>`}
+        const t=v==null?"–":c==="d"?esc(v):c==="v"?ilBar(v):c==="hr"?nf.format(v):UT_TG[c]?koTxt(v):rp(v);return`<td class="${kl(c)}${c==="s"&&v?" ut-b":""}">${t}</td>`};
+    h+='<div class="il-tw"><table><thead>'+(sat?`<tr>${jd(K[0],' rowspan="2"')}<th scope="colgroup" colspan="3" class="il-g il-u">Pertanggungjawaban</th><th scope="colgroup" colspan="2" class="il-g il-u">RM</th><th scope="colgroup" colspan="2" class="il-g il-u">PNBP</th></tr><tr>${K.slice(1).map(c=>jd(c)).join("")}</tr>`:"<tr>"+K.map(c=>jd(c)).join("")+"</tr>")+"</thead><tbody>";
+    const J=sat?{nm:"Jumlah",rU:T.rU,rS:T.rS,pU:T.pU,pS:T.pS,v:T.v,s:T.s}:UT.tab==="up"?{nm:"Jumlah",d:"",up:T.up,gn:T.gn,st:T.st,s:T.s}:{nm:"Jumlah",d:"",n:Q.n,gn:Q.gn,st:Q.st,s:Q.s};
+    h+=utUrut(L).map(q=>"<tr>"+K.map(([c])=>sel(q,c)).join("")+"</tr>").join("")+"</tbody><tfoot><tr>"+K.map(([c])=>J[c]==null?`<td class="${kl(c)}"></td>`:sel(J,c)).join("")+"</tr></tfoot></table></div>"}
+  h+=`<p class="sub il-cat">${utCatatan(T,up,tup).map(esc).join("<br>")}</p>`;
+  body.innerHTML=h}
+function utCatatan(T,up,tup){
+  const a=[];
+  if(up){a.push("Nihil = sisa UP Rp 0. Sisa UP = total UP dikurangi GUP Nihil dan setoran, jadi UP yang seluruhnya disetor kembali juga dihitung nihil.",
+    "UP RM mencakup UP yang bersumber PLN, karena MyIntress menggabungkannya. Selama tahun berjalan sisa UP adalah hal yang wajar.");
+    if(T.lain.length)a.push("Jumlah juga memuat sumber dana lain: "+T.lain.join(", ")+". Rinciannya ada di tab Rincian UP.");
+    if(T.nK)a.push(T.nK+" satker tidak punya UP atau tidak ada di laporan, dan tidak ikut dihitung.")}
+  if(tup)a.push("TUP mengikuti isi laporan Karwas TUP saat diunduh. Sisa hari dihitung dari hari ini.");
+  if(up&&tup&&utTgl("up")!==utTgl("tup"))a.push("UP dan TUP tidak pada tanggal yang sama.");
+  return a}
+function utCatat(t,err){const n=$("#ut_note");if(!n)return;n.hidden=!t;n.textContent=t||"";n.style.color=err?"var(--k-bad,#dc2626)":""}
+/* Laporan menulis GUP Nihil sebagai angka negatif; yang disimpan besarnya. */
+function utAngka(v){const n=ilAngka(typeof v==="string"?v.replace(/^\s*-\s*(?=\d)/,""):v);if(n==null)return 0;const a=Math.abs(n);if(!Number.isInteger(a)||a>1e12)throw Error("Angka tidak terbaca: “"+String(v).slice(0,30)+"”");return a}
+function utTanggal(v){
+  if(typeof v==="number"&&v>43830&&v<60000)return new Date(Date.UTC(1899,11,30)+Math.floor(v)*864e5).toISOString().slice(0,10);
+  const s=String(v==null?"":v).trim();if(!s||/^[-–]$/.test(s))return"";
+  const iso=ewTgl(s),d=iso?new Date(iso+"T00:00:00Z"):null;if(!d||isNaN(d)||d.toISOString().slice(0,10)!==iso)throw Error("Tanggal tidak terbaca: “"+s.slice(0,30)+"”");return iso}
+/* Judul kolom laporan dua baris (kelompok di atas, isi di bawah); yang dipakai baris bawah, atau baris atas bila kolomnya tidak dikelompokkan. */
+const UT_JD={up:{k:"kode satker",s:"sumber dana",up:"total up",tg:"tanggal up terakhir",gn:"total gu nihil",st:"setoran up",sisa:"sisa up",sg:"tgl sp2d gup terakhir",gp:"total gup",br:"batas revolving",bt:"batas teguran",kt:"keterangan"},
+  tup:{k:"kode satker",s:"sumber dana",tg:"tanggal tup",n:"nilai tup",bt:"batas tup",gn:"total gtup nihil",st:"setoran tup",sisa:"sisa tup"}};
+function utParse(A,fname){
+  const tx=v=>String(v==null?"":v).replace(/\s+/g," ").trim().toLowerCase(),kd=new Set(SAT.map(s=>String(s[0])));let hi=-1,j="",C=null;
+  for(let i=0;i<Math.min(A.length,40)&&hi<0;i++){const a=(A[i]||[]).map(tx);if(!a.includes("kode satker"))continue;
+    const b=(A[i+1]||[]).map(tx),dua=!b[a.indexOf("kode satker")]&&b.some(Boolean),H=[];for(let c=0;c<Math.max(a.length,b.length);c++)H[c]=(dua&&b[c])||a[c]||"";
+    j=H.includes("batas revolving")?"up":H.includes("batas tup")?"tup":"";if(!j)continue;
+    C={};const kr=[];for(const k in UT_JD[j]){C[k]=H.indexOf(UT_JD[j][k]);if(C[k]<0)kr.push(UT_JD[j][k].toUpperCase())}
+    if(kr.length)throw Error("Kolom "+kr.join(", ")+" tidak ditemukan pada laporan Karwas "+j.toUpperCase()+".");
+    hi=i+(dua?1:0)}
+  if(hi<0)throw Error("Ini bukan laporan Karwas UP atau Karwas TUP Per Satker dari MyIntress.");
+  const w=/waktu unduh[^\d]*(\d{1,2}-\d{1,2}-\d{4})(?:\s+(\d{1,2}:\d{2}(?::\d{2})?))?/.exec(A.slice(0,hi).map(r=>(r||[]).map(tx).join(" ")).join("\n")),ts=w?w[1]+(w[2]?" "+w[2]:""):"";
+  if(!ts||!utTanggal(w[1]))throw Error("Waktu unduh tidak ditemukan di atas tabel. Pakai berkas asli dari tombol XLSX MyIntress.");
+  if(ewTgl(ts)>koHariIni())throw Error("Waktu unduh berkas ("+ts+") belum terjadi.");
+  const rows=[],asing=[],ada=new Set(),rpx=n=>"Rp "+rp(n);
+  for(let i=hi+1;i<A.length;i++){const r=A[i]||[],k=tx(r[C.k]);if(!k){if(r.some(v=>/\d{3}/.test(tx(v)))&&!r.some(v=>/^(jumlah|total)/.test(tx(v))))throw Error("Baris "+(i+1)+" tidak punya kode satker.");continue}
+    if(!/^\d{6}$/.test(k)||(kd.size&&!kd.has(k))){asing.push(k);continue}
+    const s=tx(r[C.s]).toUpperCase(),nm=satName(k)+" "+s;let o;
+    try{const g=c=>utAngka(r[C[c]]),t=c=>utTanggal(r[C[c]]);if(!/^[A-Z][A-Z0-9 .\/-]{0,19}$/.test(s))throw Error("sumber dana tidak terbaca");
+      o=j==="up"?{k,s,up:g("up"),tg:t("tg"),gn:g("gn"),st:g("st"),sg:t("sg"),gp:g("gp"),br:t("br"),bt:t("bt")}:{k,s,tg:t("tg"),n:g("n"),bt:t("bt"),gn:g("gn"),st:g("st")};
+      const h=(j==="up"?o.up:o.n)-o.gn-o.st;if(Math.abs(h)!==g("sisa"))throw Error("sisa di laporan ("+rpx(g("sisa"))+") tidak sama dengan hasil hitung ("+rpx(h)+")")}
+    catch(e){throw Error(nm+": "+e.message)}
+    if(j==="up"){if(ada.has(nm))throw Error(nm+" tertulis lebih dari sekali.");ada.add(nm);const kt=tx(r[C.kt]).toUpperCase().replace(/[^A-Z0-9 ]/g,"").slice(0,30).trim();if(kt&&kt!=="OK"&&kt!=="NIHIL")o.kt=kt}
+    rows.push(o)}
+  if(asing.length)throw Error("Kode satker tidak dikenali: "+asing.slice(0,5).join(", ")+(asing.length>5?" dan "+(asing.length-5)+" lainnya":"")+".");
+  if(j==="up"&&!rows.length)throw Error("Laporan Karwas UP tidak memuat data.");
+  return{jenis:j,rows,meta:{src:String(fname||""),ts}}}
+/* Tahun data = tahun tanggal UP/TUP-nya, karena laporan tahun lama masih bisa diunduh pada Januari tahun berikutnya. */
+function utCekTahun(N){const T=window.DSB_TAHUN&&DSB_TAHUN.tahun,iso=ewTgl(N.meta.ts),y=+iso.slice(0,4),J="Karwas "+N.jenis.toUpperCase();if(!T)return;
+  const x=N.rows.find(r=>r.tg&&+r.tg.slice(0,4)!==T);if(x)throw Error(J+" ini memuat data tahun "+x.tg.slice(0,4)+", sedangkan dashboard menampilkan tahun "+T+". Pilih tahun yang sesuai.");
+  if(y!==T&&!(y===T+1&&+iso.slice(5,7)<=3))throw Error(J+" bertanggal "+N.meta.ts+", sedangkan dashboard menampilkan tahun "+T+". Pilih tahun yang sesuai.")}
+async function utUnggah(F){
+  if(UT.busy)return;UT.busy=1;utKunci(1);utCatat("Membaca berkas…");
+  try{
+    await siapXlsx();const L=[];
+    for(const f of F){const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:"array"});let N=null,er=null;
+      for(const s of wb.SheetNames){try{N=utParse(XLSX.utils.sheet_to_json(wb.Sheets[s],{header:1,raw:true,defval:""}),f.name);break}catch(e){if(!er||/^Ini bukan/.test(er.message))er=e}}
+      if(!N)throw Error(f.name+": "+((er&&er.message)||"berkas kosong."));
+      utCekTahun(N);if(L.some(o=>o.jenis===N.jenis))throw Error("Ada dua berkas Karwas "+N.jenis.toUpperCase()+". Pilih satu yang terbaru.");L.push(N)}
+    if(!utSetuju(L)){utSelesai("Unggahan dibatalkan. Data tidak berubah.");return}
+    utSimpan(L)}
+  catch(e){utSelesai("Berkas tidak dipakai. "+errTxt(e),1)}}
+/* Minta persetujuan bila data baru lebih lama atau menghilangkan satker yang sekarang tampil. */
+function utSetuju(L){const p=[];
+  for(const N of L){const J="Karwas "+N.jenis.toUpperCase(),D=UT.d&&UT.d[N.jenis],iso=ewTgl(N.meta.ts),ada=new Set(N.rows.map(r=>r.k+r.s));
+    if(D&&akTs(N.meta.ts)<akTs(D.meta.ts))p.push(J+" ini lebih lama ("+N.meta.ts+") daripada yang tampil ("+D.meta.ts+").");
+    if(N.jenis==="up"){const a=new Set(N.rows.map(r=>r.k)),h=D?D.rows.filter(r=>!ada.has(r.k+r.s)).map(r=>satName(r.k)+" "+r.s):SAT.filter(s=>!a.has(String(s[0]))).map(s=>s[1]);
+      if(h.length)p.push("Tidak ada di "+J+" ini: "+h.slice(0,8).join(", ")+(h.length>8?" dan "+(h.length-8)+" lainnya":"")+". Pastikan filter di MyIntress kosong.")}}
+  return!p.length||confirm(p.join("\n\n")+"\n\nTetap gunakan data ini?")}
+function utKunci(x){document.querySelectorAll("[data-ut-upd],[data-ut-nol]").forEach(b=>{b.disabled=!!x})}
+function utSelesai(t,e){UT.busy=0;utKunci(0);utCatat(t,e)}
+function utSimpan(L){
+  const J="Menyimpan data UP dan TUP ke server",go=tok=>{utKunci(1);UT.busy=1;utCatat("Menyimpan ke server…");const jadi=[],sebut=()=>jadi.length?" "+jadi.join(" dan ")+" sudah tersimpan.":"";
+    const satu=i=>{if(i>=L.length){utSelesai("Tersimpan: "+jadi.join(", ")+".");return}const N=L[i];
+      google.script.run.withSuccessHandler(res=>{
+          if(res&&res.success){UT.d=res.data.uptup;UT.st=2;jadi.push("Karwas "+N.jenis.toUpperCase()+" per "+utTgl(N.jenis)+(N.rows.length?"":" (tidak ada TUP)"));utSegar();satu(i+1);return}
+          if(window.handleAuthRejection(res,J,go)){utSelesai("Masuk sebagai Operator untuk menyimpan."+sebut());return}
+          const m=String(res&&res.message||"");utSelesai((/Fungsi tidak dikenal/.test(m)?"Server belum diperbarui ke versi yang menyimpan UP dan TUP. Data belum tersimpan.":"Gagal menyimpan: "+m)+sebut(),1)})
+        .withFailureHandler(e=>utSelesai("Gagal menyimpan: "+errTxt(e)+sebut(),1)).saveUpTup(N,tok)};satu(0)};
+  if(!secState.authorized)utSelesai("Masuk sebagai Operator untuk menyimpan.");
+  window.requireOperatorAuth(J,go)}
+/* MyIntress tidak membuat berkas XLSX untuk laporan kosong, jadi Operator mencatatnya lewat tombol. */
+function utKosong(){
+  if(UT.busy)return;const p=n=>String(n).padStart(2,"0"),t=new Date(),D=UT.d&&UT.d.tup;
+  const N={jenis:"tup",rows:[],meta:{src:"Laporan kosong, dicatat Operator",ts:koHariIni().split("-").reverse().join("-")+" "+p(t.getHours())+":"+p(t.getMinutes())}};
+  try{utCekTahun(N)}catch(e){utCatat(errTxt(e),1);return}
+  if(!confirm("Laporan Karwas TUP Per Satker di MyIntress sudah dibuka hari ini tanpa filter, dan isinya “Tidak Ada Data”?"+(D&&D.rows.length?"\n\n"+D.rows.length+" TUP yang sekarang tampil akan dihapus dari dashboard.":"")))return;
+  utSimpan([N])}
+async function utExport(){
+  try{await siapXlsx()}catch(e){utCatat(errTxt(e),1);return}
+  const{R,S,P,T,Q,up,tup}=utBaris(),n=v=>v==null?"":v,tg=v=>v?v.split("-").reverse().join("-"):"",th=window.DSB_TAHUN?DSB_TAHUN.tahun:"",wb=XLSX.utils.book_new(),st=q=>q.ada===false?"Tidak ada di laporan":UT_HT[q.ht][0]+(q.kt?" · "+q.kt:"")+(q.lw?" · lewat batas revolving":"");
+  const jdl=(a,j)=>[[a+" "+th],["Sumber: Karwas "+j.toUpperCase()+" Per Satker, MyIntress, "+UT.d[j].meta.ts],[]],tambah=(a,w,nm)=>{const s=XLSX.utils.aoa_to_sheet(a);s["!cols"]=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,s,nm)},ct=utCatatan(T,up,tup).map(c=>[c]);
+  if(up){tambah(jdl("Status UP per satuan kerja","up").concat([["Kode satker","Satuan kerja","UP RM (Rp)","Sisa RM (Rp)","UP PNBP (Rp)","Sisa PNBP (Rp)","Total UP (Rp)","Selesai (%)","Sisa UP (Rp)","Status"]],utUrutNm(S).map(q=>[q.k,q.nm,n(q.rU),n(q.rS),n(q.pU),n(q.pS),n(q.up),n(q.v),n(q.s),st(q)]),[["","Jumlah",T.rU,T.rS,T.pU,T.pS,T.up,n(T.v),T.s,T.nN+" dari "+T.nS+" satker nihil"],[]],ct),[12,34,16,16,16,16,16,12,16,26],"Per satker");
+    tambah(jdl("Rincian UP","up").concat([["Kode satker","Satuan kerja","Sumber dana","Total UP (Rp)","UP terakhir","GUP Nihil (Rp)","Setoran (Rp)","Sisa UP (Rp)","SP2D GUP terakhir","Nilai GUP terakhir (Rp)","Batas revolving","Status"]],utUrutNm(R).map(q=>[q.k,q.nm,q.d,q.up,tg(q.tg),q.gn,q.st,q.s,tg(q.sg),q.gp,tg(q.br),st(q)]),[["","Jumlah","",T.up,"",T.gn,T.st,T.s]]),[12,34,13,16,14,16,16,16,18,22,16,24],"Rincian UP")}
+  if(tup)tambah(jdl("TUP","tup").concat([["Kode satker","Satuan kerja","Sumber dana","Tanggal TUP","Nilai TUP (Rp)","GTUP Nihil (Rp)","Setoran (Rp)","Sisa TUP (Rp)","Batas TUP","Sisa hari","Status"]],P.length?utUrutNm(P).map(q=>[q.k,q.nm,q.d,tg(q.tg),q.n,q.gn,q.st,q.s,tg(q.bt),n(q.hr),st(q)]).concat([["","Jumlah","","",Q.n,Q.gn,Q.st,Q.s]]):[["","Tidak ada TUP yang tercatat di laporan"]]),[12,38,13,14,16,16,16,16,14,11,16],"TUP");
+  XLSX.writeFile(wb,"UP-dan-TUP-"+th+".xlsx")}
+const utUrutNm=L=>L.slice().sort((a,b)=>ilNm(a.nm).localeCompare(ilNm(b.nm),"id")||String(b.d||"").localeCompare(String(a.d||"")));
 /* ===== Early Warning: Perlu Perhatian Satker =====
    Daftar hal yang perlu ditindaklanjuti satker, dihitung dari data yang sudah ada di dashboard (SP2D, POK/RPD, akrual, kontrak, SHAT, PNBP).
    Hanya membaca; tidak mengubah angka apa pun. Ambang tiap peringatan tertulis di keterangannya. */
@@ -4349,19 +4557,21 @@ const OP_MENU=[
   ["pnbp","PNBP","coin","#file-pnbp","","Realisasi Pendapatan per Satker (.xlsx)"],
   ["fisik","Fisik SHAT","sert","#shat3-fisik-fi","shat","Data Fisik SHAT ASN Kategori 3 (.xlsx, .xls, .csv)"],
   ["ila","Fisik ILASPP","ukur","#il_file","ilaspp","Target dan realisasi fisik ILASPP per kantor, dalam ha (.xlsx, .xls, .csv)"],
+  ["uptup","UP dan TUP","dompet","#ut_file","uptup","Karwas UP Per Satker dan Karwas TUP Per Satker dari MyIntress (.xlsx, boleh sekaligus)"],
   ["","Bila ada perubahan"],
   ["pok","POK","rinci","#adk-pok-fi","adk","Data Detail Penganggaran SAKTI: .csv per satker atau satu .zip"],
   ["rev","POK Revisi","lock","#adk-pokrev-fi","adk","POK revisi yang sedang diproses di SAKTI (.csv atau .zip), untuk menghitung lock pagu"],
   ["bln","SP2D Akhir Bulan Lalu","kal","#fa-bln-fi","rinci","Realisasi FA berdasarkan SP2D yang diunduh pada akhir bulan lalu (.xlsx), untuk kolom Periode Lalu di Rincian"],
   ["mon","Realisasi per Bulan","bar","#adk-mon-fi","adk","Realisasi per Bulan Januari sampai Desember (.xlsx, .xls, .csv)"]
 ];
-const OP_IC={ukur:'<path d="M4 7l6-3 10 4-3 12-11-2z"/><path d="M10 4l1 7 7 2M11 11l-5 7"/>',tren:'<polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/>',sert:'<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/>',kal:'<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',bar:'<line x1="6" y1="20" x2="6" y2="13"/><line x1="12" y1="20" x2="12" y2="5"/><line x1="18" y1="20" x2="18" y2="9"/>'};
+const OP_IC={dompet:'<rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20M16 15h2"/>',ukur:'<path d="M4 7l6-3 10 4-3 12-11-2z"/><path d="M10 4l1 7 7 2M11 11l-5 7"/>',tren:'<polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/>',sert:'<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/>',kal:'<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',bar:'<line x1="6" y1="20" x2="6" y2="13"/><line x1="12" y1="20" x2="12" y2="5"/><line x1="18" y1="20" x2="18" y2="9"/>'};
 /* Status tiap butir: [teks, perlu diperbarui] */
 function opStatus(){
   const R={},tg=w=>{const t=ewTgl(w);return t?+t.slice(8)+" "+["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][+t.slice(5,7)-1]+" "+t.slice(0,4):""};
   for(const o of dataUmur())R[o.k]=o.w?["per "+(tg(o.w)||o.w)+(o.d!=null&&o.d>o.b?" · "+o.d+" hari":""),o.d!=null&&o.d>o.b]:["belum ada data",false];
   if(!AKR)R.akrual=["memuat…",false];
   R.ila=[IL.d?"per "+ilTgl():IL.st===3?"gagal dimuat":IL.st===2?"belum ada data":"memuat…",false];
+  R.uptup=[UT.d?["up","tup"].map(j=>j.toUpperCase()+(UT.d[j]?" "+utTgl(j):" belum ada")).join(" · "):UT.st===3?"gagal dimuat":UT.st===2?"belum ada data":"memuat…",false];
   if(!KOD)R.kontrak=[EW.koSt===3?"gagal dimuat":"memuat…",false];
   const PK=typeof window.pokData==="function"?window.pokData():null,rv=Object.values(PK&&PK.rev||{}),akhir=a=>a.map(ewTgl).filter(Boolean).sort().pop()||"";
   R.rev=[rv.length?rv.length+" satker · "+tg(akhir(rv.map(o=>o.w))):"tidak ada revisi",false];
@@ -4399,7 +4609,7 @@ window.opMenuBuat=function(list,A){
 };
 /* Dipanggil saat status sesi Operator berubah */
 window.opSesi=function(ya){
-  document.body.classList.toggle("op-on",ya);if(!ya){koTutupLengkap();return}ilMuat();opMenu();koLengkap();
+  document.body.classList.toggle("op-on",ya);if(!ya){koTutupLengkap();return}ilMuat();utMuat();opMenu();koLengkap();
   setTimeout(()=>{if(!AKR&&typeof shatAkMuat==="function")shatAkMuat();ewKontrakMuat()},1500);
 };
 function navBadges(){
@@ -6685,7 +6895,7 @@ if(isGAS){
 }
 
 document.querySelectorAll("#adk [data-at]").forEach(b=>b.onclick=()=>{tab=b.dataset.at;if(tab==="all")ak="";sk="";adkRender()});
-if(typeof render==="function"){const _r=render;render=function(){_r.apply(this,arguments);adkRender();adkKpis();ilSegar()}}
+if(typeof render==="function"){const _r=render;render=function(){_r.apply(this,arguments);adkRender();adkKpis();ilSegar();utSegar()}}
 adkRender();if(typeof render==="function"&&Object.keys(ADKS).length>1)render();else adkKpis();
 })();
 </script>

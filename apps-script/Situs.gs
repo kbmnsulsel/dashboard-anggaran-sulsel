@@ -9,7 +9,7 @@
  *
  * Penyimpanan: Google Drive, folder "Data Situs Dashboard Anggaran"/<tahun>/
  *   dataset.json.gz, adk.json.gz, shat3.json.gz, monthly.json.gz,
- *   pnbp.json.gz, akrual.json.gz, kontrak.json.gz, pok.json.gz, bulan.json.gz, ilaspp.json.gz, history.json.gz, snap_<id>.json.gz, raw/ (Excel asli)
+ *   pnbp.json.gz, akrual.json.gz, kontrak.json.gz, pok.json.gz, bulan.json.gz, ilaspp.json.gz, uptup.json.gz, history.json.gz, snap_<id>.json.gz, raw/ (Excel asli)
  *   bulan = realisasi SP2D kumulatif akhir tiap bulan per satker & sub komponen (untuk kolom Periode Lalu/Ini)
  * Versi tiap data: Script Property SV_<tahun> (JSON).
  * Catatan perubahan (siapa mengubah apa): folder "catatan", hanya dilayani kepada Operator. Nama Operator jangan
@@ -39,7 +39,7 @@
 var SITUS_TAHUN_AKTIF_BAWAAN = 2027;
 var SITUS_TAHUN_MIN = 2020, SITUS_TAHUN_MAX = 2035;
 var SITUS_URL_SITUS = 'https://kbmnsulsel.github.io/dashboard-anggaran-sulsel/';
-var SITUS_NAMA = ['dataset', 'adk', 'shat3', 'monthly', 'pnbp', 'history', 'akrual', 'kontrak', 'pok', 'bulan', 'ilaspp'];
+var SITUS_NAMA = ['dataset', 'adk', 'shat3', 'monthly', 'pnbp', 'history', 'akrual', 'kontrak', 'pok', 'bulan', 'ilaspp', 'uptup'];
 var SITUS_SESI_JAM = 12;
 var SITUS_MAKS_SNAP = 40;
 var SITUS_TZ = 'Asia/Makassar';
@@ -312,6 +312,7 @@ var SITUS_CATAT = {
   saveBulanSnapshot: ['Unggah SP2D akhir bulan', function (a) { return a[0].ym; }],
   saveShat3Fisik: ['Unggah Fisik SHAT', function (a) { return (a[0].meta || {}).ts; }],
   saveIlaspp: ['Unggah Fisik ILASPP', function (a) { return (a[0].meta || {}).ts; }],
+  saveUpTup: ['Unggah UP dan TUP', function (a) { return String(a[0].jenis).toUpperCase() + ' ' + (a[0].meta || {}).ts; }],
   savePnbp: ['Unggah PNBP', function (a) { return (a[0].meta || {}).waktu; }],
   saveMonthlyRealisasi: ['Unggah Realisasi per Bulan', function (a) { var m = a[0].meta || {}; return m.ts || m.waktu || m.uploadedAt; }],
   saveAkrual: ['Unggah Realisasi Akrual', function (a, d) { return d.waktu_unduh; }],
@@ -567,6 +568,7 @@ function sit_live_(tahun, nama) {
   if (nama === 'pok') return { pok: sit_bacaUmum_(tahun, 'pok') };
   if (nama === 'bulan') return { bulan: sit_bacaUmum_(tahun, 'bulan') };
   if (nama === 'ilaspp') return { ilaspp: sit_bacaUmum_(tahun, 'ilaspp') };
+  if (nama === 'uptup') return { uptup: sit_bacaUmum_(tahun, 'uptup') };
   throw sit_galat_('VALIDATION', 'Nama data tidak dikenal: ' + nama);
 }
 
@@ -624,6 +626,7 @@ var SITUS_FN = {
   getMonthlyRealisasi: function (t) { return sit_ok_({ monthly: sit_bacaUmum_(t, 'monthly') }); },
   getShat3Fisik: function (t) { return sit_ok_({ fisik: sit_bacaUmum_(t, 'shat3') }); },
   getIlaspp: function (t) { return sit_ok_({ ilaspp: sit_bacaUmum_(t, 'ilaspp') }); },
+  getUpTup: function (t) { return sit_ok_({ uptup: sit_bacaUmum_(t, 'uptup') }); },
   getPnbp: function (t) { return sit_ok_({ pnbp: sit_bacaUmum_(t, 'pnbp') }); },
   getAkrual: function (t) { return sit_ok_({ akrual: sit_bacaUmum_(t, 'akrual') }); },
   getKontrak: function (t) { return sit_ok_({ kontrak: sit_samarKontrak_(sit_bacaUmum_(t, 'kontrak')) }); },
@@ -828,6 +831,38 @@ var SITUS_FN = {
     d = { rows: rows, meta: { src: String(m.src || '').slice(0, 200), ts: String(m.ts).slice(0, 40), count: kode.length } };
     return sit_kunci_(function () { sit_tulis_(t, 'ilaspp', d); sit_naikVersi_(t, 'ilaspp'); return sit_ok_({ ilaspp: d }); });
   },
+  /* Karwas UP atau TUP: d = { jenis: 'up' | 'tup', rows: [...], meta: { src, ts } }. Hanya bagian yang dikirim yang diganti.
+     Baris UP: k kode satker, s sumber dana, up total, tg tanggal UP, gn GUP Nihil, st setoran, sg dan gp tanggal dan nilai SP2D GUP terakhir, br dan bt batas revolving dan teguran, kt keterangan.
+     Baris TUP: k, s, tg tanggal TUP, n nilai, bt batas, gn GTUP Nihil, st setoran. Laporan TUP boleh kosong (tidak ada TUP). */
+  saveUpTup: function (t, a) {
+    var d = a[0]; sit_wajibOperator_(a[1]);
+    if (!d || (d.jenis !== 'up' && d.jenis !== 'tup') || !Array.isArray(d.rows)) return sit_gagal_('Data UP atau TUP tidak valid.', 'VALIDATION');
+    var up = d.jenis === 'up', nama = up ? 'Data UP' : 'Data TUP', m = d.meta || {}, ada = {};
+    if ((up && !d.rows.length) || d.rows.length > 500) return sit_gagal_(nama + ' kosong atau terlalu banyak baris.', 'VALIDATION');
+    sit_cekTahunData_(m.ts, t, nama);
+    sit_cekUkuran_(d, 1, nama);
+    var U = up ? ['up', 'gn', 'st', 'gp'] : ['n', 'gn', 'st'], G = up ? ['tg', 'sg', 'br', 'bt'] : ['tg', 'bt'];
+    var rows = d.rows.map(function (r, i) {
+      var sah = !!r && typeof r === 'object' && /^\d{6}$/.test(String(r.k)) && typeof r.s === 'string' && /^[A-Z][A-Z0-9 .\/-]{0,19}$/.test(r.s) &&
+        U.every(function (k) { return sit_angka_(r[k]) && r[k] >= 0 && r[k] <= 1e12; }) &&
+        G.every(function (k) { return r[k] === '' || (typeof r[k] === 'string' && /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(r[k])); }) &&
+        (r.kt === undefined || (typeof r.kt === 'string' && /^[A-Z0-9 ]{1,30}$/.test(r.kt)));
+      if (!sah) throw sit_galat_('VALIDATION', nama + ' baris ke-' + (i + 1) + ' tidak valid. Data tidak diubah.');
+      if (r.tg && Number(r.tg.slice(0, 4)) !== Number(t)) throw sit_galat_('TAHUN_BEDA', nama + ' memuat tanggal ' + r.tg + ', bukan milik tahun ' + t + '. Data tidak diubah.');
+      if (up && ada[r.k + r.s]) throw sit_galat_('VALIDATION', nama + ' satker ' + r.k + ' ' + r.s + ' tertulis lebih dari sekali. Data tidak diubah.');
+      ada[r.k + r.s] = 1;
+      var o = { k: String(r.k), s: r.s };
+      G.concat(U).forEach(function (k) { o[k] = r[k]; });
+      if (up && r.kt) o.kt = r.kt;
+      return o;
+    });
+    return sit_kunci_(function () {
+      var lama = sit_baca_(t, 'uptup') || {}, baru = { up: lama.up || null, tup: lama.tup || null };
+      baru[d.jenis] = { rows: rows, meta: { src: String(m.src || '').slice(0, 200), ts: String(m.ts).slice(0, 40), count: rows.length } };
+      sit_tulis_(t, 'uptup', baru); sit_naikVersi_(t, 'uptup');
+      return sit_ok_({ uptup: baru });
+    });
+  },
   savePnbp: function (t, a) {
     var d = a[0]; sit_wajibOperator_(a[1]);
     if (!d || !d.rows) return sit_gagal_('Data PNBP kosong.', 'VALIDATION');
@@ -1001,6 +1036,7 @@ function imporTahunDariSitus_(tahun, jalur, timpa) {
     try { var ak = ambil('akrual-sulsel.json'); if (ak && Array.isArray(ak.coa) && ak.coa.length) { delete ak.diunggah; sit_tulis_(tahun, 'akrual', ak); naik.push('akrual'); } } catch (e) { /* tahun ini belum punya berkas akrual di situs */ }
     try { var bl = ambil('bulan.json'); if (bl && typeof bl === 'object' && Object.keys(bl).length) { sit_tulis_(tahun, 'bulan', bl); naik.push('bulan'); } } catch (e) { /* tahun ini belum punya berkas bulan.json */ }
     try { var il = ambil('ilaspp.json'); if (il && il.rows && Object.keys(il.rows).length) { sit_tulis_(tahun, 'ilaspp', il); naik.push('ilaspp'); } } catch (e) { /* tahun ini belum punya berkas ilaspp.json */ }
+    try { var ut = ambil('uptup.json'); if (ut && (ut.up || ut.tup)) { sit_tulis_(tahun, 'uptup', ut); naik.push('uptup'); } } catch (e) { /* tahun ini belum punya berkas uptup.json */ }
     try { var pk = ambil('pok.json'); if (pk && pk.sat && Object.keys(pk.sat).length) { delete pk.diunggah; sit_tulis_(tahun, 'pok', pk); naik.push('pok'); } } catch (e) { /* tahun ini belum punya berkas pok.json */ }
     try { var ko = ambil('kontrak.json'); if (ko && Array.isArray(ko.rows) && ko.rows.length) { delete ko.diunggah; delete ko.samar; /* nama perorangan dari situs sudah tersamar: unggah ulang kontrak agar lengkap */ sit_tulis_(tahun, 'kontrak', ko); naik.push('kontrak'); } } catch (e) { /* tahun ini belum punya berkas kontrak di situs */ }
     sit_naikVersi_(tahun, naik);
