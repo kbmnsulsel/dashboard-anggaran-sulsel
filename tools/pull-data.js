@@ -65,6 +65,8 @@ async function tarikTahun(tahun, dir) {
   if (adaPok) out.pok = await get({ action: 'live', name: 'pok', v: v0.ver.pok, ...q });
   const adaBulan = v0.ver.bulan != null && String(v0.ver.bulan) !== '0';
   if (adaBulan) out.bulan = await get({ action: 'live', name: 'bulan', v: v0.ver.bulan, ...q });
+  const adaIlaspp = v0.ver.ilaspp != null && String(v0.ver.ilaspp) !== '0';
+  if (adaIlaspp) out.ilaspp = await get({ action: 'live', name: 'ilaspp', v: v0.ver.ilaspp, ...q });
   const v1 = await get({ action: 'ver', ...q });
   if (JSON.stringify(v1.ver) !== JSON.stringify(v0.ver)) { console.log('Data berubah saat ditarik; ulangi satu kali.'); v0 = v1; for (const n of Object.keys(out)) out[n] = await get({ action: 'live', name: n, v: v0.ver[n], ...q }); }
 
@@ -120,6 +122,9 @@ async function tarikTahun(tahun, dir) {
     const urut = {}; Object.keys(gab).sort().forEach(k => { urut[k] = gab[k]; });
     if (writeIfChanged(dir + 'bulan.json', JSON.stringify(urut))) changed.push(dir + 'bulan.json');
   }
+
+  const il = out.ilaspp && out.ilaspp.ilaspp;
+  if (il && il.rows && Object.keys(il.rows).length && writeIfChanged(dir + 'ilaspp.json', JSON.stringify(il))) changed.push(dir + 'ilaspp.json');
 
   /* berkas bawaan: folder tahun memakai salinan milik data/ */
   if (dir) for (const f of ['base.json', 'paparan-aset.txt']) if (!fs.existsSync(D(dir + f))) { fs.copyFileSync(D(f), D(dir + f)); changed.push(dir + f); }

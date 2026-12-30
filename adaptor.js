@@ -52,7 +52,7 @@
   var LS_VCHK = 'dsb_vchk_v1';
   var LS_MAIN = 'dsb_sulsel_v3';          // sama dengan konstanta LS di JavaScript.html
   var VCHK_MS = (C.VER_CHECK_SEC != null ? C.VER_CHECK_SEC : 120) * 1000;
-  var NAMES = ['dataset', 'shat3', 'monthly', 'pnbp', 'history', 'akrual', 'kontrak', 'pok', 'bulan'];
+  var NAMES = ['dataset', 'shat3', 'monthly', 'pnbp', 'history', 'akrual', 'kontrak', 'pok', 'bulan', 'ilaspp'];
   var FILE = { dataset: 'dataset.json', shat3: 'shat3.json', monthly: 'monthly.json', pnbp: 'pnbp.json' };
   var SEC_PUBLIK = { authEnabled: true, authConfigured: true, authorized: false, authMethod: '', hasAllowedEmails: false, activeEmailMasked: '' };
 
@@ -249,7 +249,7 @@
   }
 
   /* ---------- Tab yang dibiarkan terbuka: periksa data baru tiap 5 menit dan setiap kali tab dibuka kembali ---------- */
-  var SEGAR_MS = 300000, KEMBALI_MS = 30000, NAMA_DATA = { dataset: 'SP2D', pok: 'POK', akrual: 'realisasi akrual', kontrak: 'kontrak', pnbp: 'PNBP', shat3: 'fisik SHAT', monthly: 'realisasi per bulan', bulan: 'data akhir bulan' };
+  var SEGAR_MS = 300000, KEMBALI_MS = 30000, NAMA_DATA = { dataset: 'SP2D', pok: 'POK', akrual: 'realisasi akrual', kontrak: 'kontrak', pnbp: 'PNBP', shat3: 'fisik SHAT', ilaspp: 'fisik ILASPP', monthly: 'realisasi per bulan', bulan: 'data akhir bulan' };
   var _cekT = 0, _cekJalan = false, _simpan = 0;
   function muatUlangSegar() { try { localStorage.removeItem(LS_VCHK); } catch (e) {} location.reload(); }
   /* Muat ulang sendiri hanya bila tidak ada yang terganggu: bukan Operator, tanpa filter, tidak sedang layar penuh atau membuka jendela. */
@@ -413,6 +413,18 @@
             function (e) { if (/HTTP 404/.test(String(e && e.message))) return okEnv({ kontrak: null, live: false }); throw e; });
       };
       subscribe('kontrak', ok, build);
+      return build();
+    },
+    /* Fisik ILASPP: data server (live) → berkas situs data[/tahun]/ilaspp.json, hanya bila manifest mencatat pernah diunggah → null. */
+    getIlaspp: function (args, ok) {
+      var build = function () {
+        if (live.ilaspp || STALE) return Promise.resolve(okEnv({ ilaspp: (live.ilaspp || {}).ilaspp || null }));
+        return loadManifest().then(function (m) {
+          var v = String((m.ver || {}).ilaspp || '0');
+          return v === '0' ? null : getStatic('ilaspp.json', v);
+        }).then(function (d) { return okEnv({ ilaspp: d || null }); });
+      };
+      subscribe('ilaspp', ok, build);
       return build();
     },
     getPnbp: function (args, ok) {

@@ -1208,6 +1208,10 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       <span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg></span>
       <span>Monitoring Kontrak</span>
     </button>
+    <button class="nav-btn" data-view="ilaspp" type="button">
+      <span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l6-3 10 4-3 12-11-2z"/><path d="M10 4l1 7 7 2M11 11l-5 7"/></svg></span>
+      <span>Fisik ILASPP</span>
+    </button>
     <button class="nav-btn" data-view="hist" type="button">
       <span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></span>
       <span>Riwayat Pembaruan</span>
@@ -1506,6 +1510,52 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         <button type="button" class="rb-rs" id="ko_rs">↺ Atur ulang</button>
       </div>
       <div id="ko_body"></div>
+    </section>
+  </div>
+  <!-- Module View: Fisik ILASPP (target dan realisasi fisik per kantor pertanahan) -->
+  <div class="view" data-view="ilaspp" hidden>
+    <section class="card" id="ilaspp">
+      <style>
+#ilaspp .il-kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:12px 0}
+#ilaspp .il-k{background:var(--k-card2,var(--raised));border:1px solid var(--k-line,var(--line));border-radius:12px;padding:12px 14px;min-width:0}
+#ilaspp .il-k span{display:block;font-size:12px;font-weight:600;color:var(--k-sub,var(--muted))}
+#ilaspp .il-k b{display:block;font-size:19px;margin:6px 0 3px;overflow-wrap:anywhere}
+#ilaspp .il-k small{display:block;font-size:11.5px;color:var(--k-sub,var(--muted))}
+#ilaspp .il-tw{overflow-x:auto;border:1px solid var(--k-line,var(--line));border-radius:12px}
+#ilaspp table{width:100%;border-collapse:collapse;font-size:12.5px}
+#ilaspp th,#ilaspp td{padding:8px 10px;border-bottom:1px solid var(--k-line,var(--line));text-align:left}
+#ilaspp thead th{background:var(--k-card2,var(--raised));font-size:11.5px;vertical-align:bottom}
+#ilaspp thead th:not(.il-1){position:static}
+#ilaspp thead button{all:unset;cursor:pointer}
+#ilaspp thead button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+#ilaspp .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#ilaspp .il-u{border-left:1px solid var(--k-line,var(--line))}
+#ilaspp td:first-child{white-space:nowrap}
+#ilaspp td:first-child,#ilaspp th.il-1{position:sticky;left:0;z-index:1;background:var(--k-card,var(--surface))}
+#ilaspp th.il-1{background:var(--k-card2,var(--raised))}
+#ilaspp tfoot td,#ilaspp tfoot td:first-child{font-weight:700;border-bottom:0;background:var(--k-card2,var(--raised))}
+#ilaspp .il-b{color:var(--k-sub,var(--muted))}
+#ilaspp .il-pb{display:inline-flex;align-items:center;gap:6px}
+#ilaspp .il-pb i{display:block;width:54px;height:6px;border-radius:3px;background:var(--k-line,var(--line));overflow:hidden}
+#ilaspp .il-pb i b{display:block;height:100%}
+#ilaspp .il-pb em{font-style:normal;font-weight:700;min-width:52px;text-align:right}
+#ilaspp .il-cat{margin:10px 0 0;font-size:12px}
+@media (max-width:1100px){#ilaspp .il-kpi{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){#ilaspp .il-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}#ilaspp .il-k:last-child{grid-column:1/-1}#ilaspp .il-k b{font-size:17px}#ilaspp td:first-child{white-space:normal;min-width:104px}}
+      </style>
+      <div class="rb-h"><h3>Fisik ILASPP</h3><span class="ek-path">Pengukuran dan pemetaan bidang tanah, dalam hektare (ha)</span></div>
+      <div class="sub" id="il_ket" style="font-size:13px;color:var(--text);margin-bottom:6px"></div>
+      <div class="ek-bar">
+        <span class="ek-hint">Klik judul kolom untuk mengurutkan.</span>
+        <span class="ek-note" id="il_note" role="status" hidden></span>
+        <span class="ek-acts">
+          <input type="file" id="il_file" accept=".xlsx,.xls,.csv" hidden>
+          <button type="button" class="ek-b op-only" data-il-fmt title="Unduh berkas Excel berisi daftar kantor dan targetnya; tinggal isi realisasi, lalu unggah"><span>Format isian</span></button>
+          <button type="button" class="ek-b op-only" data-il-upd title="Unggah laporan target dan realisasi fisik ILASPP (.xlsx, .xls, .csv)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Update data</span></button>
+          <button type="button" class="ek-b" data-il-xls title="Export tabel ini ke Excel (.xlsx)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Export</span></button>
+        </span>
+      </div>
+      <div id="il_body"></div>
     </section>
   </div>
   <!-- Module View: Early Warning (audit kualitas data + rincian temuan) -->
@@ -3171,7 +3221,7 @@ async function expXlsx(cols,rows,fname,withCoa){
   }
   XLSX.writeFile(wb,fname);
 }
-const VIEWS=["dash","adk","audit","akrual","kontrak","hist"],MTABS_MOB=["ringkas","peta","peringkat","rincian","filter"];
+const VIEWS=["dash","adk","audit","akrual","kontrak","ilaspp","hist"],MTABS_MOB=["ringkas","peta","peringkat","rincian","filter"];
 function showView(v){
   if(MTABS_MOB.includes(v)){bukaTab(v);v="dash"}
   if(v==="over"){EW.sat="";EW.tab="hal";EW.buka=new Set(["over"]);v="audit"}
@@ -3186,6 +3236,7 @@ function showView(v){
   if(v==="audit")auditView();
   if(v==="akrual")akrualView();
   if(v==="kontrak")koView();
+  if(v==="ilaspp")ilView();
 }
 /* ===== Monitoring Kontrak (Monitoring Data Kontrak MyIntress) =====
    Disimpan per tahun di server (saveKontrak, Operator) atau berkas situs data[/tahun]/kontrak.json.
@@ -3934,6 +3985,164 @@ async function akrualView(){
   const t=akGambar();
   cat.innerHTML=`Pagu efektif sama dengan Ringkasan Eksekutif (pagu DIPA dikurangi blokir). Realisasi akrual = komitmen + SPM nonkontraktual dari MyIntress (Ketersediaan Dana 16 Segmen SAKTI, unduh ${AKR.waktu_unduh||"-"}); angka tidak dibulatkan atau dibagi ulang.${KRT?` Kode COA yang akrual SAKTI-nya lebih kecil dari SP2D dihitung sebesar SP2D-nya (tanda ▲); akrual SAKTI sebelum koreksi <b id="ak_asli"></b>.`:""} Lock pagu = bagian pagu yang masih dalam proses revisi sehingga belum dapat digunakan (termasuk di dalam sisa pagu). ${LKT.L.pok.length?`Untuk <b>${LKT.L.pok.length} satker</b> (${LKT.L.pok.map(esc).join(", ")}) angkanya dari <b>POK revisi</b> yang diunggah di menu Analisis DIPA (penurunan pagu efektif item belanja non-pegawai dibanding POK berlaku)${LKT.L.lepas?`, termasuk Rp ${rp(LKT.L.lepas)} yang kode COA-nya belum ada di data akrual`:""}; satker lain`:"Angkanya"} dari berkas yang sama. Sisa dapat digunakan = sisa pagu dikurangi lock pagu. Klik RO untuk melihat komponen, sub komponen, dan akunnya, lalu klik akun untuk melihat itemnya. Uraian item diambil dari POK dengan mencocokkan pagu; tanda ≈ berarti beberapa item berpagu sama sehingga uraiannya perkiraan.`;
   akKet(t)}
+/* ===== Fisik ILASPP =====
+   Target POK = volume RO 6413.QAB.U29 (pengukuran dan pemetaan bidang tanah, ha) pada satker yang RO itu bersumber dana B (pinjaman).
+   Target dan realisasi laporan diunggah Operator (saveIlaspp) dan disimpan per tahun; kantor yang tidak ada di laporan tampil "belum dilaporkan", bukan 0%.
+   Pagu dan SP2D ILASPP = seluruh baris bersumber dana B. Serapan SP2D adalah keuangan, tidak dipakai sebagai capaian fisik. */
+const IL_RO="6413.QAB.U29",IL={d:null,st:0,sk:"nm",sd:1,b:0,busy:0};
+const ilHa=v=>new Intl.NumberFormat("id-ID",{maximumFractionDigits:2}).format(v),ilTgl=()=>IL.d&&IL.d.meta?koTxt(ewTgl(IL.d.meta.ts)):"",ilTglUang=()=>koTxt(ewTgl(meta.ts));
+function ilMuat(){
+  if(IL.st===1||IL.st===2)return;IL.st=1;
+  google.script.run.withSuccessHandler(r=>{const d=r&&r.success&&r.data&&r.data.ilaspp;IL.d=d&&d.rows&&Object.keys(d.rows).length?d:null;IL.st=2;ilSegar()})
+    .withFailureHandler(()=>{IL.st=3;ilSegar()}).getIlaspp()}
+function ilSegar(){const v=document.querySelector('.view[data-view="ilaspp"]');if(v&&!v.hidden)ilGambar();opMenu()}
+/* Satu baris per kantor: tp target POK, tl target laporan, r realisasi (null = belum dilaporkan), t target yang dipakai menghitung capaian. */
+function ilBaris(){
+  const P=typeof window.pokData==="function"?window.pokData():null,m=new Map(),D=IL.d?IL.d.rows:{},uang={p:0,r:0};
+  const o=k=>{if(!m.has(k))m.set(k,{k,nm:satName(k),tp:null,tl:null,r:null,p:0,rl:0});return m.get(k)};
+  if(P&&P.sat)for(const k in P.sat){const s=P.sat[k],v=Number((s.vo||{})[IL_RO]);
+    if(v>0&&s.i.some(r=>r[1]+"."+r[2]+"."+r[3]===IL_RO&&String(r[7]||"").charAt(0)==="B"))o(k).tp=v}
+  for(const k in D){const q=o(k);q.tl=D[k].t;q.r=D[k].r}
+  for(const x of X)if(x.sdCode==="B"||String(x.sd).charAt(0)==="B"){uang.p+=x.p;uang.r+=x.r;const q=m.get(x.code);if(q){q.p+=x.p;q.rl+=x.r}}
+  const L=[...m.values()];
+  L.forEach(q=>{q.t=q.tl!=null?q.tl:q.tp;q.c=q.r!=null&&q.t>0?q.r/q.t*100:null;q.s=q.r!=null&&q.t!=null?Math.max(0,q.t-q.r):null;q.v=q.p>0?q.rl/q.p*100:null});
+  const j=(f,a)=>(a||L).reduce((t,q)=>t+(f(q)||0),0),lap=L.filter(q=>q.r!=null),blm=L.filter(q=>q.r==null);
+  const T={tp:j(q=>q.tp),tl:j(q=>q.tl),t:j(q=>q.t,lap),r:j(q=>q.r),s:j(q=>q.s),p:j(q=>q.p),rl:j(q=>q.rl),nLap:lap.length,nBlm:blm.length,tBlm:j(q=>q.t,blm),nPok:L.filter(q=>q.tp!=null).length};
+  T.c=lap.length&&T.t>0?T.r/T.t*100:null;
+  return{L,T,uang,pok:!!P}}
+function ilUrut(L){const k=IL.sk,d=IL.sd;return L.slice().sort((a,b)=>{const x=a[k],y=b[k];if(x==null||y==null)return x==null&&y==null?a.nm.localeCompare(b.nm,"id"):x==null?1:-1;
+  return(typeof x==="string"?x.localeCompare(y,"id"):x-y)*d||a.nm.localeCompare(b.nm,"id")})}
+const IL_KOL=[["nm","Kantor"],["tp","Target POK (ha)"],["tl","Target laporan (ha)"],["r","Realisasi (ha)"],["c","Capaian fisik"],["s","Sisa (ha)"],["p","Pagu ILASPP"],["rl","Realisasi SP2D"],["v","Serapan SP2D"]];
+const ilBar=v=>v==null?"–":`<span class="il-pb"><i><b style="width:${Math.min(100,v).toFixed(1)}%;background:${akSc(v)}"></b></i><em>${pf(v)}</em></span>`;
+function ilView(){
+  if(!IL.b){IL.b=1;
+    $("#il_file").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(f)ilUnggah(f)});
+    $("#ilaspp").addEventListener("click",e=>{const t=e.target;
+      if(t.closest("[data-il-upd]")){$("#il_file").click();return}
+      if(t.closest("[data-il-fmt]")){ilFormat();return}
+      if(t.closest("[data-il-xls]")){ilExport();return}
+      if(t.closest("[data-il-lagi]")){ilMuat();ilGambar();return}
+      const h=t.closest("[data-il-sk]");if(h){const k=h.dataset.ilSk;if(IL.sk===k)IL.sd=-IL.sd;else{IL.sk=k;IL.sd=k==="nm"?1:-1}ilGambar();const b=document.querySelector('#ilaspp [data-il-sk="'+k+'"]');if(b)b.focus({preventScroll:true})}})}
+  if(IL.st!==2)ilMuat();ilGambar()}
+function ilGambar(){
+  const ket=$("#il_ket"),body=$("#il_body");if(!ket)return;
+  const{L,T,uang,pok}=ilBaris(),muat=IL.st===1,tPok=!pok&&!window.__POK_ST,th=window.DSB_TAHUN?DSB_TAHUN.tahun:"";
+  document.querySelector("[data-il-xls]").hidden=!L.length;
+  ket.innerHTML=muat?"Memuat realisasi fisik…":IL.st===3?'Realisasi fisik gagal dimuat. <button type="button" class="btn sm" data-il-lagi>Coba lagi</button>':
+    IL.d?`Realisasi fisik per <b>${esc(ilTgl())}</b>, dari laporan “${esc(IL.d.meta.src||"-")}” (${nf.format(T.nLap)} kantor).`:`Laporan realisasi fisik ILASPP tahun ${esc(th)} belum diunggah.${L.length?" Tabel ini baru memuat target dan keuangannya.":""}`;
+  if(!L.length){body.innerHTML=`<p class="sub">${tPok?"Memuat target dari POK…":pok?"Tidak ada target ILASPP di data POK tahun ini.":"Data POK tahun ini belum diunggah, jadi target ILASPP belum bisa ditampilkan."}</p>`;return}
+  const k=(l,v,n)=>`<div class="il-k"><span>${l}</span><b>${v}</b><small>${n}</small></div>`,ada=T.nLap>0;
+  let h=`<div class="il-kpi">`+k("Target POK",T.nPok?ilHa(T.tp)+" ha":"–",T.nPok?nf.format(T.nPok)+" kantor":tPok?"memuat data POK…":"data POK belum ada")
+    +k("Realisasi fisik",ada?ilHa(T.r)+" ha":"–",ada?"per "+esc(ilTgl()):"belum ada laporan")
+    +k("Capaian fisik",T.c==null?"–":pf(T.c),ada?"dari target "+ilHa(T.t)+" ha di "+nf.format(T.nLap)+" kantor yang melapor":"belum ada laporan")
+    +k("Belum dilaporkan",nf.format(T.nBlm)+" kantor",T.nBlm?"target "+ilHa(T.tBlm)+" ha":"semua kantor sudah melapor")
+    +k("Serapan SP2D",T.p?pf(pc(T.rl,T.p)):"–",T.p?cp(T.rl)+" dari "+cp(T.p)+" per "+esc(ilTglUang())+"; keuangan, bukan capaian fisik":"belum ada data SP2D")+`</div>`;
+  const kl=i=>(i?"n":"il-1")+(i===6?" il-u":"");
+  h+=`<div class="il-tw"><table><thead><tr>`+IL_KOL.map(([c,l],i)=>`<th scope="col" class="${kl(i)}" aria-sort="${IL.sk===c?(IL.sd>0?"ascending":"descending"):"none"}"><button type="button" data-il-sk="${c}">${l}${IL.sk===c?(IL.sd>0?" ▲":" ▼"):""}</button></th>`).join("")+`</tr></thead><tbody>`;
+  const ha=v=>v==null?"–":ilHa(v);
+  h+=ilUrut(L).map(q=>`<tr><td>${esc(q.nm)}</td><td class="n">${ha(q.tp)}</td><td class="n">${ha(q.tl)}</td>`
+    +(q.r==null?`<td class="n il-b" colspan="3">${muat?"memuat…":"belum dilaporkan"}</td>`:`<td class="n">${ha(q.r)}</td><td class="n">${ilBar(q.c)}</td><td class="n">${ha(q.s)}</td>`)
+    +`<td class="n il-u">${rp(q.p)}</td><td class="n">${rp(q.rl)}</td><td class="n">${q.v==null?"–":pf(q.v)}</td></tr>`).join("");
+  h+=`</tbody><tfoot><tr><td>Jumlah</td><td class="n">${T.nPok?ilHa(T.tp):"–"}</td><td class="n">${T.tl?ilHa(T.tl):"–"}</td><td class="n">${ada?ilHa(T.r):"–"}</td><td class="n">${ada?ilBar(T.c):"–"}</td><td class="n">${ada?ilHa(T.s):"–"}</td><td class="n il-u">${rp(T.p)}</td><td class="n">${rp(T.rl)}</td><td class="n">${T.p?pf(pc(T.rl,T.p)):"–"}</td></tr></tfoot></table></div>`;
+  h+=`<p class="sub il-cat">${ilCatatan(T,uang).map(esc).join("<br>")}</p>`;
+  body.innerHTML=h}
+function ilCatatan(T,uang){
+  const a=["Capaian fisik = realisasi ÷ target laporan. Bila laporan tidak memuat target, dipakai target POK. Kantor yang belum dilaporkan tidak ikut dihitung.",
+    "Target POK = volume RO "+IL_RO+" pada POK berlaku. Angkanya bisa berbeda dengan target laporan.",
+    "Pagu dan realisasi SP2D = seluruh belanja bersumber dana pinjaman (kode B), termasuk foto tegak dan penyuluhan."];
+  if(IL.d&&T.p&&ilTgl()!==ilTglUang())a.push("Fisik per "+ilTgl()+", sedangkan SP2D per "+ilTglUang()+". Keduanya jangan dibandingkan langsung.");
+  if(uang.p-T.p>0)a.push("Di luar tabel ini ada pagu ILASPP Rp "+rp(uang.p-T.p)+" pada satker tanpa target pengukuran.");
+  return a}
+function ilCatat(t,err){const n=$("#il_note");if(!n)return;n.hidden=!t;n.textContent=t||"";n.style.color=err?"var(--k-bad,#dc2626)":""}
+/* Angka luas: 18000 · 18.870,8 (Indonesia) · 18,000 atau 18,870.8 (Inggris) · 18870.8 */
+function ilAngka(v){
+  if(typeof v==="number")return isFinite(v)?v:null;
+  const s=String(v==null?"":v).replace(/\bha\b/i,"").trim();if(!s||/^[-–]$/.test(s))return null;
+  if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))return+s.replace(/,/g,"");
+  if(/^\d+\.\d{1,2}$/.test(s))return+s;
+  if(/^\d{1,3}(\.\d{3})*(,\d+)?$|^\d+(,\d+)?$/.test(s))return+s.replace(/\./g,"").replace(",",".");
+  throw Error("Angka tidak terbaca: “"+String(v).slice(0,30)+"”")}
+/* Tanggal posisi data: diutamakan yang didahului "per", lalu tanggal di atas tabel, lalu nama berkas. Hasil dd-mm-yyyy atau "". */
+function ilPosisi(A,hi,fname){
+  const re="(\\d{1,2}[-\\/]\\d{1,2}[-\\/]\\d{4}|\\d{1,2}\\s+(?:jan|feb|mar|apr|mei|jun|jul|agu|ags|sep|okt|nov|des)[a-z]*\\s+\\d{4})";
+  const atas=A.slice(0,hi).map(r=>(r||[]).map(v=>typeof v==="number"&&Number.isInteger(v)&&v>43830&&v<50000?new Date(Date.UTC(1899,11,30)+v*864e5).toISOString().slice(0,10).split("-").reverse().join("-"):String(v==null?"":v)).join(" ")).join("\n").toLowerCase(),
+    nm=String(fname||"").toLowerCase().replace(/[_.]+/g," ");
+  const m=new RegExp("\\bper\\b[\\s:]*(?:tanggal\\s*)?"+re).exec(atas)||new RegExp(re).exec(atas)||new RegExp(re).exec(nm);
+  const iso=m?ewTgl(m[1]):"",[y,b,t]=iso.split("-").map(Number),d=iso?new Date(iso+"T00:00:00"):null;
+  return d&&!isNaN(d)&&d.getDate()===t&&d.getMonth()+1===b?iso.split("-").reverse().join("-"):""}
+function ilParse(A,fname){
+  const tx=v=>String(v==null?"":v).replace(/\s+/g," ").trim().toLowerCase(),nama=v=>nzKantah(v).replace(/\b(kab|kota)\b/g,"").replace(/\bpangkep\b/,"pangkajene kepulauan").replace(/\s+/g," ").trim();
+  const byN=new Map(SAT.map(s=>[nama(s[1]),String(s[0])])),kd=new Set(SAT.map(s=>String(s[0])));
+  let hi=-1,data=0,C=null;
+  for(let i=0;i<Math.min(A.length,40)&&hi<0;i++){
+    const a=(A[i]||[]).map(tx),n=a.findIndex(x=>/^(nama )?(satuan kerja|satker|kantor pertanahan|kantor|kantah)$/.test(x));if(n<0)continue;
+    /* Judul kolom bisa dua baris: "Fisik" di atas, "Target" dan "Realisasi" di bawahnya. */
+    const b=(A[i+1]||[]).map(tx),dua=!b[n]&&b.some(x=>/target|realisasi/.test(x)),H=[];let induk="";
+    for(let c=0;c<Math.max(a.length,b.length);c++){if(a[c])induk=a[c];H[c]=dua?((a[c]||(b[c]?induk:""))+" "+(b[c]||"")).trim():a[c]||""}
+    const cari=k=>{const f=H.map((x,c)=>[x,c]).filter(([x])=>x.includes(k)&&!/%|persen|anggaran|keuangan|sp2d|pagu/.test(x)),q=f.filter(([x])=>/fisik|\bha\b|luas/.test(x));return(q.length?q:f).map(z=>z[1])};
+    const t=cari("target"),r=cari("realisasi");if(!r.length)continue;
+    if(t.length>1||r.length>1)throw Error("Kolom Target Fisik atau Realisasi Fisik lebih dari satu. Sisakan satu kolom untuk masing-masing.");
+    if(/bidang/.test((H[t[0]]||"")+H[r[0]])&&!/\bha\b/.test((H[t[0]]||"")+H[r[0]]))throw Error("Berkas ini dalam satuan bidang. Halaman ini memakai hektare (ha).");
+    hi=i;data=i+(dua?2:1);C={n,t:t.length?t[0]:-1,r:r[0],k:H.findIndex(x=>/^kode/.test(x))}}
+  if(hi<0)throw Error("Kolom Satuan Kerja dan Realisasi Fisik tidak ditemukan. Gunakan tombol Format isian untuk contoh berkasnya.");
+  const rows={},asing=[];let kosong=0;
+  for(let i=data;i<A.length;i++){const r=A[i]||[],nm=String(r[C.n]==null?"":r[C.n]).trim();
+    if(r.some(v=>/^(jumlah|total)\b/i.test(String(v==null?"":v).trim())))break;
+    const kode=C.k>=0?String(r[C.k]==null?"":r[C.k]).trim():"";if((!nm&&!kode)||/^\(?\d{1,2}\)?$/.test(nm))continue;
+    const code=kd.has(kode)?kode:byN.get(nama(nm));if(!code){asing.push(nm||kode);continue}
+    let t,v;try{t=C.t>=0?ilAngka(r[C.t]):null;v=ilAngka(r[C.r])}catch(e){throw Error(satName(code)+": "+e.message)}
+    if(t<0||v<0||t>1e7||v>1e7)throw Error(satName(code)+": luas harus antara 0 dan 10.000.000 ha.");
+    if(v==null){kosong++;continue}
+    if(rows[code])throw Error(satName(code)+" tertulis lebih dari sekali.");
+    rows[code]={t,r:v}}
+  if(asing.length)throw Error("Nama kantor tidak dikenali: "+asing.slice(0,5).join(", ")+(asing.length>5?" dan "+(asing.length-5)+" lainnya":"")+".");
+  const n=Object.keys(rows).length;if(!n)throw Error("Tidak ada realisasi yang terisi.");
+  const ts=ilPosisi(A,hi,fname);if(!ts)throw Error("Tanggal posisi data tidak ditemukan. Tulis di atas tabel, misalnya “Data per 30 September 2026”.");
+  if(ewTgl(ts)>koHariIni())throw Error("Tanggal posisi data ("+ts+") belum terjadi. Periksa tanggal di atas tabel.");
+  return{rows,meta:{src:String(fname||""),ts,count:n},kosong}}
+async function ilUnggah(f){
+  if(IL.busy)return;IL.busy=1;ilCatat("Membaca berkas…");
+  const beres=(t,e)=>{IL.busy=0;const b=document.querySelector("[data-il-upd]");if(b)b.disabled=false;ilCatat(t,e)};
+  try{
+    const ub=document.querySelector("[data-il-upd]");if(ub)ub.disabled=true;
+    await siapXlsx();const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:"array",raw:/\.csv$/i.test(f.name)});
+    let N=null,er=null;
+    for(const s of wb.SheetNames){try{N=ilParse(XLSX.utils.sheet_to_json(wb.Sheets[s],{header:1,raw:true,defval:""}),f.name);break}catch(e){if(!er||/^Kolom Satuan Kerja/.test(er.message))er=e}}
+    if(!N)throw er||Error("Berkas kosong.");
+    const T=window.DSB_TAHUN&&DSB_TAHUN.tahun,iso=ewTgl(N.meta.ts),y=+iso.slice(0,4);
+    if(T&&y!==T&&!(y===T+1&&+iso.slice(5,7)<=3))throw Error("Laporan ini bertanggal "+N.meta.ts+", sedangkan dashboard menampilkan tahun "+T+". Pilih tahun yang sesuai.");
+    if(IL.d){const lama=ewTgl(IL.d.meta.ts),hil=Object.keys(IL.d.rows).filter(k=>!N.rows[k]),p=[];
+      if(iso<lama)p.push("Laporan ini lebih lama ("+koTxt(iso)+") daripada yang tampil ("+koTxt(lama)+").");
+      if(hil.length)p.push(hil.length+" kantor yang sudah punya realisasi tidak ada di laporan ini dan akan menjadi “belum dilaporkan”: "+hil.map(satName).join(", ")+".");
+      if(p.length&&!confirm(p.join("\n\n")+"\n\nTetap gunakan laporan ini?")){beres("Unggahan dibatalkan. Data tidak berubah.");return}}
+    const kosong=N.kosong;delete N.kosong;
+    const L="Menyimpan Fisik ILASPP ke server",go=tok=>{ilCatat("Menyimpan ke server…");
+      google.script.run.withSuccessHandler(res=>{
+          if(res&&res.success){IL.d=res.data.ilaspp;IL.st=2;beres("Tersimpan: "+N.meta.count+" kantor, per "+koTxt(iso)+(kosong?". "+kosong+" kantor tanpa angka realisasi dilewati":"")+".");ilSegar();return}
+          if(window.handleAuthRejection(res,L,go)){beres("Masuk sebagai Operator untuk menyimpan.");return}
+          const m=String(res&&res.message||"");beres(/Fungsi tidak dikenal/.test(m)?"Server belum diperbarui ke versi yang menyimpan Fisik ILASPP. Data belum tersimpan.":"Gagal menyimpan: "+m,1)})
+        .withFailureHandler(e=>beres("Gagal menyimpan: "+errTxt(e),1)).saveIlaspp(N,tok)};
+    if(!secState.authorized)beres("Masuk sebagai Operator untuk menyimpan.");
+    window.requireOperatorAuth(L,go)}
+  catch(e){beres("Berkas tidak dipakai. "+errTxt(e),1)}}
+async function ilFormat(){
+  try{await siapXlsx()}catch(e){ilCatat(errTxt(e),1);return}
+  const{L}=ilBaris();if(!L.length){ilCatat("Daftar kantor belum ada karena POK tahun ini belum diunggah.",1);return}
+  const aoa=[["Fisik ILASPP: pengukuran dan pemetaan bidang tanah"],["Data per "+new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})],["Sesuaikan tanggal di atas. Kosongkan realisasi kantor yang belum melapor."],[],["Kode satker","Satuan kerja","Target Fisik (ha)","Realisasi Fisik (ha)"].concat(IL.d?"Laporan lalu, "+ilTgl()+" (ha)":[])];
+  /* Realisasi sengaja kosong: angka lama tidak boleh ikut terunggah dengan tanggal baru. */
+  ilUrutNama(L).forEach(q=>aoa.push([q.k,q.nm,q.t,""].concat(IL.d?(q.r==null?"":q.r):[])));
+  const ws=XLSX.utils.aoa_to_sheet(aoa),wb=XLSX.utils.book_new();ws["!cols"]=[{wch:12},{wch:34},{wch:18},{wch:20},{wch:28}];XLSX.utils.book_append_sheet(wb,ws,"Fisik ILASPP");
+  XLSX.writeFile(wb,"Format-Fisik-ILASPP-"+(window.DSB_TAHUN?DSB_TAHUN.tahun:"")+".xlsx")}
+const ilUrutNama=L=>L.slice().sort((a,b)=>a.nm.localeCompare(b.nm,"id"));
+async function ilExport(){
+  try{await siapXlsx()}catch(e){ilCatat(errTxt(e),1);return}
+  const{L,T,uang}=ilBaris(),n=v=>v==null?"":v,b2=v=>v==null?"":+v.toFixed(2);
+  const aoa=[["Fisik ILASPP "+(window.DSB_TAHUN?DSB_TAHUN.tahun:"")],[IL.d?"Data per "+ilTgl()+", dari laporan "+IL.d.meta.src:"Laporan realisasi fisik belum diunggah"],[],["Kode satker"].concat(IL_KOL.map(c=>c[1]+(/^[cv]$/.test(c[0])?" (%)":"")),"Keterangan")];
+  ilUrut(L).forEach(q=>aoa.push([q.k,q.nm,n(q.tp),n(q.tl),n(q.r),b2(q.c),n(q.s),q.p,q.rl,b2(q.v),q.r==null?"Belum dilaporkan":""]));
+  aoa.push(["","Jumlah",T.tp,T.tl||"",T.nLap?T.r:"",b2(T.c),T.nLap?T.s:"",T.p,T.rl,T.p?+pc(T.rl,T.p).toFixed(2):"",T.nBlm?T.nBlm+" kantor belum dilaporkan":""],[]);
+  ilCatatan(T,uang).forEach(c=>aoa.push([c]));
+  const ws=XLSX.utils.aoa_to_sheet(aoa),wb=XLSX.utils.book_new();ws["!cols"]=[12,32,16,18,16,16,14,18,18,18,26].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,"Fisik ILASPP");
+  XLSX.writeFile(wb,"Fisik-ILASPP-"+(window.DSB_TAHUN?DSB_TAHUN.tahun:"")+".xlsx")}
 /* ===== Early Warning: Perlu Perhatian Satker =====
    Daftar hal yang perlu ditindaklanjuti satker, dihitung dari data yang sudah ada di dashboard (SP2D, POK/RPD, akrual, kontrak, SHAT, PNBP).
    Hanya membaca; tidak mengubah angka apa pun. Ambang tiap peringatan tertulis di keterangannya. */
@@ -4084,18 +4293,20 @@ const OP_MENU=[
   ["kontrak","Data Kontrak","doc","#ko_file","kontrak","Monitoring Data Kontrak dari MyIntress (.xlsx)"],
   ["pnbp","PNBP","coin","#file-pnbp","","Realisasi Pendapatan per Satker (.xlsx)"],
   ["fisik","Fisik SHAT","sert","#shat3-fisik-fi","shat","Data Fisik SHAT ASN Kategori 3 (.xlsx, .xls, .csv)"],
+  ["ila","Fisik ILASPP","ukur","#il_file","ilaspp","Target dan realisasi fisik ILASPP per kantor, dalam ha (.xlsx, .xls, .csv)"],
   ["","Bila ada perubahan"],
   ["pok","POK","rinci","#adk-pok-fi","adk","Data Detail Penganggaran SAKTI: .csv per satker atau satu .zip"],
   ["rev","POK Revisi","lock","#adk-pokrev-fi","adk","POK revisi yang sedang diproses di SAKTI (.csv atau .zip), untuk menghitung lock pagu"],
   ["bln","SP2D Akhir Bulan Lalu","kal","#fa-bln-fi","rinci","Realisasi FA berdasarkan SP2D yang diunduh pada akhir bulan lalu (.xlsx), untuk kolom Periode Lalu di Rincian"],
   ["mon","Realisasi per Bulan","bar","#adk-mon-fi","adk","Realisasi per Bulan Januari sampai Desember (.xlsx, .xls, .csv)"]
 ];
-const OP_IC={tren:'<polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/>',sert:'<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/>',kal:'<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',bar:'<line x1="6" y1="20" x2="6" y2="13"/><line x1="12" y1="20" x2="12" y2="5"/><line x1="18" y1="20" x2="18" y2="9"/>'};
+const OP_IC={ukur:'<path d="M4 7l6-3 10 4-3 12-11-2z"/><path d="M10 4l1 7 7 2M11 11l-5 7"/>',tren:'<polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/>',sert:'<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/>',kal:'<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',bar:'<line x1="6" y1="20" x2="6" y2="13"/><line x1="12" y1="20" x2="12" y2="5"/><line x1="18" y1="20" x2="18" y2="9"/>'};
 /* Status tiap butir: [teks, perlu diperbarui] */
 function opStatus(){
   const R={},tg=w=>{const t=ewTgl(w);return t?+t.slice(8)+" "+["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][+t.slice(5,7)-1]+" "+t.slice(0,4):""};
   for(const o of dataUmur())R[o.k]=o.w?["per "+(tg(o.w)||o.w)+(o.d!=null&&o.d>o.b?" · "+o.d+" hari":""),o.d!=null&&o.d>o.b]:["belum ada data",false];
   if(!AKR)R.akrual=["memuat…",false];
+  R.ila=[IL.d?"per "+ilTgl():IL.st===3?"gagal dimuat":IL.st===2?"belum ada data":"memuat…",false];
   if(!KOD)R.kontrak=[EW.koSt===3?"gagal dimuat":"memuat…",false];
   const PK=typeof window.pokData==="function"?window.pokData():null,rv=Object.values(PK&&PK.rev||{}),akhir=a=>a.map(ewTgl).filter(Boolean).sort().pop()||"";
   R.rev=[rv.length?rv.length+" satker · "+tg(akhir(rv.map(o=>o.w))):"tidak ada revisi",false];
@@ -4133,7 +4344,7 @@ window.opMenuBuat=function(list,A){
 };
 /* Dipanggil saat status sesi Operator berubah */
 window.opSesi=function(ya){
-  document.body.classList.toggle("op-on",ya);if(!ya){koTutupLengkap();return}opMenu();koLengkap();
+  document.body.classList.toggle("op-on",ya);if(!ya){koTutupLengkap();return}ilMuat();opMenu();koLengkap();
   setTimeout(()=>{if(!AKR&&typeof shatAkMuat==="function")shatAkMuat();ewKontrakMuat()},1500);
 };
 function navBadges(){
@@ -4173,6 +4384,8 @@ function numFisik(v){
   if(!s||s==="-"||s==="–"||/rumus/i.test(s))return null;
   try{return pn(s)}catch(e){return null}
 }
+/* Nama kantor disamakan bentuknya agar cocok dengan daftar satker (SAT). */
+const nzKantah=t=>String(t||"").toLowerCase().replace(/kantor\s+pertanahan/g,"").replace(/\bkantah\b/g,"").replace(/\bkabupaten\b/g,"kab").replace(/[^a-z0-9]+/g," ").replace(/\bdan\b/g," ").replace(/\btana toraja\b/,"tanah toraja").replace(/\bparepare\b/,"pare pare").replace(/\bsidenreng rappang\b/,"sidrap").replace(/\s+/g," ").trim();
 /* Format ringkas per Kantah: kolom Kantah, Puldadis (target), Pemberkasan=051, Pengumuman=052, Pengesahan/SK=053, Sertipikat=054 */
 function parseShat3FisikKantah(A,fname){
   let hi=-1;
@@ -4182,13 +4395,12 @@ function parseShat3FisikKantah(A,fname){
   const ix=re=>h.findIndex(x=>re.test(x));
   const iN=ix(/^kantah$/),iT=ix(/^puldadis$/),I={51:ix(/^pemberkasan$/),52:ix(/^pengumuman$/),53:ix(/^pengesahan/),54:ix(/^sertipikat$/)};
   if(iT<0||Object.values(I).some(v=>v<0))throw Error("Kolom Puldadis/Pemberkasan/Pengumuman/Pengesahan/Sertipikat tidak lengkap.");
-  const nz=t=>String(t||"").toLowerCase().replace(/kantor\s+pertanahan/g,"").replace(/\bkantah\b/g,"").replace(/\bkabupaten\b/g,"kab").replace(/[^a-z0-9]+/g," ").replace(/\bdan\b/g," ").replace(/\btana toraja\b/,"tanah toraja").replace(/\bparepare\b/,"pare pare").replace(/\bsidenreng rappang\b/,"sidrap").replace(/\s+/g," ").trim();
-  const byName=new Map();for(const x of SAT)byName.set(nz(x[1]),String(x[0]));
+  const byName=new Map();for(const x of SAT)byName.set(nzKantah(x[1]),String(x[0]));
   const rows={},miss=[];let cnt=0;
   for(let i=hi+1;i<A.length;i++){
     const r=A[i]||[],nm=String(r[iN]==null?"":r[iN]).trim();
     if(!nm||/^(total|jumlah)$/i.test(nm))continue;
-    const code=byName.get(nz(nm));
+    const code=byName.get(nzKantah(nm));
     if(!code){miss.push(nm);continue}
     const g=c=>numFisik(r[c])??0;
     rows[code]={tf:g(iT),d51:g(I[51]),d52:g(I[52]),d53:g(I[53]),d54:g(I[54]),pctF:null};cnt++;
@@ -6418,7 +6630,7 @@ if(isGAS){
 }
 
 document.querySelectorAll("#adk [data-at]").forEach(b=>b.onclick=()=>{tab=b.dataset.at;if(tab==="all")ak="";sk="";adkRender()});
-if(typeof render==="function"){const _r=render;render=function(){_r.apply(this,arguments);adkRender();adkKpis()}}
+if(typeof render==="function"){const _r=render;render=function(){_r.apply(this,arguments);adkRender();adkKpis();ilSegar()}}
 adkRender();if(typeof render==="function"&&Object.keys(ADKS).length>1)render();else adkKpis();
 })();
 </script>
