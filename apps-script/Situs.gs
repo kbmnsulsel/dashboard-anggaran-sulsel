@@ -539,6 +539,25 @@ function sit_cekPaguPok_(baru, aktif, ds) {
     if (Math.abs(ef - pagu[k]) >= 1) throw sit_galat_('PAGU_BEDA', 'Pagu POK satker ' + k + ' (' + ef + ') berbeda dengan pagu SP2D di server (' + pagu[k] + '). Unggah SP2D terbaru dulu, lalu unggah lagi POK. Data tidak diubah.');
   });
 }
+/** Tahun yang belum punya data SP2D: POK menjadi dasar pagu. Berkas POK tidak memuat tahun, jadi isinya dibandingkan dengan POK tahun
+ *  sebelum dan sesudahnya (tahun yang sama serupa >= 88%, tahun berbeda <= 15%). Aturan yang sama dengan situs. */
+function sit_cekPokAwal_(baru, aktif, t) {
+  var kunci = function (r) { return r.slice(1, 9).join('|') + '|' + r[11]; }, lain = [t - 1, t + 1].map(function (y) {
+    var p = y >= SITUS_TAHUN_MIN && y <= SITUS_TAHUN_MAX ? sit_baca_(y, 'pok') : null; return { y: y, sat: (p && p.sat) || {} };
+  });
+  Object.keys(baru.sat).forEach(function (k) {
+    var o = baru.sat[k], l = aktif && aktif.sat && aktif.sat[k];
+    if (l && l.w === o.w && l.h === o.h && l.i.length === o.i.length) return; /* tidak diunggah kali ini */
+    if (/^A\d/.test(o.h || '')) throw sit_galat_('VALIDATION', 'Berkas satker ' + k + ' adalah usulan revisi (' + o.h + '), bukan POK berlaku. Data tidak diubah.');
+    var a = /^B(\d+)$/.exec(o.h || ''), b = /^B(\d+)$/.exec((l && l.h) || '');
+    if (a && b && Number(a[1]) < Number(b[1])) throw sit_galat_('DATA_LAMA', 'POK satker ' + k + ' versi ' + o.h + ' lebih lama dari ' + l.h + ' di server. Data tidak diubah.');
+    lain.forEach(function (q) {
+      var p = q.sat[k]; if (!p || !Array.isArray(p.i)) return;
+      var ada = {}, n = 0; p.i.forEach(function (r) { ada[kunci(r)] = 1; }); o.i.forEach(function (r) { if (ada[kunci(r)] === 1) n++; });
+      if (n / o.i.length >= 0.5) throw sit_galat_('TAHUN_BEDA', 'Isi POK satker ' + k + ' sama dengan POK tahun ' + q.y + ', sedangkan tahun yang dipilih ' + t + '. Data tidak diubah.');
+    });
+  });
+}
 /** Tolak unggahan yang satkernya kurang dari data aktif atau datanya lebih lama. Kembali ke versi lama tetap bisa lewat Riwayat > Aktifkan. */
 function sit_cekUnggahan_(baru, aktif) {
   if (!aktif) return;
@@ -966,7 +985,8 @@ var SITUS_FN = {
     return sit_kunci_(function () {
       var aktif = sit_baca_(t, 'pok');
       sit_cekPokUsang_(d, aktif);
-      sit_cekPaguPok_(d, aktif, sit_datasetAktif_(t));
+      var ds = sit_datasetAktif_(t);
+      if (ds) sit_cekPaguPok_(d, aktif, ds); else sit_cekPokAwal_(d, aktif, t);
       sit_tulis_(t, 'pok', d); sit_naikVersi_(t, 'pok');
       return sit_ok_({ pok: true, satker: kode.length, waktu: d.waktu || '' });
     });

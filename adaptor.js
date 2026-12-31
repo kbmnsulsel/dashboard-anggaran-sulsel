@@ -391,6 +391,8 @@
         });
       });
     },
+    /* POK tahun lain dari server: pembanding saat mengunggah POK ke tahun yang belum punya data SP2D. */
+    getPokTahun: function (args) { return apiGet({ action: 'live', name: 'pok', tahun: Number(args[0]), v: 'kini-' + Date.now() }); },
     /* Snapshot realisasi akhir bulan (kolom Periode Lalu/Ini menu Rincian): server (live) → data[/tahun]/bulan.json → null. */
     getBulan: function (args, ok) {
       var build = function () {
