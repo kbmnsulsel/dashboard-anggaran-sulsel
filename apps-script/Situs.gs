@@ -9,7 +9,7 @@
  *
  * Penyimpanan: Google Drive, folder "Data Situs Dashboard Anggaran"/<tahun>/
  *   dataset.json.gz, adk.json.gz, shat3.json.gz, monthly.json.gz,
- *   pnbp.json.gz, akrual.json.gz, kontrak.json.gz, pok.json.gz, bulan.json.gz, ilaspp.json.gz, uptup.json.gz, history.json.gz, snap_<id>.json.gz, raw/ (Excel asli)
+ *   pnbp.json.gz, akrual.json.gz, kontrak.json.gz, pok.json.gz, bulan.json.gz, ilaspp.json.gz, uptup.json.gz, rpd.json.gz (arsip dan kunci RPD), history.json.gz, snap_<id>.json.gz, raw/ (Excel asli)
  *   bulan = realisasi SP2D kumulatif akhir tiap bulan per satker & sub komponen (untuk kolom Periode Lalu/Ini)
  * Versi tiap data: Script Property SV_<tahun> (JSON).
  * Catatan perubahan (siapa mengubah apa): folder "catatan", hanya dilayani kepada Operator. Nama Operator jangan
@@ -39,7 +39,7 @@
 var SITUS_TAHUN_AKTIF_BAWAAN = 2027;
 var SITUS_TAHUN_MIN = 2020, SITUS_TAHUN_MAX = 2035;
 var SITUS_URL_SITUS = 'https://kbmnsulsel.github.io/dashboard-anggaran-sulsel/';
-var SITUS_NAMA = ['dataset', 'adk', 'shat3', 'monthly', 'pnbp', 'history', 'akrual', 'kontrak', 'pok', 'bulan', 'ilaspp', 'uptup'];
+var SITUS_NAMA = ['dataset', 'adk', 'shat3', 'monthly', 'pnbp', 'history', 'akrual', 'kontrak', 'pok', 'bulan', 'ilaspp', 'uptup', 'rpd'];
 var SITUS_SESI_JAM = 12;
 var SITUS_MAKS_SNAP = 40;
 var SITUS_TZ = 'Asia/Makassar';
@@ -359,6 +359,7 @@ var SITUS_CATAT = {
   saveAkrual: ['Unggah Realisasi Akrual', function (a, d) { return d.waktu_unduh; }],
   saveKontrak: ['Unggah Kontrak', function (a, d) { return d.waktu_unduh; }],
   savePok: ['Unggah POK', function (a, d) { return d.satker + ' satker'; }],
+  kunciRpd: ['Kunci RPD', function (a, d) { return 'Triwulan ' + d.triwulan + ', ' + d.satker + ' satker' + (d.ulang ? ' (dikunci ulang)' : ''); }],
   saveAdkBatch: ['Unggah ADK', function (a, d) { return d.saved + ' satker'; }],
   authTambahOperator: ['Tambah Operator', function (a, d) { return d.nama; }],
   authGantiKode: ['Buat kode baru Operator', function (a, d) { return d.nama; }],
@@ -558,6 +559,36 @@ function sit_cekPokAwal_(baru, aktif, t) {
     });
   });
 }
+/* ---------- Arsip RPD ----------
+ * rpd.json.gz = { sat: { kode: [ { w, h, r } ] }, kunci: { "1".."4": { w, u, sat: { kode: { w, h, r } } } } }
+ *   sat   = setiap RPD yang pernah berlaku per satker, dari yang paling lama. Ditambah sendiri saat savePok bila rencananya berubah.
+ *   kunci = salinan RPD semua satker saat triwulan dikunci Pengelola; u = berapa kali dikunci ulang.
+ *   w = waktu POK, h = kode versi POK, r = rencana per bulan per jenis belanja di luar blokir (sama dengan rpdEf di situs). */
+var SITUS_MAKS_RPD = 60;
+function sit_ringkasRpd_(o) {
+  var R = {}; ['51', '52', '53'].forEach(function (j) { R[j] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; });
+  o.i.forEach(function (r) {
+    var j = String(r[6]).slice(0, 2), b = r[14], jm = Number(r[11]) || 0;
+    if (!sit_punya_(R, j) || !Array.isArray(b)) return;
+    var f = jm > 0 ? Math.max(0, jm - (Number(r[12]) || 0)) / jm : 1;
+    for (var m = 0; m < 12; m++) R[j][m] += (Number(b[m]) || 0) * f;
+  });
+  Object.keys(R).forEach(function (j) { var k = 0, b = 0; R[j] = R[j].map(function (v) { k += v; var n = Math.round(k) - b; b += n; return n; }); });
+  return { w: String(o.w || '').slice(0, 40), h: String(o.h || ''), r: R };
+}
+/** Tambahkan RPD baru ke arsip; RPD yang sedang berlaku ikut disimpan lebih dulu bila satker itu belum punya arsip. null bila tidak ada yang berubah. */
+function sit_arsipRpd_(t, baru, aktif) {
+  var A = sit_baca_(t, 'rpd') || {}, S = A.sat || {}, ubah = false, lama = (aktif && aktif.sat) || {};
+  Object.keys(baru.sat).forEach(function (k) {
+    var L = S[k] || [], n = sit_ringkasRpd_(baru.sat[k]);
+    if (!L.length && lama[k]) { L.push(sit_ringkasRpd_(lama[k])); ubah = true; }
+    if (!L.length || JSON.stringify(L[L.length - 1].r) !== JSON.stringify(n.r)) { L.push(n); ubah = true; }
+    /* versi pertama selalu dipertahankan */
+    S[k] = L.length > SITUS_MAKS_RPD ? [L[0]].concat(L.slice(1 - SITUS_MAKS_RPD)) : L;
+  });
+  return ubah ? { sat: S, kunci: A.kunci || {} } : null;
+}
+
 /** Tolak unggahan yang satkernya kurang dari data aktif atau datanya lebih lama. Kembali ke versi lama tetap bisa lewat Riwayat > Aktifkan. */
 function sit_cekUnggahan_(baru, aktif) {
   if (!aktif) return;
@@ -629,6 +660,7 @@ function sit_live_(tahun, nama) {
   if (nama === 'bulan') return { bulan: sit_bacaUmum_(tahun, 'bulan') };
   if (nama === 'ilaspp') return { ilaspp: sit_bacaUmum_(tahun, 'ilaspp') };
   if (nama === 'uptup') return { uptup: sit_bacaUmum_(tahun, 'uptup') };
+  if (nama === 'rpd') return { rpd: sit_bacaUmum_(tahun, 'rpd') };
   throw sit_galat_('VALIDATION', 'Nama data tidak dikenal: ' + nama);
 }
 
@@ -693,6 +725,7 @@ var SITUS_FN = {
   /* Nama penyedia lengkap, khusus Operator. */
   getKontrakLengkap: function (t, a) { sit_wajibOperator_(a[0]); return sit_ok_({ kontrak: sit_baca_(t, 'kontrak') }); },
   getPok: function (t) { return sit_ok_({ pok: sit_bacaUmum_(t, 'pok') }); },
+  getRpdArsip: function (t) { return sit_ok_({ rpd: sit_bacaUmum_(t, 'rpd') }); },
   getBulan: function (t) { return sit_ok_({ bulan: sit_bacaUmum_(t, 'bulan') }); },
   compareUploadHistory: function (t, a) { return sit_banding_(t, String(a[0] || ''), String(a[1] || '')); },
   getPaparanBaseline: function (t, a) { return sit_baseline_(t, String(a[0] || '')); },
@@ -987,8 +1020,29 @@ var SITUS_FN = {
       sit_cekPokUsang_(d, aktif);
       var ds = sit_datasetAktif_(t);
       if (ds) sit_cekPaguPok_(d, aktif, ds); else sit_cekPokAwal_(d, aktif, t);
-      sit_tulis_(t, 'pok', d); sit_naikVersi_(t, 'pok');
-      return sit_ok_({ pok: true, satker: kode.length, waktu: d.waktu || '' });
+      /* Arsip ditulis lebih dulu: RPD lama tidak boleh hilang bila penyimpanan berikutnya gagal. */
+      var A = sit_arsipRpd_(t, d, aktif);
+      if (A) sit_tulis_(t, 'rpd', A);
+      sit_tulis_(t, 'pok', d); sit_naikVersi_(t, A ? ['pok', 'rpd'] : 'pok');
+      return sit_ok_({ pok: true, satker: kode.length, waktu: d.waktu || '', rpd: A || undefined });
+    });
+  },
+  /* Kunci RPD triwulan: a = [triwulan 1..4, token, true bila mengunci ulang]. Hanya Pengelola, dan hanya selama triwulan itu berjalan,
+     supaya acuan tidak dapat dibuat setelah realisasinya diketahui. */
+  kunciRpd: function (t, a) {
+    var tw = Number(a[0]); sit_wajibPengelola_(a[1]);
+    if ([1, 2, 3, 4].indexOf(tw) < 0) return sit_gagal_('Triwulan tidak valid.', 'VALIDATION');
+    return sit_kunci_(function () {
+      var w = sit_waktu_(), ym = sit_ymData_(w).split('-'), nama = ['I', 'II', 'III', 'IV'][tw - 1];
+      if (Number(ym[0]) !== Number(t) || Math.ceil(Number(ym[1]) / 3) !== tw) return sit_gagal_('RPD triwulan ' + nama + ' hanya dapat dikunci selama triwulan itu berjalan.', 'VALIDATION');
+      var pok = sit_baca_(t, 'pok');
+      if (!pok || !pok.sat || !Object.keys(pok.sat).length) return sit_gagal_('Belum ada POK tahun ' + t + ' di server.', 'VALIDATION');
+      var A = sit_arsipRpd_(t, pok, null) || sit_baca_(t, 'rpd'), l = A.kunci && A.kunci[tw], sat = {};
+      if (l && a[2] !== true) return sit_gagal_('RPD triwulan ' + nama + ' sudah dikunci pada ' + l.w + '.', 'SUDAH_DIKUNCI');
+      Object.keys(pok.sat).forEach(function (k) { sat[k] = sit_ringkasRpd_(pok.sat[k]); });
+      A.kunci = A.kunci || {}; A.kunci[tw] = { w: w, u: l ? (Number(l.u) || 0) + 1 : 0, sat: sat };
+      sit_tulis_(t, 'rpd', A); sit_naikVersi_(t, 'rpd');
+      return sit_ok_({ rpd: A, triwulan: nama, satker: Object.keys(sat).length, ulang: !!l });
     });
   },
   saveAdkBatch: function (t, a) {
@@ -1102,6 +1156,7 @@ function imporTahunDariSitus_(tahun, jalur, timpa) {
     try { var il = ambil('ilaspp.json'); if (il && il.rows && Object.keys(il.rows).length) { sit_tulis_(tahun, 'ilaspp', il); naik.push('ilaspp'); } } catch (e) { /* tahun ini belum punya berkas ilaspp.json */ }
     try { var ut = ambil('uptup.json'); if (ut && (ut.up || ut.tup || ut.rw)) { sit_tulis_(tahun, 'uptup', ut); naik.push('uptup'); } } catch (e) { /* tahun ini belum punya berkas uptup.json */ }
     try { var pk = ambil('pok.json'); if (pk && pk.sat && Object.keys(pk.sat).length) { delete pk.diunggah; sit_tulis_(tahun, 'pok', pk); naik.push('pok'); } } catch (e) { /* tahun ini belum punya berkas pok.json */ }
+    try { var rp = ambil('rpd.json'); if (rp && rp.sat) { sit_tulis_(tahun, 'rpd', rp); naik.push('rpd'); } } catch (e) { /* tahun ini belum punya berkas rpd.json */ }
     try { var ko = ambil('kontrak.json'); if (ko && Array.isArray(ko.rows) && ko.rows.length) { delete ko.diunggah; delete ko.samar; /* nama perorangan dari situs sudah tersamar: unggah ulang kontrak agar lengkap */ sit_tulis_(tahun, 'kontrak', ko); naik.push('kontrak'); } } catch (e) { /* tahun ini belum punya berkas kontrak di situs */ }
     sit_naikVersi_(tahun, naik);
     Logger.log('✅ Impor tahun ' + tahun + ': ' + naik.join(', ') + '. Riwayat ' + hist.length + ' entri. Nama pejabat ADK kosong (situs publik tidak memuatnya); unggah ulang ADK bila perlu.');
