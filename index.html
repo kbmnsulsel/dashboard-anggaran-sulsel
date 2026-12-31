@@ -6703,7 +6703,7 @@ function mutuUji(k){
  const s=F.reduce((a,f)=>Math.max(a,f.s),0);
  o={k,F,s,T,J,tot,I,pr,rata,keg,pd,okT,ok13,jg,md,G:[...G.values()].map(g=>Object.assign(g,{ds:Math.round(g.ds)}))};MUTUC.set(a,o);return o}
 /* tab yang tetap terbuka tanpa memilih satker */
-const TAB_SUL=["all","mutu","arsip"];
+const TAB_SUL=["all","mutu","arsip","rpd"];
 const mutuPil=s=>'<span class="st-pill '+["ok","warn","err"][s]+'">'+["Layak","Periksa","Perbaiki"][s]+"</span>";
 const mutuSel=(v,s)=>s?'<span class="st-pill '+["","warn","err"][s]+'">'+v+"</span>":v;
 const mutuTa=()=>IKPA_RPD.ta===Number(DSB_TAHUN.tahun||0)?"":" Ketentuan tahun lain dapat berbeda; pastikan ke KPPN.";
@@ -6766,8 +6766,8 @@ function ketentuanRpd(){const H=hal3(),ln=(u,t)=>'<a href="'+u+'" target="_blank
    Server menyimpan RPD lama setiap kali POK baru mengubahnya (savePok) dan salinan saat triwulan dikunci (kunciRpd). */
 const RPA={d:null,st:0,b:""};
 function rpaMuat(){if(!isGAS||RPA.st===1||RPA.st===2)return;RPA.st=1;
- google.script.run.withSuccessHandler(r=>{const d=r&&r.success&&r.data&&r.data.rpd;if(RPA.st!==2||d)RPA.d=d&&d.sat?d:null;RPA.st=2;if(tab==="arsip")adkRender()})
-  .withFailureHandler(()=>{RPA.st=3;if(tab==="arsip")adkRender()}).getRpdArsip()}
+ google.script.run.withSuccessHandler(r=>{const d=r&&r.success&&r.data&&r.data.rpd;if(RPA.st!==2||d)RPA.d=d&&d.sat?d:null;RPA.st=2;if(tab==="arsip"||tab==="rpd")adkRender()})
+  .withFailureHandler(()=>{RPA.st=3;if(tab==="arsip"||tab==="rpd")adkRender()}).getRpdArsip()}
 const rpaPasang=d=>{if(d&&d.sat){RPA.d=d;RPA.st=2}};
 const rpaTgl=w=>koTxt(ewTgl(w));
 /* Triwulan berjalan pada tahun yang dibuka; 0 bila tahun itu belum dimulai atau sudah lewat. */
@@ -6810,7 +6810,68 @@ function rpaKunciTw(t){
   }).withFailureHandler(x=>{setSync(false);toast("RPD belum dikunci: "+esc(errTxt(x)),true)}).kunciRpd(t,tok,!!K)};
  window.requireOperatorAuth(L,go)}
 
-const V={all:vAll,mutu:vMutu,arsip:vArsip,rpd:vRpd,out:vOut,blk:vBlk,lk:vLk,it:vIt};
+/* ===== Deviasi bulanan (indikator Deviasi Halaman III DIPA, PER-5/PB/2024 Lampiran angka 2) =====
+   Deviasi jenis belanja = |realisasi − RPD| / RPD, paling tinggi 100%; RPD nol tetapi ada realisasi = 100%. Ditimbang menurut porsi pagu,
+   lalu dirata-ratakan sejak Januari sampai November. Rata-rata sampai 5% bernilai 100; di atasnya 100 − rata-rata.
+   Realisasi sebulan = selisih dua data akhir bulan (bulan.json). Bulan yang data akhirnya tidak lengkap tidak dihitung, bukan ditebak.
+   Acuan = RPD yang dikunci pada triwulan itu; bila belum dikunci, RPD pada POK sekarang dan diberi tanda. */
+const DEV={amb:5,n:11},DVS={d:null,st:0,b:-1};
+function devMuat(){if(!isGAS||DVS.st===1||DVS.st===2)return;DVS.st=1;const u=()=>{if(tab==="rpd")adkRender()};
+ google.script.run.withSuccessHandler(r=>{if(r&&r.success&&r.data){DVS.d=r.data.bulan||null;DVS.st=2}else DVS.st=3;u()}).withFailureHandler(()=>{DVS.st=3;u()}).getBulan()}
+const devJenis=(r,p)=>p>0?Math.min(1,Math.abs(r-p)/p):r?1:0;
+/* r, p = {51,52,53} realisasi dan RPD sebulan; g = pagu per jenis belanja */
+function devTimbang(r,p,g){const t=sum(JB3.map(j=>g[j])),d={};let w=0;JB3.forEach(j=>{d[j]=devJenis(r[j],p[j]);if(t>0)w+=d[j]*g[j]/t});return{d,w}}
+const devNilai=a=>a<=DEV.amb?100:100-a;
+/* Hari kerja terakhir (Senin sampai Jumat) bulan i: data akhir bulan dianggap lengkap bila diunduh pada atau sesudah hari itu. */
+function devAkhir(i){const y=Number(DSB_TAHUN.tahun),d=new Date(Date.UTC(y,i+1,0));while(d.getUTCDay()%6===0)d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)}
+const devSnap=i=>i<0?null:(DVS.d||{})[DSB_TAHUN.tahun+"-"+String(i+1).padStart(2,"0")]||null;
+/* 2 = lengkap, 1 = ada tetapi diunduh sebelum hari kerja terakhir, 0 = tidak ada */
+const devLkp=i=>{if(i<0)return 2;const s=devSnap(i);return!s?0:ewTgl(s.ts)>=devAkhir(i)?2:1};
+function devKum(k,i){const o={"51":0,"52":0,"53":0},s=devSnap(i),t=s&&s.s&&s.s[k]||{};for(const c in t){const j=c.split("|")[1].slice(0,2);if(j in o)o[j]+=Number(t[c])||0}return o}
+const devAcuan=(k,i)=>{const t=Math.floor(i/3)+1,q=(rpaKunci()[t]||{sat:{}}).sat[k];return q?{r:q.r,kunci:true}:{r:rpdEf(ADKS[k]),kunci:false}};
+/* Satu baris per bulan yang dapat dihitung: {i,real,p,d,w,kunci,sah}. sah = masuk rata-rata. */
+function devSatker(k){const B=[];let n=0,t=0;if(!ADKS[k])return{B,n:0,rata:null};
+ for(let i=0;i<DEV.n;i++){const a=devLkp(i),b=devLkp(i-1);if(!a||!b)continue;
+  const x=devKum(k,i),y=i?devKum(k,i-1):{"51":0,"52":0,"53":0},real={},p={},g={},q=devAcuan(k,i);JB3.forEach(j=>{real[j]=x[j]-y[j];p[j]=q.r[j][i]||0;g[j]=sum(q.r[j])});
+  const o=devTimbang(real,p,g),sah=a===2&&b===2;if(sah){n++;t+=o.w*100}
+  B.push({i,real,p,d:o.d,w:o.w,kunci:q.kunci,sah,rata:n?t/n:null})}
+ return{B,n,rata:n?t/n:null}}
+const devPil=v=>mutuSel(pf(v),v>DEV.amb?1:0);
+/* Keterangan data: bulan mana yang sudah dihitung dan apa yang harus dilengkapi. */
+function devStatus(){const h=koHariIni(),y=Number(DSB_TAHUN.tahun),bl=y<+h.slice(0,4)?DEV.n:y>+h.slice(0,4)?0:Math.min(DEV.n,+h.slice(5,7)-1+(h>=devAkhir(+h.slice(5,7)-1)?1:0));
+ const sah=[],kosong=[],dini=[];for(let i=0;i<bl;i++){const a=devLkp(i);if(a===2&&devLkp(i-1)===2)sah.push(i);if(!a)kosong.push(i);else if(a===1)dini.push(i)}
+ const jd=[0,1,2,3].filter(t=>sah.some(i=>Math.floor(i/3)===t)&&!rpaKunci()[t+1]);return{bl,sah,kosong,dini,jd}}
+const devNama=L=>L.map(i=>BL[i]).join(", ");
+function devPesan(s){const L=[],y=Number(DSB_TAHUN.tahun),h=koHariIni();
+ if(s.kosong.length)L.push("<b>Data akhir bulan belum ada: "+devNama(s.kosong)+".</b> Bulan itu dan bulan sesudahnya tidak dapat dihitung.");
+ if(s.dini.length)L.push("<b>Data akhir bulan diunduh terlalu awal: "+s.dini.map(i=>BL[i]+" ("+koTxt(ewTgl(devSnap(i).ts))+")").join(", ")+".</b> Bulan itu dan bulan sesudahnya ditampilkan, tetapi tidak masuk rata-rata.");
+ if(s.jd.length)L.push("<b>RPD triwulan "+s.jd.map(t=>TW4[t]).join(", ")+" tidak dikunci</b>, jadi acuannya RPD pada POK sekarang. RPD yang diubah setelah dana cair membuat deviasi tampak lebih kecil daripada nilai IKPA.");
+ const i=y===+h.slice(0,4)?[...Array(12).keys()].find(i=>devAkhir(i)>=h):undefined;
+ if(i!==undefined&&i<DEV.n)L.push("Unduh SP2D seluruh satker pada <b>"+koTxt(devAkhir(i))+"</b> (hari kerja terakhir "+BL[i]+"), setelah SP2D hari itu selesai, lalu unggah. Laporan SP2D selalu berisi posisi saat diunduh, jadi data akhir bulan tidak dapat diambil belakangan.");
+ return L.length?'<div class="nt'+(s.kosong.length||s.dini.length?" wa":"")+'">'+L.join("<br>")+"</div>":""}
+const devAturan=()=>'<div class="nt"><b>Cara menghitung</b> (PER-5/PB/2024): deviasi = selisih realisasi dan RPD dibagi RPD, paling tinggi 100%. RPD nol tetapi ada realisasi dihitung 100%. Deviasi tiap jenis belanja ditimbang menurut porsi pagu, lalu dirata-ratakan sejak Januari sampai November. Rata-rata sampai '+DEV.amb+"% bernilai 100; di atasnya, nilai = 100 dikurangi rata-rata. Angka ini <b>perkiraan</b>: acuannya RPD dari POK di luar blokir, bukan Halaman III DIPA di sistem Kemenkeu, dan kebijakan khusus Kemenkeu tidak diterapkan. Nilai resmi ada di MyIntress.</div>";
+const devTunggu=()=>{rpaMuat();devMuat();return DVS.st===3||RPA.st===3?'<div class="nt wa">Data deviasi gagal dimuat. Muat ulang halaman.</div>':DVS.st!==2||RPA.st!==2?'<div class="nt">Memuat data deviasi…</div>':""};
+/* Penyumbang deviasi terbesar dalam rupiah pada bulan yang dihitung */
+function devTop(B){let m=null;B.forEach(b=>JB3.forEach(j=>{const s=b.real[j]-b.p[j];if(!m||Math.abs(s)>Math.abs(m.s))m={s,j,i:b.i}}));return m&&m.s?m:null}
+function vDev(){const tg=devTunggu();if(tg)return tg;const s=devStatus(),ada=[...Array(DEV.n).keys()].filter(i=>devLkp(i)&&devLkp(i-1));
+ const L=SATL().filter(([k])=>ADKS[k]).map(([k,n])=>[k,n,devSatker(k)]);
+ if(!ada.length)return hal3Pita()+'<div class="nt"><b>Deviasi bulanan</b> membandingkan dana yang cair tiap bulan dengan RPD, per jenis belanja. '+(L.length?"Belum ada bulan yang dapat dihitung untuk tahun "+esc(String(DSB_TAHUN.tahun))+".":"Belum ada POK untuk tahun ini.")+"</div>"+devPesan(s)+devAturan()+ketentuanRpd();
+ const b=ada.includes(DVS.b)?DVS.b:s.sah.length?s.sah[s.sah.length-1]:ada[ada.length-1];
+ const rows=L.map(([k,n,o])=>{const x=o.B.find(q=>q.i===b),t=devTop(o.B.filter(q=>q.sah));return[k,n,o.rata===null?-1:o.rata,o.rata===null?-1:devNilai(o.rata),x?x.w*100:-1,...JB3.map(j=>x?x.d[j]*100:-1),t?Math.abs(t.s):0,t]});
+ if(!sk||sk.t!=="dv")rows.sort((x,y)=>y[2]-x[2]||y[4]-x[4]);
+ const nl=rows.filter(r=>r[2]>=0),at=nl.filter(r=>r[2]>DEV.amb).length,V=v=>v<0?"–":pf(v),pil='<label class="mutu-p">Bulan <select id="adk-dvb">'+ada.map(i=>'<option value="'+i+'"'+(i===b?" selected":"")+">"+BL[i]+(devLkp(i)===2&&devLkp(i-1)===2?"":" (tidak lengkap)")+"</option>").join("")+"</select></label>";
+ return hal3Pita()+'<div class="ak">'+kp("Rata-rata di atas "+DEV.amb+"%",nl.length?'<span class="'+(at?"wa":"")+'">'+at+" satker</span>":"–",nl.length?"dari "+nl.length+" satker yang dinilai":"belum ada bulan yang lengkap")+kp("Bulan yang dihitung",s.sah.length+" dari "+s.bl,s.sah.length?devNama(s.sah):"menunggu data akhir bulan")+kp("Acuan",s.jd.length?'<span class="wa">Belum semua dikunci</span>':s.sah.length?"RPD terkunci":"–",s.jd.length?"triwulan "+s.jd.map(t=>TW4[t]).join(", ")+" memakai POK sekarang":"kunci triwulan di tab Arsip RPD")+"</div>"
+ +devPesan(s)
+ +'<div class="nt mutu-n"><span><b>Deviasi bulanan</b> membandingkan dana yang cair tiap bulan dengan RPD, per jenis belanja. Lebih cepat dan lebih lambat sama-sama dihitung. Klik nama satker untuk rincian tiap bulan.</span>'+pil+"</div>"
+ +tbl("dv",[["Kode",v=>esc(v),0,"col-code"],["Satuan kerja",(v,r)=>'<a class="pk" data-pick="'+esc(r[0])+'" data-tab="rpd">'+esc(v)+"</a>",0,"col-sm"],["Rata-rata deviasi",v=>v<0?"–":devPil(v),1],["Perkiraan nilai",v=>v<0?"–":"<b>"+v.toFixed(2).replace(".",",")+"</b>",1],["Deviasi "+BL[b],V,1],["Pegawai<br><small>"+BL[b]+"</small>",V,1],["Barang<br><small>"+BL[b]+"</small>",V,1],["Modal<br><small>"+BL[b]+"</small>",V,1],["Selisih terbesar",(v,r)=>r[9]?JBN[r[9].j]+" "+BL[r[9].i]+"<br><small>"+(r[9].s>0?"lebih ":"kurang ")+rp(Math.abs(r[9].s))+"</small>":"–",1]],rows)
+ +devAturan()+ketentuanRpd()}
+/* Bagian rincian satu satker, di bawah tab RPD vs Realisasi */
+function devRinci(){const jd='<h3 class="mutu-h">Deviasi bulanan per jenis belanja</h3>',tg=devTunggu();if(tg)return jd+tg;const o=devSatker(ak),s=devStatus();
+ if(!o.B.length)return jd+'<div class="nt">Belum ada bulan yang dapat dihitung.</div>'+devPesan(s)+devAturan();
+ const sel=j=>(v,r)=>{const b=r[7];return pf(v)+"<br><small>cair "+rp(b.real[j])+"<br>RPD "+rp(b.p[j])+"</small>"};
+ return jd+devPesan(s)+tbl("dr",[["Bulan",(v,r)=>"<b>"+BL[v]+"</b><br><small>"+(!r[7].sah?"tidak masuk rata-rata":r[7].kunci?"RPD terkunci":"RPD belum dikunci")+"</small>"],["Pegawai",sel("51"),1],["Barang",sel("52"),1],["Modal",sel("53"),1],["Tertimbang",v=>pf(v),1],["Rata-rata sejak Jan",v=>v===null?"–":devPil(v),1],["Perkiraan nilai",v=>v===null?"–":"<b>"+v.toFixed(2).replace(".",",")+"</b>",1]],o.B.map(b=>[b.i,...JB3.map(j=>b.d[j]*100),b.w*100,b.sah?b.rata:null,b.sah?devNilai(b.rata):null,b]))+devAturan()}
+
+const V={all:vAll,mutu:vMutu,arsip:vArsip,rpd:()=>ak?'<div class="nt mutu-n"><span><a class="pk" data-mutu-all="1">← Semua satker</a> &nbsp; <b>'+esc(satName(ak))+"</b></span></div>"+vRpd()+devRinci():vDev(),out:vOut,blk:vBlk,lk:vLk,it:vIt};
 const SATL=()=>SAT.map(s=>[String(s[0]),s[1]]);let amsg="";
 
 function filterAdkItems(a){return ADK_F.filterItems(a)}
@@ -6861,7 +6922,7 @@ window.adkRender=function(){const e=$("#adk-b"),vw=e&&e.closest(".view");if(!e||
 
 const adkEl=$("#adk");
 if(adkEl){
- adkEl.addEventListener("change",e=>{if(e.target.id==="adk-sat"){ak=e.target.value;sk="";iq="";iro="";isd="";if(!ak)tab=TAB_SUL.includes(tab)?tab:"all";else if(tab==="all")tab="rpd";adkRender()}else if(e.target.id==="adk-rpb"){RPA.b=e.target.value;adkRender()}else if(e.target.id==="adk-ro"){iro=e.target.value;adkRender()}else if(e.target.id==="adk-sd"){isd=e.target.value;adkRender()}});
+ adkEl.addEventListener("change",e=>{if(e.target.id==="adk-sat"){ak=e.target.value;sk="";iq="";iro="";isd="";if(!ak)tab=TAB_SUL.includes(tab)?tab:"all";else if(tab==="all")tab="rpd";adkRender()}else if(e.target.id==="adk-dvb"){DVS.b=Number(e.target.value);adkRender()}else if(e.target.id==="adk-rpb"){RPA.b=e.target.value;adkRender()}else if(e.target.id==="adk-ro"){iro=e.target.value;adkRender()}else if(e.target.id==="adk-sd"){isd=e.target.value;adkRender()}});
  adkEl.addEventListener("click",e=>{
   if(e.target.closest("[data-mutu-xls]")){mutuExport();return}
   const kr=e.target.closest("[data-rpa-kunci]");if(kr){rpaKunciTw(+kr.dataset.rpaKunci);return}
