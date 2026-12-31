@@ -586,6 +586,9 @@ button.ew-kt{cursor:pointer}button.ew-kt:hover{border-color:var(--w)}.ew-kt:focu
 .ew-w table,.ew-w tbody,.ew-w tfoot,.ew-w tr,.ew-w td{display:block}.ew-w thead{display:none}.ew-w tr{padding:9px 12px;border-top:1px solid var(--line)}.ew-w tbody tr:first-child{border-top:0}
 .ew-w td,.ew-w td:first-child{display:flex;justify-content:space-between;gap:14px;padding:3px 0;border:0;text-align:right;white-space:normal}.ew-w td::before{content:attr(data-l);color:var(--muted);text-align:left;flex:0 0 38%}.ew-w td.s{font-weight:700;text-align:left}.ew-w td.s::before,.ew-w td:empty,.ew-w td:has(>span:empty){display:none}.ew-w td.s:empty{display:none}
 }
+.mutu-n{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap}.mutu-n>span{flex:1 1 420px;min-width:0}
+.mutu-f{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px 16px;margin:0 0 10px;font-size:13.5px;line-height:1.55}.mutu-f>b{font-size:14.5px;color:var(--a)}.mutu-f.err>b{color:var(--r)}.mutu-f p{margin:4px 0 0;max-width:100ch}
+.mutu-h{font-size:14.5px;font-weight:700;margin:20px 0 8px}
 .st-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
 .st-pill.ok{background:rgba(13,122,82,.12);color:var(--g)}
 .st-pill.warn{background:rgba(196,127,15,.14);color:var(--a)}
@@ -1416,6 +1419,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         </div>
         <div class="seg seg-adk" role="tablist" aria-label="Menu Analisis DIPA">
           <button data-at="all" type="button">Ringkasan 25 Satker</button>
+          <button data-at="mutu" type="button">Uji Mutu RPD</button>
           <button data-at="rpd" type="button">RPD vs Realisasi</button>
           <button data-at="out" type="button">Target Output</button>
           <button data-at="blk" type="button">Blokir &amp; Selisih Pagu</button>
@@ -6658,7 +6662,81 @@ function vLk(){const R=lockRingkas(),tL=sum(R.map(x=>x[2].lock));
  +`<div class="nt">Per akun: ${[...ga].sort((a,b)=>b[1]-a[1]).map(([a,v])=>esc(a)+" "+RP(v)).join(" · ")||"–"}. Revisi juga menambah pagu ${RP(c.naik)} pada item lain${c.t51?` dan mengurangi belanja pegawai ${RP(c.t51)} (tidak dikunci)`:""}${c.nr?`; ${nf.format(c.nr)} item revisi belum punya rencana bulanan`:""}${c.ganti?`; ${nf.format(c.ganti)} item hanya ganti nama (nilai sama) sehingga tidak dikunci`:""}. Pagu efektif POK berlaku ${RP(c.ef0)}, POK revisi ${RP(c.ef1)}. Lock hilang setelah POK berlaku yang baru (hasil revisi) diunggah lewat tombol POK.</div>`
  +(R.length>1?`<div class="ch" style="margin-top:14px"><h2 style="font-size:14px">Satker lain dengan revisi berjalan</h2></div>`+ring:"")}
 
-const V={all:vAll,rpd:vRpd,out:vOut,blk:vBlk,lk:vLk,it:vIt};
+/* ===== Uji Mutu RPD: apakah rencana penarikan dana satker layak dijadikan acuan, sebelum dibandingkan dengan realisasi =====
+   Hanya membaca POK (di luar blokir); tidak mengubah angka apa pun. Batas uji (MUTU) ditetapkan dari RPD akhir TA 2026 25 satker:
+   bagian yang dibagi rata paling tinggi 6%, bulan THR dan gaji ke-13 sedikitnya 1,3 kali bulan di sekitarnya, porsi Desember 6 sampai 19%.
+   Target IKPA: ketentuan TA 2026 (PER-5/PB/2024); belanja pegawai sudah dikurangi ambang 10 poin. Perbarui IKPA_RPD bila ketentuan tahun berjalan terbit. */
+const MUTU={rata:[20,50],des:[15,25],gaji:1.2,wajar:[.6,1.6],janggal:3,kurang:10};
+const IKPA_RPD={ta:2026,"51":[10,40,65],"52":[15,50,70],"53":[10,40,70]};
+const JBN={"51":"Pegawai","52":"Barang","53":"Modal"},JB3=["51","52","53"],TWN=["I","II","III"];
+const MUTUC=new WeakMap();
+function mutuUji(k){
+ const a=ADKS[k],p=POKD&&POKD.sat&&POKD.sat[k];if(!a||!p)return null;
+ let o=MUTUC.get(a);if(o)return o;
+ const J=rpdEf(a),T=J["51"].map((v,i)=>v+J["52"][i]+J["53"][i]),tot=sum(T),tj=j=>sum(J[j]);
+ /* item kegiatan: belanja barang dan modal di luar layanan perkantoran (5527.EBA.994), yang memang wajar dibayar sama tiap bulan */
+ const G=new Map();let keg=0,rata=0;
+ for(const r of p.i){const j=String(r[6]).slice(0,2),b=r[14],jm=Number(r[11])||0,ef=jm-(Number(r[12])||0);if(!JBN[j]||!Array.isArray(b)||ef<=0)continue;
+  const ops=r[1]+"."+r[2]+"."+r[3]==="5527.EBA.994",mx=Math.max(...b),mn=Math.min(...b),rt=j!=="51"&&!ops&&mn>0&&mx-mn<=mx*.02,ds=(Number(b[11])||0)*ef/jm;
+  if(j!=="51"&&!ops){keg+=ef;if(rt)rata+=ef}
+  const q=[r[1]+"."+r[2]+"."+r[3],r[4],r[6]].join("|");let g=G.get(q);if(!g){g={ro:r[1]+"."+r[2]+"."+r[3],km:r[4],ak:String(r[6]),p:0,rt:0,ds:0,n:0};G.set(q,g)}g.p+=ef;g.n++;if(rt)g.rt+=ef;g.ds+=ds}
+ const F=[],add=(k,s,j,t,m,l)=>F.push({k,s,j,t,m,l});
+ const pr=keg?rata/keg*100:0;
+ if(pr>MUTU.rata[0])add("rata",pr>MUTU.rata[1]?2:1,"Kegiatan dibagi rata 12 bulan",pf(pr)+" pagu kegiatan ("+RP(Math.round(rata))+") direncanakan sama besar tiap bulan.","Kegiatan lapangan tidak berjalan sama besar setiap bulan. Rencana seperti ini hanya hasil pembagian, sehingga hampir pasti meleset.","Susun ulang menurut jadwal kegiatan: kapan mulai, kapan termin, dan kapan selesai.");
+ const M1=J["51"],s51=[...M1].sort((x,y)=>x-y),md=(s51[5]+s51[6])/2,rs=md>0?M1.map(v=>v/md):M1.map(()=>0);
+ /* THR dan gaji ke-13 terbaca sebagai bulan yang menonjol dibanding rata-rata bulan sebelum dan sesudahnya */
+ const naik=i=>{const d=(M1[i-1]+M1[i+1])/2;return d>0?M1[i]/d:M1[i]>0?9:0},pc1=L=>L.reduce((a,b)=>naik(b)>naik(a)?b:a),iT=pc1([1,2,3]),i13=pc1([5,6]),okT=md>0&&naik(iT)>=MUTU.gaji,ok13=md>0&&naik(i13)>=MUTU.gaji;
+ if(md>0&&(!okT||!ok13))add("gaji",1,"THR dan gaji ke-13 belum direncanakan",(!okT&&!ok13?"Belanja pegawai tidak menonjol di bulan THR (Februari sampai April) maupun gaji ke-13 (Juni atau Juli).":!okT?"Belanja pegawai tidak menonjol di bulan THR (Februari sampai April).":"Belanja pegawai tidak menonjol di bulan gaji ke-13 (Juni atau Juli)."),"Pada 2026 THR cair di bulan Maret dan gaji ke-13 di bulan Juni, sehingga belanja pegawai kedua bulan itu jauh lebih besar daripada bulan di sekitarnya.","Tambahkan THR dan gaji ke-13 di bulan pembayarannya, lalu kurangi bulan lain.");
+ /* bulan gaji janggal: di luar bulan THR, gaji ke-13, dan Desember */
+ const jg=rs.map((v,i)=>i===11||(okT&&i===iT)||(ok13&&i===i13)?0:v>MUTU.wajar[1]?1:v<MUTU.wajar[0]?-1:0);
+ if(md>0&&jg.some(Boolean))add("janggal",jg.filter(Boolean).length>=MUTU.janggal?2:1,"Belanja pegawai tidak wajar di bulan tertentu",jg.map((v,i)=>v?BL[i]+" "+rs[i].toFixed(1).replace(".",",")+" kali":"").filter(Boolean).join(", ")+" dibanding bulan biasa ("+RP(Math.round(md))+").","Gaji dan tunjangan dibayar rutin, jadi bulan biasa seharusnya hampir sama.","Hitung ulang dari jumlah pegawai dan daftar gaji.");
+ const pd=tot?T[11]/tot*100:0;
+ if(pd>MUTU.des[0])add("des",pd>MUTU.des[1]?2:1,"Pencairan menumpuk di Desember",pf(pd)+" pagu ("+RP(T[11])+") direncanakan cair di Desember: "+JB3.filter(j=>J[j][11]>0).map(j=>JBN[j].toLowerCase()+" "+RP(J[j][11])).join(", ")+".","Desember hanya punya sedikit hari kerja sebelum batas pengajuan SPM. Yang tidak sempat cair menjadi sisa anggaran.","Majukan yang bisa dikerjakan lebih awal, dan alihkan pagu pegawai yang memang berlebih.");
+ const I=JB3.map(j=>{const t=tj(j);return{j,t,q:t>0?[3,6,9].map((n,i)=>{const v=sum(J[j].slice(0,n))/t*100,g=IKPA_RPD[j][i],kr=v<g-.5?g-v:0;return{v,g,kr,rp:Math.round(kr/100*t)}}):null}});
+ const K=[];I.forEach(o=>o.q&&o.q.forEach((q,i)=>{if(q.kr)K.push({j:o.j,i,q})}));
+ /* hanya catatan: RPD akhir TA 2026 pun hampir semuanya di bawah target, jadi bukan tanda RPD tidak dapat dijadikan acuan */
+ if(K.length)add("ikpa",0,"Rencana di bawah target penyerapan IKPA",K.map(x=>JBN[x.j]+" triwulan "+TWN[x.i]+" "+pf(x.q.v)+" (target "+x.q.g+"%)").join("; ")+".","Walaupun RPD dipatuhi sepenuhnya, nilai penyerapan tetap kurang.","Majukan kegiatan yang memang bisa lebih awal. Jangan hanya memindahkan angka, karena deviasinya akan membesar.");
+ const s=F.reduce((a,f)=>Math.max(a,f.s),0);
+ o={k,F,s,T,J,tot,I,pr,rata,keg,pd,okT,ok13,jg,md,G:[...G.values()].map(g=>Object.assign(g,{ds:Math.round(g.ds)}))};MUTUC.set(a,o);return o}
+const mutuPil=s=>'<span class="st-pill '+["ok","warn","err"][s]+'">'+["Layak","Periksa","Perbaiki"][s]+"</span>";
+const mutuSel=(v,s)=>s?'<span class="st-pill '+["","warn","err"][s]+'">'+v+"</span>":v;
+const mutuTa=()=>IKPA_RPD.ta===Number(DSB_TAHUN.tahun||0)?"":" Ketentuan tahun lain dapat berbeda; pastikan ke KPPN.";
+/* kelompok item yang perlu diperbaiki: dibagi rata, atau lebih dari separuhnya cair di Desember */
+const mutuItem=o=>o.G.filter(g=>g.rt>0||(g.ds>g.p*.5&&g.ds>=1e6)).map(g=>[g.ro,(M.SO[g.ro]||[])[0]||"",NAMA_KOMP[g.ro+"."+g.km]||g.km,g.ak+" "+(M.AK[g.ak]||""),g.p,g.rt,g.ds,Math.max(g.rt,g.ds>g.p*.5?g.ds:0)]).sort((a,b)=>b[7]-a[7]);
+function vMutu(){
+ const btn='<button type="button" class="btn sm" data-mutu-xls="1">Export Excel</button>';
+ if(!ak){
+  const L=SATL().map(([k,n])=>[k,n,mutuUji(k)]),U=L.filter(x=>x[2]),c=s=>U.filter(x=>x[2].s===s).length,h=k=>U.filter(x=>x[2].F.some(f=>f.k===k)).length;
+  if(!U.length)return'<div class="nt wa">Belum ada POK untuk tahun ini, jadi RPD belum dapat diuji.</div>';
+  const sv=(o,k)=>(o.F.find(f=>f.k===k)||{s:0}).s,tw=(o,i)=>{const q=o.I[1].q&&o.I[1].q[i];return q?q.v:-1};
+  const rows=U.map(([k,n,o])=>[k,n,o.s*10+o.F.length,o.pr,(o.okT?1:0)+(o.ok13?1:0),o.pd,tw(o,0),tw(o,1),tw(o,2),o.F.length,o]);
+  if(!sk||sk.t!=="mt")rows.sort((a,b)=>b[2]-a[2]||b[3]-a[3]);
+  const twc=i=>(v,r)=>{const q=r[10].I[1].q&&r[10].I[1].q[i];return q?mutuSel(pf(v),q.kr?q.kr>=MUTU.kurang?2:1:0):"–"};
+  return '<div class="ak">'+kp("Perlu diperbaiki",'<span class="'+(c(2)?"wa":"")+'">'+c(2)+" satker</span>","RPD belum layak jadi acuan")+kp("Perlu diperiksa",c(1)+" satker","ada yang perlu dibetulkan, tidak berat")+kp("Layak",c(0)+" satker","boleh punya catatan IKPA")+kp("Dinilai",U.length+" / "+L.length+" satker","POK "+esc(String(POKD.waktu||"").slice(0,10)))+"</div>"
+  +'<div class="nt mutu-n"><span><b>Uji Mutu RPD</b> memeriksa apakah rencana penarikan dana masuk akal sebelum dipakai menilai satker. Temuan terbanyak: kegiatan dibagi rata '+h("rata")+" satker, THR atau gaji ke-13 belum direncanakan "+h("gaji")+" satker, di bawah target IKPA "+h("ikpa")+" satker, menumpuk di Desember "+h("des")+" satker, dan belanja pegawai tidak wajar "+h("janggal")+" satker. Klik nama satker untuk melihat rinciannya.</span>"+btn+"</div>"
+  +tbl("mt",[["Kode",v=>esc(v),0,"col-code"],["Satuan kerja",(v,r)=>'<a class="pk" data-pick="'+esc(r[0])+'" data-tab="mutu">'+esc(v)+"</a>",0,"col-sm"],["Hasil",(v,r)=>mutuPil(r[10].s)],["Kegiatan dibagi rata",(v,r)=>mutuSel(pf(v),sv(r[10],"rata")),1],["THR dan gaji ke-13",(v,r)=>v===2?"Ada":mutuSel(r[10].okT?"Gaji ke-13 belum":r[10].ok13?"THR belum":"Belum",1)],["Porsi Desember",(v,r)=>mutuSel(pf(v),sv(r[10],"des")),1],["Barang s.d. TW I<br><small>target 15%</small>",twc(0),1],["Barang s.d. TW II<br><small>target 50%</small>",twc(1),1],["Barang s.d. TW III<br><small>target 70%</small>",twc(2),1],["Temuan",v=>v||"–",1]],rows)
+  +'<div class="nt"><b>Batas uji.</b> Dibagi rata: lebih dari '+MUTU.rata[0]+"% diperiksa, lebih dari "+MUTU.rata[1]+"% diperbaiki; gaji dan layanan perkantoran tidak dihitung karena memang rutin. Desember: lebih dari "+MUTU.des[0]+"% diperiksa, lebih dari "+MUTU.des[1]+"% diperbaiki. Batas ini ditetapkan dari RPD akhir TA 2026, bukan dari peraturan. Target triwulan memakai ketentuan IKPA TA "+IKPA_RPD.ta+"; merah berarti kurang "+MUTU.kurang+" poin atau lebih. Kekurangan ini hanya catatan dan tidak menentukan hasil, karena RPD akhir TA 2026 pun hampir semuanya di bawah target. Belanja pegawai tidak wajar di "+MUTU.janggal+" bulan atau lebih harus diperbaiki."+mutuTa()+" Pagu terblokir tidak dihitung.</div>"}
+ const o=mutuUji(ak),nm=esc(satName(ak));if(!o)return'<div class="nt wa">Belum ada POK untuk satker ini.</div>';
+ const it=mutuItem(o),N=30,jd=j=>o.I.find(x=>x.j===j);
+ let h='<div class="nt mutu-n"><span><a class="pk" data-mutu-all="1">← Semua satker</a> &nbsp; <b>'+nm+"</b> "+mutuPil(o.s)+" "+(o.F.length?o.F.length+" temuan, POK "+esc((POKD.sat[ak]||{}).h||"")+".":"RPD satker ini tidak punya catatan.")+"</span>"+btn+"</div>";
+ h+=o.F.slice().sort((a,b)=>b.s-a.s).map(f=>'<div class="mutu-f '+["","warn","err"][f.s]+'"><b>'+esc(f.j)+"</b><p>"+esc(f.t)+"</p><p>"+esc(f.m)+'</p><p><b>Yang perlu dilakukan:</b> '+esc(f.l)+"</p></div>").join("");
+ let k=0;h+='<h3 class="mutu-h">Rencana per bulan</h3>'+tbl("mb",[["Bulan",v=>BL[v]],["Pegawai",(v,r)=>o.jg[r[0]]?'<span class="wa">'+rp(v)+"</span>":rp(v),1],["Barang",v=>rp(v),1],["Modal",v=>rp(v),1],["Jumlah",v=>"<b>"+rp(v)+"</b>",1],["Porsi",(v,r)=>r[0]===11&&o.pd>MUTU.des[0]?'<span class="wa">'+pf(v)+"</span>":pf(v),1],["Kumulatif",v=>pf(v),1]],o.T.map((v,i)=>[i,o.J["51"][i],o.J["52"][i],o.J["53"][i],v,pc(v,o.tot),pc(k+=v,o.tot)]),["Jumlah",rp(sum(o.J["51"])),rp(sum(o.J["52"])),rp(sum(o.J["53"])),rp(o.tot),"",""]);
+ h+='<h3 class="mutu-h">Rencana kumulatif dibanding target IKPA</h3>'+tbl("mk",[["Jenis belanja",v=>esc(v)],["Pagu efektif",v=>rp(v),1]].concat(TWN.map((t,i)=>["s.d. TW "+t,(v,r)=>{const q=r[5].q[i];return mutuSel(pf(v),q.kr?q.kr>=MUTU.kurang?2:1:0)+'<br><span class="sub">target '+q.g+"%"+(q.kr?", kurang "+RP(q.rp):"")+"</span>"},1])),o.I.filter(x=>x.q).map(x=>["Belanja "+JBN[x.j],x.t,x.q[0].v,x.q[1].v,x.q[2].v,x]))+'<div class="nt">Target memakai ketentuan IKPA TA '+IKPA_RPD.ta+". Target belanja pegawai sudah dikurangi ambang 10 poin."+mutuTa()+"</div>";
+ if(it.length)h+='<h3 class="mutu-h">Belanja yang rencananya perlu disusun ulang</h3>'+tbl("mi",[["RO",(v,r)=>esc(v)+'<br><span class="sub">'+esc(r[1])+"</span>",0,"col-wrap"],["Komponen",(v,r)=>esc(r[2]),0,"col-wrap"],["Akun",(v,r)=>esc(r[3]),0,"col-wrap"],["Pagu efektif",(v,r)=>rp(r[4]),1],["Dibagi rata",(v,r)=>r[5]?'<span class="wa">'+rp(Math.round(r[5]))+"</span>":"–",1],["Cair di Desember",(v,r)=>r[6]>r[4]*.5?'<span class="wa">'+rp(r[6])+"</span>":rp(r[6]),1]],it.slice(0,N).map(r=>r))+(it.length>N?'<div class="nt">Menampilkan '+N+" dari "+nf.format(it.length)+" baris terbesar. Selengkapnya ada di Export Excel.</div>":"");
+ return h}
+async function mutuExport(){
+ const b=document.querySelector("[data-mutu-xls]"),t=b&&b.textContent;if(b){b.disabled=true;b.textContent="Menyiapkan…"}
+ try{await window.siapXlsx();
+  const U=SATL().filter(([k])=>!ak||k===ak).map(([k,n])=>[k,n,mutuUji(k)]).filter(x=>x[2]),r2=v=>Math.round(v*100)/100,H=["Layak","Periksa","Perbaiki"];
+  const a=[["Uji Mutu RPD TA "+(DSB_TAHUN.tahun||"")],[(ak?satName(ak):"Seluruh satuan kerja")+" · POK "+(POKD.waktu||"")],["Target triwulan: ketentuan IKPA TA "+IKPA_RPD.ta+". Pagu di luar blokir."],[],["Kode","Satuan kerja","Hasil","Pagu efektif","Kegiatan dibagi rata (%)","THR","Gaji ke-13","Porsi Desember (%)","Barang s.d. TW I (%)","Barang s.d. TW II (%)","Barang s.d. TW III (%)","Jumlah temuan"]];
+  const f=[["Kode","Satuan kerja","Tingkat","Temuan","Uraian","Alasan","Yang perlu dilakukan"]],m=[["Kode","Satuan kerja","Jenis belanja",...BL,"Jumlah"]],d=[["Kode","Satuan kerja","RO","Nama RO","Komponen","Akun","Pagu efektif","Dibagi rata","Cair di Desember"]];
+  U.forEach(([k,n,o])=>{const q=o.I[1].q||[];a.push([k,n,H[o.s],o.tot,r2(o.pr),o.okT?"Ada":"Belum",o.ok13?"Ada":"Belum",r2(o.pd),...[0,1,2].map(i=>q[i]?r2(q[i].v):""),o.F.length]);
+   o.F.forEach(x=>f.push([k,n,x.s?H[x.s]:"Catatan",x.j,x.t,x.m,x.l]));JB3.forEach(j=>m.push([k,n,JBN[j],...o.J[j],sum(o.J[j])]));mutuItem(o).forEach(x=>d.push([k,n,x[0],x[1],x[2],x[3],x[4],Math.round(x[5]),x[6]]))});
+  const wb=XLSX.utils.book_new();[["Ringkasan",a,[9,34,11,18,16,9,11,14,14,14,14,10]],["Temuan",f,[9,34,11,40,80,70,70]],["RPD per bulan",m,[9,34,13,...Array(13).fill(16)]],["Perlu disusun ulang",d,[9,34,15,44,40,44,18,18,18]]].forEach(([n,q,w])=>{const s=XLSX.utils.aoa_to_sheet(q);s["!cols"]=w.map(x=>({wch:x}));Object.keys(s).forEach(c=>{if(s[c]&&s[c].t==="n")s[c].z=Number.isInteger(s[c].v)?"#,##0":"#,##0.00"});XLSX.utils.book_append_sheet(wb,s,n)});
+  XLSX.writeFile(wb,"Uji-Mutu-RPD_"+(DSB_TAHUN.tahun||"")+"_"+(ak||"Sulsel")+".xlsx",{compression:true})}
+ catch(e){toast("Gagal export: "+esc(errTxt(e)),true)}finally{if(b){b.disabled=false;b.textContent=t}}}
+
+const V={all:vAll,mutu:vMutu,rpd:vRpd,out:vOut,blk:vBlk,lk:vLk,it:vIt};
 const SATL=()=>SAT.map(s=>[String(s[0]),s[1]]);let amsg="";
 
 function filterAdkItems(a){return ADK_F.filterItems(a)}
@@ -6702,15 +6780,17 @@ function adkTop(){const e=$("#adk-top");if(!e)return;
 }
 
 window.adkRender=function(){const e=$("#adk-b"),vw=e&&e.closest(".view");if(!e||!vw||vw.hidden)return;
- if(tab!=="all"&&!ak){const f=SATL().find(s=>ADKS[s[0]]);ak=f?f[0]:(SATL()[0]||[""])[0]}
+ if(tab!=="all"&&tab!=="mutu"&&!ak){const f=SATL().find(s=>ADKS[s[0]]);ak=f?f[0]:(SATL()[0]||[""])[0]}
  A=ak?(ADKS[ak]||null):null;adkTop();
  document.querySelectorAll("#adk [data-at]").forEach(b=>b.classList.toggle("on",b.dataset.at===tab));
- try{e.innerHTML=(tab!=="all"&&!A)?'<div class="nt wa">Belum ada POK untuk satker ini. Operator dapat mengunggahnya lewat menu Operator di sidebar.</div>':V[tab]()}catch(x){e.innerHTML='<div class="nt wa">Gagal menampilkan panel: '+esc(x&&x.message||x||"")+"</div>"}};
+ try{e.innerHTML=(tab!=="all"&&!A&&!(tab==="mutu"&&!ak))?'<div class="nt wa">Belum ada POK untuk satker ini. Operator dapat mengunggahnya lewat menu Operator di sidebar.</div>':V[tab]()}catch(x){e.innerHTML='<div class="nt wa">Gagal menampilkan panel: '+esc(x&&x.message||x||"")+"</div>"}};
 
 const adkEl=$("#adk");
 if(adkEl){
- adkEl.addEventListener("change",e=>{if(e.target.id==="adk-sat"){ak=e.target.value;sk="";iq="";iro="";isd="";if(!ak)tab="all";else if(tab==="all")tab="rpd";adkRender()}else if(e.target.id==="adk-ro"){iro=e.target.value;adkRender()}else if(e.target.id==="adk-sd"){isd=e.target.value;adkRender()}});
+ adkEl.addEventListener("change",e=>{if(e.target.id==="adk-sat"){ak=e.target.value;sk="";iq="";iro="";isd="";if(!ak)tab=tab==="mutu"?tab:"all";else if(tab==="all")tab="rpd";adkRender()}else if(e.target.id==="adk-ro"){iro=e.target.value;adkRender()}else if(e.target.id==="adk-sd"){isd=e.target.value;adkRender()}});
  adkEl.addEventListener("click",e=>{
+  if(e.target.closest("[data-mutu-xls]")){mutuExport();return}
+  if(e.target.closest("[data-mutu-all]")){ak="";sk="";adkRender();return}
   const p=e.target.closest("[data-pick]");if(p){ak=p.dataset.pick;tab=p.dataset.tab||"rpd";sk="";adkRender();return}
   const h=e.target.closest("[data-sk]");if(h){const[t,k]=h.dataset.sk.split(":");sd=sk&&sk.t===t&&sk.k==+k?-sd:-1;sk={t,k:+k};adkRender()}
  });
