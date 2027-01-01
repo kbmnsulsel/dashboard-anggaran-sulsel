@@ -3244,7 +3244,7 @@ function resetAllFilters(){
   render();
 }
 window.resetAllFilters=resetAllFilters;
-function apply(d){SAT=d.SAT;RW=d.rows;meta=d.meta;_spAsli=null;if(spanAda()){_spAsli=d.rows;spanBentuk()}AUD=d.aud||null;lencanaTahun();st.f=emptyF();st.pg=0;st.open.clear();st.open2.clear();build();initFilters();pop();head();render()}
+function apply(d){SAT=d.SAT;RW=d.rows;meta=d.meta;_spAsli=null;if(spanAda()){_spAsli=d.rows;spanBentuk()}AUD=d.aud||null;lencanaTahun();st.f=emptyF();st.pg=0;st.open.clear();st.open2.clear();build();initFilters();pop();head();render();if(typeof window.akSegar==="function")window.akSegar()}
 /* ===== Ringkasan Eksekutif A4 (.lap), PDF, PPTX, XLSX ===== */
 /* Semua pustaka disimpan di folder pustaka/ (versi dan sidik jari: pustaka/VERSI.txt), tidak lagi diambil dari CDN. */
 const JSPDF="pustaka/jspdf-4.2.1.min.js",PPTX="pustaka/pptxgen-3.12.0.min.js",LP={};
@@ -3840,20 +3840,22 @@ function akSelisih(){
   if(!m.size)return null;
   /* Kode yang hanya ada di akrual diperlakukan sama seperti di tabel: tampil, kecuali filter selain satker aktif. */
   for(const c of AKR.coa){let e=m.get(c[0]);if(!e){if(!(pn2(c,2)||pn2(c,3)))continue;e={r:0,q:!fl&&(!fa||!st.f.sat.size||st.f.sat.has(c[0].slice(0,6))),ros:new Set(),beda:new Set(),sd:String(c[0].split(".")[5]||"").charAt(0),a:0,baru:true,ada:true};m.set(c[0],e)}e.a+=pn2(c,2)+pn2(c,3);e.ada=true}
-  const J=new Map(),L=[],punya=new Set(AKR.coa.map(c=>c[0].slice(0,6))),KT=slKontrak(m),KR=akKoreksi(),min=new Map();
+  const J=new Map(),L=[],punya=new Set(AKR.coa.map(c=>c[0].slice(0,6))),KT=slKontrak(m),KR=akKoreksi(),min=new Map(),lbh=new Map();
+  if(KOD&&!KOD.vacant)for(const r of KOD.rows||[])if(r.sisa<0)for(const a of new Set(String(r.akun||"").split(/[,;]/).map(x=>x.trim()).filter(Boolean))){const q=r.sat+"|"+a;lbh.set(q,(lbh.get(q)||0)+1)}
   for(const[k,I]of AKR.d16||[]){const t=I.reduce((j,i)=>j+Math.min(0,Number(i[2])||0),0);if(t<0)min.set(k,t)}
   m.forEach((e,k)=>{if(!e.q)return;const R=fa&&!e.baru?e.rq:e.r,A=fa&&!e.baru?e.aq:e.a,g=k.split("."),jb=g[2].slice(0,2);let j=J.get(jb);if(!j){j={jb,r:0,a:0,lb:0,kr:0};J.set(jb,j)}j.r+=R;j.a+=A;
     const d=A-R;if(!d)return;if(d>0)j.lb+=d;else j.kr-=d;
     let sisa=Math.max(0,d);const kt=(KT.get(k)||[]).map(o=>{const n=Math.min(o.n,sisa);sisa-=n;return{...o,n}}).filter(o=>o.n>0);
-    L.push({pre:k,sat:g[0],ak:g[2],jb,ro:[...(e.beda.size?e.beda:e.ros)].sort(),sd:e.sd,r:R,a:A,d,kt,blm:sisa,ada:e.ada,tanpa:!punya.has(g[0]),min:min.get(k)||0})});
+    L.push({pre:k,sat:g[0],ak:g[2],jb,ro:[...(e.beda.size?e.beda:e.ros)].sort(),sd:e.sd,r:R,a:A,d,kt,sisa,lbh:sisa>0?lbh.get(g[0]+"|"+g[2])||0:0,ada:e.ada,tanpa:!punya.has(g[0]),min:min.get(k)||0})});
   const S=new Map();L.forEach(o=>{if(o.tanpa)return;let q=S.get(o.sat);if(!q){q={k:o.sat,n:satName(o.sat),lb:0,kr:0,d:[]};S.set(o.sat,q)}if(o.d>0)q.lb+=o.d;else q.kr-=o.d;q.d.push(o)});
   const G=[...S.values()].sort((a,b)=>b.lb+b.kr-a.lb-a.kr),jm=(F,n)=>L.filter(o=>!o.tanpa&&F(o)).reduce((t,o)=>{t.c++;t.n+=n(o);return t},{c:0,n:0});G.forEach(q=>q.d.sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)));
-  return{J:[...J.values()].sort((a,b)=>a.jb.localeCompare(b.jb)),G,L,lb:jm(o=>o.d>0,o=>o.d),blm:jm(o=>o.blm>0,o=>o.blm),kon:jm(o=>o.kt.length,o=>o.kt.reduce((t,x)=>t+x.n,0)),kr:jm(o=>o.d<0,o=>-o.d),ko:L.reduce((t,o)=>t+(KR.get(o.pre)||0),0),tanpa:new Set(L.filter(o=>o.tanpa).map(o=>o.sat)).size}}
+  return{J:[...J.values()].sort((a,b)=>a.jb.localeCompare(b.jb)),G,L,lb:jm(o=>o.d>0,o=>o.d),blm:jm(o=>o.sisa>0&&!o.lbh,o=>o.sisa),lbh:jm(o=>o.lbh,o=>o.sisa),kon:jm(o=>o.kt.length,o=>o.kt.reduce((t,x)=>t+x.n,0)),kr:jm(o=>o.d<0,o=>-o.d),ko:L.reduce((t,o)=>t+(KR.get(o.pre)||0),0),tanpa:new Set(L.filter(o=>o.tanpa).map(o=>o.sat)).size}}
 const slTgl=t=>{const d=koTxt(ewTgl(t)),j=/(\d{2})[:.](\d{2})(?!.*\d{4})/.exec(String(t||"").replace(/^.*?\d{4}/,""));return d+(j?" pukul "+j[1]+"."+j[2]:"")};
 /* Penyebab satu kode COA: [jenis, nilai, keterangan, pertanda]. Dipakai layar dan Export. */
 function slSebab(o){
   const A=o.kt.map(x=>{const r=x.r,lw=r.selesai&&r.selesai<koHariIni();return["Sisa kontrak",x.n,(x.kira?"≈ ":"")+(r.nrk||r.no)+" · "+r.uraian,(lw?"Lewat tanggal selesai ":"Selesai ")+koTxt(r.selesai)+(r.sisa<1000?"; sisa kecil, biasanya pembulatan":""),lw&&r.sisa>=1000]});
-  if(o.blm>0)A.push(["Belum ada SP2D",o.blm,"","",false]);
+  if(o.lbh)A.push(["Data kontrak belum cocok",o.sisa,nf.format(o.lbh)+" kontrak pada akun ini dibayar melebihi nilai kontraknya di MyIntress","",false]);
+  else if(o.sisa>0)A.push(["Belum ada SP2D",o.sisa,"","",false]);
   if(o.d<0)A.push(["Di bawah SP2D",-o.d,!o.ada?"Kode ini belum tercantum di data akrual":o.min?"Ada SPM bernilai minus Rp "+rp(-o.min)+" pada kode ini (koreksi SPM)":"","",false]);
   return A}
 function akSlGambar(){const w=$("#ak_sl");if(!w)return;ewKontrakMuat();const blm=tanpaSp2d(),D=blm?null:akSelisih();w.hidden=!D;if(!D)return;
@@ -3866,8 +3868,9 @@ function akSlGambar(){const w=$("#ak_sl");if(!w)return;ewKontrakMuat();const blm
     h+='<div class="ak-sl-w0"><table class="ak-sl-t1"><thead><tr><th>Penyebab</th><th class="n">Kode COA</th><th class="n">Nilai (Rp)</th></tr></thead><tbody>'+
       br("Belum ada SP2D",D.blm,"SPM atau komitmen sudah tercatat di SAKTI, tetapi SP2D-nya belum ada di data."+wkt+(koAda?"":EW.koSt===1?" Data kontrak sedang dimuat.":" Data kontrak tahun ini belum ada, jadi sisa kontrak masih termasuk di sini."),rp(D.blm.n))+
       br("Sisa kontrak",D.kon,"SAKTI mencatat nilai kontrak, SP2D hanya yang sudah dibayar. Wajar selama kontrak berjalan. Bila sudah lewat tanggal selesai, PPK perlu memeriksa tagihan atau nilai kontraknya. Data kontrak "+slTgl(koAda?KOD.waktu_unduh:"")+".",rp(D.kon.n))+
+      br("Data kontrak belum cocok",D.lbh,"Pada akun ini ada kontrak yang pembayarannya melebihi nilai kontrak di MyIntress, misalnya karena adendumnya belum terdaftar, sehingga asal selisihnya belum bisa dipastikan. Satker perlu mencocokkan data kontrak SAKTI dan SPAN.",rp(D.lbh.n))+
       '</tbody><tfoot><tr><td>Selisih akrual dan SP2D</td><td class="n">'+nf.format(D.lb.c)+'</td><td class="n">'+rp(D.lb.n)+"</td></tr></tfoot></table></div>";
-    if(D.blm.c&&D.kon.c&&D.blm.c+D.kon.c!==D.lb.c)h+="<p>Satu kode COA bisa mempunyai dua penyebab, jadi jumlah kodenya tidak sama dengan penjumlahan baris di atas.</p>";
+    if(D.blm.c+D.kon.c+D.lbh.c!==D.lb.c)h+="<p>Satu kode COA bisa mempunyai dua penyebab, jadi jumlah kodenya tidak sama dengan penjumlahan baris di atas.</p>";
     if(D.kr.c)h+="<p><b>Di bawah SP2D:</b> "+kd(D.kr.c)+" tercatat di SAKTI lebih kecil Rp "+rp(D.kr.n)+" dari SP2D. SP2D tidak terbit tanpa SPM, jadi dashboard menghitungnya sebesar SP2D (tanda ▲) dan angka ini tidak ikut membentuk selisih di atas. Satker perlu mencocokkan SPM dan BAST-nya di SAKTI. Data SAKTI asli tidak diubah.</p>";
     if(ta&&tsp&&ta<tsp)h+='<p class="ak-sl-w">Data akrual lebih lama daripada data SP2D, sehingga sebagian selisih bisa berasal dari beda waktu unduh. Perbarui data akrual lebih dahulu.</p>';
     h+='<div class="ak-sl-w0 ak-sl-g" tabindex="0" role="region" aria-label="Rincian selisih per satker"><table class="ak-sl-t2"><thead><tr><th>Satker dan akun</th><th>Penyebab</th><th class="n">Realisasi SP2D</th><th class="n">Akrual SAKTI (asli)</th><th class="n">Selisih</th></tr></thead><tbody>'+
