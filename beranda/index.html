@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard Anggaran ATR/BPN Sulawesi Selatan</title>
+<meta name="description" content="Pagu, realisasi SP2D dan akrual, kontrak, dan PNBP untuk 25 satker di Sulawesi Selatan.">
+<script>document.documentElement.classList.add('js')</script>
+<style>
+/* ===== 3 & 4. Tiga ukuran huruf, satu warna aksen ===== */
+:root{--latar:#0a1628;--teks:#f3f6fb;--redup:#9fb0c8;--garis:#ffffff1f;--aksen:#f5b301;--gelap:#0a1628;
+--judul:clamp(2.6rem,5.6vw,4.9rem);--isi:1.0625rem;--kecil:.875rem}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;background:var(--latar)}
+body{background:var(--latar);color:var(--teks);font:400 var(--isi)/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2{font-size:var(--judul);font-weight:600;line-height:1.05;letter-spacing:-.04em;text-wrap:balance}
+h3{font-size:var(--isi);font-weight:600}
+.kecil{font-size:var(--kecil);color:var(--redup)}
+a{color:inherit;text-decoration:none}
+img{display:block;width:100%}
+/* ===== 2. Grid 12 kolom ===== */
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px;width:min(1200px,100% - 48px);margin-inline:auto}
+/* menu */
+.menu{position:absolute;inset:0 0 auto;z-index:5;padding:24px 0}
+.menu .grid{align-items:center}
+.merek{grid-column:span 6;font-weight:600}
+.menu nav{grid-column:span 6;display:flex;gap:32px;justify-content:flex-end}
+.menu nav a,.kaki a{padding:8px 0;color:var(--redup);transition:color .2s}
+.menu nav a:hover,.kaki a:hover{color:var(--teks)}
+/* ===== 1. Hierarki: satu judul, satu kalimat, satu tombol ===== */
+.hero{position:relative;min-height:100svh;overflow:hidden;display:flex;align-items:flex-end;padding:128px 0 96px}
+.hero .grid{position:relative;z-index:3}
+.hero .teks{grid-column:1/span 6}
+.teks p{max-width:42ch;margin:24px 0 32px;color:#cdd7e6}
+/* ===== 8. Interaksi kecil ===== */
+.tombol{display:inline-flex;align-items:center;gap:24px;min-height:56px;padding:8px 8px 8px 24px;border:0;border-radius:99px;background:#fff;color:#0a1628;font-family:inherit;font-size:var(--isi);font-weight:600;line-height:1;text-align:left;cursor:pointer;transition:transform .2s cubic-bezier(.2,.8,.2,1),background .2s}
+.tombol i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--aksen);transition:transform .2s}
+.tombol svg{width:18px;height:18px;fill:none;stroke:var(--gelap);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tombol .cek{display:none}
+.tombol:hover{transform:translateY(-3px)}.tombol:hover i{transform:translateX(2px)}
+.tombol:active{transform:scale(.96)}
+.tombol.ok .cek{display:block}.tombol.ok .panah{display:none}
+:focus-visible{outline:3px solid var(--aksen);outline-offset:4px;border-radius:8px}.tombol:focus-visible{border-radius:99px}
+/* ===== 5. Hero 3D: kipas kartu kaca ===== */
+.kipas{position:absolute;inset:0;perspective:1500px;z-index:1;pointer-events:none}
+.kipas .miring{position:absolute;inset:0;transform-style:preserve-3d}
+.kartu{position:absolute;left:0;top:0;width:var(--w);height:var(--h);transform-origin:50% 100%;border-radius:calc(var(--w)*.11);padding:calc(var(--w)*.045);background:#dfe6f43d;box-shadow:inset 0 0 0 1.5px #ffffffb8,inset 0 0 0 calc(var(--w)*.04) #ffffff14,3px -2px 0 -1px #ffffff40,6px -4px 0 -1px #ffffff26;will-change:transform,opacity;backface-visibility:hidden}
+.kartu .dalam{height:100%;border-radius:calc(var(--w)*.07);overflow:hidden;background:#dbe6f2;color:#0a1628;display:flex;flex-direction:column}
+.kartu .gbr{flex:1;background-size:cover;background-position:center}
+.kartu .nama{padding:12px 16px 16px;font-weight:600;line-height:1.3}
+.kartu .nama small{display:block;font-size:var(--kecil);font-weight:400;color:#3e4f66}
+.kartu::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(118deg,#fff6 0,#fff0 14%,#fff0 36%,#ffffff40 42%,#ffffff12 52%,#fff0 54%)}
+.kartu::after{content:"";position:absolute;inset:-2px;border-radius:inherit;background:var(--latar);opacity:var(--gelapnya,0)}
+.hero::after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(90deg,var(--latar) 0,color-mix(in srgb,var(--latar) 80%,transparent) 26%,transparent 52%);pointer-events:none}
+/* ===== 6. Teks bertahap ===== */
+.kata{display:inline-block;white-space:nowrap}
+.js .huruf{display:inline-block;opacity:0;transform:translateY(.7em) rotate(8deg);animation:naik .6s cubic-bezier(.2,.9,.25,1) forwards;animation-delay:calc(var(--i)*30ms)}
+.js .susul{opacity:0;transform:translateY(16px);animation:naik .6s cubic-bezier(.2,.9,.25,1) forwards;animation-delay:var(--d,.7s)}
+@keyframes naik{to{opacity:1;transform:none}}
+/* ===== 7. Gerakan scroll ===== */
+.langit{height:280vh;position:relative}
+.langit .lengket{position:sticky;top:0;height:100svh;overflow:hidden;display:grid;place-items:start center;text-align:center;padding:18vh 24px 0}
+.lapis{position:absolute;inset:-4%;background-size:cover;background-position:center;will-change:transform,opacity}
+.langit .lengket::after{content:"";position:absolute;inset:0;background:linear-gradient(color-mix(in srgb,var(--latar) 55%,transparent),transparent 60%)}
+.langit h2{position:relative;z-index:2;color:#fff}
+.langit h2 span{display:block}
+/* daftar */
+.bagian{padding:128px 0}
+.bagian h2{grid-column:1/-1;max-width:16ch;margin-bottom:40px}
+.item{grid-column:span 4;border-radius:20px;overflow:hidden;background:#11233f;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.item:hover{transform:translateY(-6px)}
+.item .gbr{aspect-ratio:4/5;background-size:cover;background-position:center}
+.item .ket{padding:24px}
+.tutup .teks{grid-column:1/span 8}
+.kaki{border-top:1px solid var(--garis);padding:32px 0}
+.kaki .grid>*{grid-column:span 6}.kaki .grid>:last-child{text-align:right}
+@media(max-width:800px){
+.menu{padding:16px 0}.menu .grid{gap:8px 24px}.merek{grid-column:1/-1;font-size:var(--kecil)}.menu nav{grid-column:1/-1;justify-content:flex-start;gap:20px}.menu nav a{font-size:var(--kecil);padding:4px 0}
+.hero{display:block;padding:80px 0 0;min-height:0}
+.hero .teks,.bagian h2,.item,.tutup .teks{grid-column:1/-1}
+.kipas{position:relative;inset:auto;height:400px;z-index:1;overflow:hidden;margin-bottom:24px;-webkit-mask-image:linear-gradient(#000 78%,#0000);mask-image:linear-gradient(#000 78%,#0000)}
+.hero::after{display:none}
+.bagian{padding:80px 0}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}.js .huruf,.js .susul{opacity:1;transform:none}.langit{height:100svh}}
+</style>
+</head>
+<body>
+<header class="menu"><div class="grid"><a class="merek" href="#atas">Dashboard Anggaran ATR/BPN Sulawesi Selatan</a><nav aria-label="Menu utama"><a href="#pilihan">Pantau</a><a href="#cerita">Alur</a><a href="#buka">Buka dashboard</a></nav></div></header>
+<main id="atas">
+<section class="hero">
+<div class="kipas" aria-hidden="true"><div class="miring"></div></div>
+<div class="grid"><div class="teks">
+<h1 class="bertahap">Anggaran Sulawesi Selatan, terbaca dalam satu layar.</h1>
+<p class="susul" style="--d:.75s">Pagu, realisasi SP2D dan akrual, kontrak, dan PNBP untuk 25 satker.</p>
+<a class="tombol susul" style="--d:.9s" href="https://kbmnsulsel.my.id/?tahun=2026"><span>Buka dashboard</span><i><svg class="panah" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg class="cek" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></i></a>
+</div></div>
+</section>
+<section class="bagian" id="pilihan"><div class="grid"><h2>Yang bisa dipantau.</h2>
+<a class="item" href="https://kbmnsulsel.my.id/?tahun=2026"><div class="gbr" data-warna="#0e2a52,#f5b301"></div><div class="ket"><h3>Pagu dan realisasi</h3><p class="kecil">Pagu DIPA, POK, dan realisasi tiap satker.</p></div></a>
+<a class="item" href="https://kbmnsulsel.my.id/?tahun=2026"><div class="gbr" data-warna="#13335e,#9fd0ff"></div><div class="ket"><h3>SP2D dan akrual</h3><p class="kecil">Dua sumber realisasi, dibandingkan dalam satu layar.</p></div></a>
+<a class="item" href="https://kbmnsulsel.my.id/?tahun=2026"><div class="gbr" data-warna="#1b2f4d,#f5b301"></div><div class="ket"><h3>Kontrak dan PNBP</h3><p class="kecil">Monitoring kontrak dan penerimaan negara bukan pajak.</p></div></a></div></section>
+<section class="langit" id="cerita"><div class="lengket"><div class="lapis" style="background-image:linear-gradient(160deg,#050c18,#0e2a52)"></div><div class="lapis" style="background-image:linear-gradient(160deg,#1d4e89,#f5b301)"></div><div class="lapis" style="background-image:linear-gradient(160deg,#fbe9b0,#fff6dc)"></div><h2><span>Pagu di awal tahun,</span><span>realisasi sampai akhir tahun.</span></h2></div></section>
+<section class="bagian tutup" id="buka"><div class="grid"><div class="teks"><h2>Lihat angka terbaru.</h2><p>Data TA 2026 sudah diperbarui sampai 1 Januari 2027.</p>
+<a class="tombol" href="https://kbmnsulsel.my.id/?tahun=2026"><span>Buka dashboard</span><i><svg class="panah" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg class="cek" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></i></a></div></div></section>
+</main>
+<footer class="kaki"><div class="grid kecil"><span>Dashboard Anggaran ATR/BPN Sulawesi Selatan</span><span><a href="#atas">Balik ke atas</a></span></div></footer>
+<script>
+// gambar sederhana dari SVG: batang grafik, warna dari satu pasangan aksen
+const gambar=w=>{const [a,b]=w.split(','),svg="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 250'><rect width='200' height='250' fill='"+a+"'/>"+[60,110,80,150,120,180].map((h,i)=>"<rect x='"+(20+i*28)+"' y='"+(220-h)+"' width='18' height='"+h+"' rx='4' fill='"+b+"'/>").join('')+"</svg>";return "url(\"data:image/svg+xml,"+encodeURIComponent(svg)+"\")"};
+document.querySelectorAll('[data-warna]').forEach(e=>{e.style.backgroundImage=gambar(e.dataset.warna)});
+const KARTU=[["Pagu DIPA","Pagu per satker","#0e2a52,#f5b301"],["SP2D","Realisasi terbit","#13335e,#9fd0ff"],["Akrual","16 segmen","#1b2f4d,#f5b301"],["Kontrak","Monitoring","#0e2a52,#9fd0ff"],["PNBP","Sumber SPAN","#13335e,#f5b301"],["25 satker","Se-Sulawesi Selatan","#1b2f4d,#9fd0ff"]];
+const diam=matchMedia('(prefers-reduced-motion:reduce)'),jepit=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+// 6. Judul huruf demi huruf, kata nggak kebelah, pembaca layar tetap dapat kalimat utuh
+document.querySelectorAll('.bertahap').forEach(j=>{const s=j.textContent.trim();j.setAttribute('aria-label',s);const jeda=Math.min(1,(1.2-.6)/.03/s.length);let n=0;j.textContent='';s.split(' ').forEach((k,i,a)=>{const w=document.createElement('span');w.className='kata';w.setAttribute('aria-hidden','true');[...k].forEach(h=>{const x=document.createElement('span');x.className='huruf';x.style.setProperty('--i',(n++*jeda).toFixed(2));x.textContent=h;w.append(x)});j.append(w);if(i<a.length-1)j.append(' ')})});
+// 5. Kipas kartu kaca: tiap kartu jalan di satu jalur [x, y, arah, putar]
+const kipas=document.querySelector('.kipas'),miring=kipas.firstElementChild,JALUR=[[0,.16,112,-60],[.1,.26,106,-58],[.2,.3,101,-57],[.32,.39,96,-56],[.405,.53,85,-55],[.445,.68,69,-54],[.49,.78,54,-52],[.55,.87,41,-50],[.62,.96,29,-46],[.7,1.07,17,-41],[.78,1.2,6,-35]];
+let kartu=[],LB=0,TG=0,HP=false;
+const susun=()=>{LB=kipas.clientWidth;TG=kipas.clientHeight;const hp=HP=innerWidth<=800,n=hp?6:9,w=hp?LB*.36:Math.min(LB*.2,TG*.42),h=hp?w*1.75:w*1.85;kipas.style.setProperty('--w',w+'px');kipas.style.setProperty('--h',h+'px');kipas.w=w;kipas.h=h;if(kartu.length!==n){miring.textContent='';kartu=[...Array(n)].map((_,i)=>{const [nama,ket,g]=KARTU[i%KARTU.length],k=document.createElement('div');k.className='kartu';k.innerHTML='<div class="dalam"><div class="gbr"></div><div class="nama"></div></div>';k.querySelector('.gbr').style.backgroundImage=gambar(g);const t=k.querySelector('.nama');t.textContent=nama;const s=document.createElement('small');s.textContent=ket;t.append(s);miring.append(k);return k})}};
+const titik=u=>{const x=jepit(u)*(JALUR.length-1),i=Math.min(JALUR.length-2,x|0),f=x-i,s=f*f*(3-2*f);return JALUR[i].map((a,k)=>a+(JALUR[i+1][k]-a)*(f*.6+s*.4))};
+let mx=0,my=0,hx=0,hy=0;
+const gambarKipas=t=>{const n=kartu.length;kartu.forEach((k,i)=>{const u=(i/n+t*.022)%1,[x,y,q,m]=titik(u);k.style.transform=`translate3d(${(HP?x*.92+.1:x*.9+.13)*LB-kipas.w/2}px,${y*TG-kipas.h}px,0) rotateZ(${90-q}deg) rotateY(${-m*.55}deg)`;k.style.opacity=jepit(u*9)*jepit((1-u)*12);k.style.zIndex=Math.round(u*200);k.style.setProperty('--gelapnya',((1-Math.pow(jepit((u-.1)/.42),1.5))*.94).toFixed(3))});hx+=(mx-hx)*.06;hy+=(my-hy)*.06;miring.style.transform=`rotateY(${hx*5}deg) rotateX(${-hy*4}deg)`};
+// 7. Suasana nempel ke posisi scroll, maju dan mundur
+const langit=document.querySelector('.langit'),lapis=[...langit.querySelectorAll('.lapis')],baris=[...langit.querySelectorAll('h2 span')];
+const suasana=()=>{const r=langit.getBoundingClientRect(),p=diam.matches?1:jepit(-r.top/Math.max(1,r.height-innerHeight));lapis.forEach((l,i)=>{l.style.opacity=i?jepit((p-.08)/.8*(lapis.length-1)-(i-1)):1;l.style.transform=`scale(${1.08-p*.08}) translateY(${p*-1.5}%)`});baris.forEach((b,i)=>{const e=diam.matches?1:jepit((p-(i?.5:.04)+(i?0:.08))/.14);b.style.opacity=e;b.style.transform=`translateY(${(1-e)*40}px)`})};
+const putar=ms=>{if(kipas.getBoundingClientRect().bottom>0)gambarKipas(ms/1000);suasana();if(!diam.matches)requestAnimationFrame(putar)};
+addEventListener('resize',()=>{susun();if(diam.matches){gambarKipas(0);suasana()}});
+if(matchMedia('(hover:hover)').matches)addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1},{passive:true});
+diam.addEventListener('change',()=>{gambarKipas(0);suasana();if(!diam.matches)requestAnimationFrame(putar)});
+susun();gambarKipas(0);suasana();if(!diam.matches)requestAnimationFrame(putar);
+// 8. Tanda berhasil sebentar setelah diklik
+const oke=b=>{b.classList.add('ok');setTimeout(()=>b.classList.remove('ok'),1600)};
+document.querySelectorAll('a.tombol').forEach(b=>b.addEventListener('click',()=>oke(b)));
+</script>
+</body>
+</html>
